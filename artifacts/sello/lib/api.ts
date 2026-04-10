@@ -142,6 +142,42 @@ export async function apiBoostListing(id: string, days: number) {
   });
 }
 
+// ── Chat ─────────────────────────────────────────────────────────────────────
+
+export async function apiGetConversations(userId: string) {
+  return request<{ conversations: any[] }>(`/chat/conversations?userId=${encodeURIComponent(userId)}`);
+}
+
+export async function apiCreateConversation(payload: {
+  id: string; listingId: string; listingTitle: string; listingPrice: number;
+  buyerId: string; buyerName: string; sellerId: string; sellerName: string;
+}) {
+  return request<{ conversation: any }>("/chat/conversations", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function apiGetMessages(conversationId: string) {
+  return request<{ messages: any[] }>(`/chat/conversations/${conversationId}/messages`);
+}
+
+export async function apiSendMessage(conversationId: string, payload: {
+  senderId: string; senderName: string; text: string; type?: string; offerAmount?: number;
+}) {
+  return request<{ message: any }>(`/chat/conversations/${conversationId}/messages`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function apiUpdateOfferStatus(messageId: string, offerStatus: "accepted" | "declined") {
+  return request<{ ok: boolean }>(`/chat/messages/${messageId}`, {
+    method: "PATCH",
+    body: JSON.stringify({ offerStatus }),
+  });
+}
+
 // ── Stripe ───────────────────────────────────────────────────────────────────
 
 export async function apiCreateBoostCheckout(listingId: string, priceKey: "basic" | "standard" | "premium", userId: string) {

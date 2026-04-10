@@ -1,5 +1,12 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import {
+  apiGetConversations,
+  apiCreateConversation,
+  apiGetMessages,
+  apiSendMessage,
+  apiUpdateOfferStatus,
+} from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
 
 export type MessageType = "text" | "offer";
 
@@ -44,32 +51,94 @@ type ChatContextType = {
   respondToOffer: (conversationId: string, messageId: string, status: "accepted" | "declined") => Promise<void>;
   getConversationsForUser: (userId: string) => Conversation[];
   unreadCount: (userId: string) => number;
+  refreshConversation: (conversationId: string) => Promise<void>;
 };
 
 const ChatContext = createContext<ChatContextType | undefined>(undefined);
 
-export function ChatProvider({ children }: { children: React.ReactNode }) {
-  const [conversations, setConversations] = useState<Conversation[]>([]);
+function dbMsgToMessage(m: any): Message {
+  return {
+    id: m.id,
+    senderId: m.senderId ?? m.sender_id,
+    senderName: m.senderName ?? m.sender_name,
+    text: m.text,
+    type: (m.type ?? "text") as MessageType,
+    offerAmount: m.offerAmount ?? m.offer_amount ?? undefined,
+    offerStatus: (m.offerStatus ?? m.offer_status) as Message["offerStatus"] ?? undefined,
+    createdAt: typeof m.createdAt === "string" ? m.createdAt : new Date(m.createdAt).toISOString(),
+  };
+}
 
-  const loadConversations = useCallback(async () => {
-    const stored = await AsyncStorage.getItem("sello_conversations");
-    if (stored) {
-      setConversations(JSON.parse(stored));
+function dbConvToConversation(c: any, messages: Message[] = []): Conversation {
+  return {
+    id: c.id,
+    listingId: c.listingId ?? c.listing_id,
+    listingTitle: c.listingTitle ?? c.listing_title ?? "",
+    listingPrice: c.listingPrice ?? c.listing_price ?? 0,
+    buyerId: c.buyerId ?? c.buyer_id,
+    buyerName: c.buyerName ?? c.buyer_name ?? "",
+    sellerId: c.sellerId ?? c.seller_id,
+    sellerName: c.sellerName ?? c.seller_name ?? "",
+    messages,
+    lastMessageAt: typeof c.lastMessageAt === "string"
+      ? c.lastMessageAt
+      : new Date(c.lastMessageAt ?? c.last_message_at ?? Date.now()).toISOString(),
+  };
+}
+
+export function ChatProvider({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const loadMessagesForConversation = useCallback(async (convId: string): Promise<Message[]> => {
+    try {
+      const { messages } = await apiGetMessages(convId);
+      return messages.map(dbMsgToMessage);
+    } catch {
+      return [];
     }
   }, []);
 
+  const refreshAll = useCallback(async (userId: string) => {
+    try {
+      const { conversations: remoteConvs } = await apiGetConversations(userId);
+      const withMessages = await Promise.all(
+        remoteConvs.map(async (conv: any) => {
+          const msgs = await loadMessagesForConversation(conv.id);
+          return dbConvToConversation(conv, msgs);
+        })
+      );
+      setConversations(withMessages);
+    } catch {
+      // API unavailable — keep current state
+    }
+  }, [loadMessagesForConversation]);
+
   useEffect(() => {
-    loadConversations();
-  }, [loadConversations]);
+    if (!user) {
+      setConversations([]);
+      if (pollRef.current) clearInterval(pollRef.current);
+      return;
+    }
+    refreshAll(user.id);
+    pollRef.current = setInterval(() => refreshAll(user.id), 5000);
+    return () => {
+      if (pollRef.current) clearInterval(pollRef.current);
+    };
+  }, [user?.id, refreshAll]);
 
-  const saveConversations = async (convs: Conversation[]) => {
-    await AsyncStorage.setItem("sello_conversations", JSON.stringify(convs));
-    setConversations(convs);
-  };
+  const refreshConversation = useCallback(async (conversationId: string) => {
+    const msgs = await loadMessagesForConversation(conversationId);
+    setConversations((prev) =>
+      prev.map((c) => c.id === conversationId ? { ...c, messages: msgs } : c)
+    );
+  }, [loadMessagesForConversation]);
 
-  const getConversation = (id: string) => conversations.find((c) => c.id === id);
+  const getConversation = useCallback((id: string) =>
+    conversations.find((c) => c.id === id), [conversations]);
 
-  const getOrCreateConversation = async (
+  const getOrCreateConversation = useCallback(async (
     listingId: string,
     listingTitle: string,
     listingPrice: number,
@@ -83,81 +152,89 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     );
     if (existing) return existing;
 
-    const newConv: Conversation = {
-      id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
-      listingId,
-      listingTitle,
-      listingPrice,
-      buyerId,
-      buyerName,
-      sellerId,
-      sellerName,
-      messages: [],
-      lastMessageAt: new Date().toISOString(),
-    };
-    const updated = [...conversations, newConv];
-    await saveConversations(updated);
-    return newConv;
-  };
+    const id = `${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    const { conversation: created } = await apiCreateConversation({
+      id, listingId, listingTitle, listingPrice, buyerId, buyerName, sellerId, sellerName,
+    });
+    const conv = dbConvToConversation(created, []);
+    setConversations((prev) => [conv, ...prev]);
+    return conv;
+  }, [conversations]);
 
-  const sendMessage = async (conversationId: string, senderId: string, senderName: string, text: string) => {
-    const msg: Message = {
-      id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
-      senderId,
-      senderName,
-      text,
-      type: "text",
-      createdAt: new Date().toISOString(),
-    };
-    const updated = conversations.map((c) =>
-      c.id === conversationId
-        ? { ...c, messages: [...c.messages, msg], lastMessageAt: msg.createdAt }
-        : c
+  const sendMessage = useCallback(async (
+    conversationId: string, senderId: string, senderName: string, text: string
+  ) => {
+    const { message: sent } = await apiSendMessage(conversationId, {
+      senderId, senderName, text, type: "text",
+    });
+    const msg = dbMsgToMessage(sent);
+    setConversations((prev) =>
+      prev.map((c) =>
+        c.id === conversationId
+          ? { ...c, messages: [...c.messages, msg], lastMessageAt: msg.createdAt }
+          : c
+      )
     );
-    await saveConversations(updated);
-  };
+  }, []);
 
-  const sendOffer = async (conversationId: string, senderId: string, senderName: string, amount: number) => {
-    const msg: Message = {
-      id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+  const sendOffer = useCallback(async (
+    conversationId: string, senderId: string, senderName: string, amount: number
+  ) => {
+    const { message: sent } = await apiSendMessage(conversationId, {
       senderId,
       senderName,
       text: `Offer: €${amount}`,
       type: "offer",
       offerAmount: amount,
-      offerStatus: "pending",
-      createdAt: new Date().toISOString(),
-    };
-    const updated = conversations.map((c) =>
-      c.id === conversationId
-        ? { ...c, messages: [...c.messages, msg], lastMessageAt: msg.createdAt }
-        : c
+    });
+    const msg = dbMsgToMessage(sent);
+    setConversations((prev) =>
+      prev.map((c) =>
+        c.id === conversationId
+          ? { ...c, messages: [...c.messages, msg], lastMessageAt: msg.createdAt }
+          : c
+      )
     );
-    await saveConversations(updated);
-  };
+  }, []);
 
-  const respondToOffer = async (conversationId: string, messageId: string, status: "accepted" | "declined") => {
-    const updated = conversations.map((c) =>
-      c.id === conversationId
-        ? {
-            ...c,
-            messages: c.messages.map((m) =>
-              m.id === messageId ? { ...m, offerStatus: status } : m
-            ),
-          }
-        : c
+  const respondToOffer = useCallback(async (
+    conversationId: string, messageId: string, status: "accepted" | "declined"
+  ) => {
+    await apiUpdateOfferStatus(messageId, status);
+    setConversations((prev) =>
+      prev.map((c) =>
+        c.id === conversationId
+          ? {
+              ...c,
+              messages: c.messages.map((m) =>
+                m.id === messageId ? { ...m, offerStatus: status } : m
+              ),
+            }
+          : c
+      )
     );
-    await saveConversations(updated);
-  };
+  }, []);
 
-  const getConversationsForUser = (userId: string) =>
-    conversations.filter((c) => c.buyerId === userId || c.sellerId === userId)
-      .sort((a, b) => new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime());
+  const getConversationsForUser = useCallback((userId: string) =>
+    conversations
+      .filter((c) => c.buyerId === userId || c.sellerId === userId)
+      .sort((a, b) => new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime()),
+    [conversations]);
 
-  const unreadCount = (_userId: string) => 0;
+  const unreadCount = useCallback((_userId: string) => 0, []);
 
   return (
-    <ChatContext.Provider value={{ conversations, getConversation, getOrCreateConversation, sendMessage, sendOffer, respondToOffer, getConversationsForUser, unreadCount }}>
+    <ChatContext.Provider value={{
+      conversations,
+      getConversation,
+      getOrCreateConversation,
+      sendMessage,
+      sendOffer,
+      respondToOffer,
+      getConversationsForUser,
+      unreadCount,
+      refreshConversation,
+    }}>
       {children}
     </ChatContext.Provider>
   );
