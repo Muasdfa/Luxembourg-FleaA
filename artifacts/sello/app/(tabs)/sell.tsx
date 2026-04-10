@@ -290,6 +290,7 @@ export default function SellScreen() {
         sellerId: user.id,
         sellerName: user.name,
         sellerVerified: user.verificationStatus === "approved",
+        sellerAvatar: user.avatar ?? null,
         title: title.trim(),
         description: description.trim(),
         price: parseFloat(price),
@@ -345,8 +346,13 @@ export default function SellScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        {/* Photos */}
+
+        {/* ── Section 1: Photos ── */}
         <View style={styles.photoSection}>
+          <View style={styles.photoLabelRow}>
+            <Text style={[styles.sectionCardLabel, { color: colors.foreground }]}>📷 Photos</Text>
+            <Text style={[styles.photoCount, { color: colors.mutedForeground }]}>{images.length}/20</Text>
+          </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photoRow}>
             {images.map((uri, i) => (
               <Pressable
@@ -372,50 +378,100 @@ export default function SellScreen() {
               >
                 <Ionicons name="camera-outline" size={26} color={colors.mutedForeground} />
                 <Text style={[styles.addPhotoText, { color: colors.mutedForeground }]}>
-                  {images.length === 0 ? "Add Photos" : `${images.length}/20`}
+                  {images.length === 0 ? "Add Photos" : "More"}
                 </Text>
               </Pressable>
             )}
           </ScrollView>
           {images.length === 0 && (
             <Text style={[styles.photoHint, { color: colors.mutedForeground }]}>
-              Tap to add up to 20 photos — tap a photo to remove it
+              Add up to 20 photos — tap a photo to remove it
             </Text>
           )}
         </View>
 
-        {/* Title */}
-        <View style={[styles.inputGroup, { borderColor: colors.border }]}>
-          <Text style={[styles.inputLabel, { color: colors.mutedForeground }]}>TITLE *</Text>
-          <TextInput
-            style={[styles.input, { color: colors.foreground }]}
-            placeholder="What are you selling?"
-            placeholderTextColor={colors.mutedForeground}
-            value={title}
-            onChangeText={setTitle}
-            maxLength={80}
-          />
+        {/* ── Section 2: Item Details ── */}
+        <View style={[styles.sectionCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Text style={[styles.sectionCardLabel, { color: colors.foreground }]}>📋 Item Details</Text>
+
+          {/* Title */}
+          <View style={[styles.fieldRow, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
+            <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>TITLE *</Text>
+            <TextInput
+              style={[styles.fieldInput, { color: colors.foreground }]}
+              placeholder="What are you selling?"
+              placeholderTextColor={colors.mutedForeground}
+              value={title}
+              onChangeText={setTitle}
+              maxLength={80}
+            />
+          </View>
+
+          {/* Category */}
+          <View style={[styles.fieldBlock, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
+            <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>CATEGORY</Text>
+            <View style={styles.catGrid}>
+              {CATEGORIES.map((cat) => {
+                const active = category === cat;
+                return (
+                  <Pressable
+                    key={cat}
+                    style={[styles.catPill, { backgroundColor: active ? colors.primary : colors.muted, borderColor: active ? colors.primary : colors.border }]}
+                    onPress={() => handleCategoryChange(cat)}
+                  >
+                    <Text style={styles.catPillEmoji}>{CAT_EMOJI[cat]}</Text>
+                    <Text style={[styles.catPillLabel, { color: active ? colors.primaryForeground : colors.foreground }]}>
+                      {getCatLabel(cat)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+
+          {/* Condition */}
+          <View style={[styles.fieldBlock, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
+            <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>CONDITION</Text>
+            <View style={styles.condRow}>
+              {CONDITIONS.map((cond) => {
+                const active = condition === cond;
+                return (
+                  <Pressable
+                    key={cond}
+                    style={[styles.condChip, { backgroundColor: active ? colors.foreground : colors.muted, borderColor: active ? colors.foreground : colors.border }]}
+                    onPress={() => setCondition(cond)}
+                  >
+                    <Text style={[styles.condText, { color: active ? colors.background : colors.foreground }]}>
+                      {getCondLabel(cond)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
         </View>
 
-        {/* Description */}
-        <View style={[styles.inputGroup, { borderColor: colors.border }]}>
-          <Text style={[styles.inputLabel, { color: colors.mutedForeground }]}>DESCRIPTION</Text>
-          <TextInput
-            style={[styles.input, styles.textarea, { color: colors.foreground }]}
-            placeholder="Describe your item — size, brand, defects…"
-            placeholderTextColor={colors.mutedForeground}
-            value={description}
-            onChangeText={setDescription}
-            multiline
-            numberOfLines={4}
-            textAlignVertical="top"
-          />
+        {/* ── Section 3: Description ── */}
+        <View style={[styles.sectionCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Text style={[styles.sectionCardLabel, { color: colors.foreground }]}>📝 Description</Text>
+          <View style={[styles.fieldRow, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
+            <TextInput
+              style={[styles.fieldInput, styles.textarea, { color: colors.foreground }]}
+              placeholder="Describe your item — size, brand, defects, reason for selling…"
+              placeholderTextColor={colors.mutedForeground}
+              value={description}
+              onChangeText={setDescription}
+              multiline
+              numberOfLines={4}
+              textAlignVertical="top"
+            />
+          </View>
         </View>
 
-        {/* Price */}
-        <View style={[styles.inputGroup, { borderColor: colors.border }]}>
+        {/* ── Section 4: Pricing ── */}
+        <View style={[styles.sectionCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <View style={styles.priceLabelRow}>
-            <Text style={[styles.inputLabel, { color: colors.mutedForeground }]}>PRICE (€) *</Text>
+            <Text style={[styles.sectionCardLabel, { color: colors.foreground }]}>💰 Price</Text>
             {(() => {
               const suggestions = getPriceSuggestions(category, listings);
               if (!suggestions) return null;
@@ -424,27 +480,29 @@ export default function SellScreen() {
                   onPress={() => { setShowPricing((v) => !v); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}
                   style={[styles.suggestBtn, { backgroundColor: colors.primary + "15", borderColor: colors.primary + "40" }]}
                 >
-                  <Text style={[styles.suggestBtnText, { color: colors.primary }]}>✨ Suggest Price</Text>
+                  <Text style={[styles.suggestBtnText, { color: colors.primary }]}>✨ Suggest</Text>
                 </Pressable>
               );
             })()}
           </View>
-          <View style={styles.priceRow}>
-            <Text style={[styles.currencySign, { color: colors.foreground }]}>€</Text>
-            <TextInput
-              style={[styles.input, styles.priceInput, { color: colors.foreground }]}
-              placeholder="0"
-              placeholderTextColor={colors.mutedForeground}
-              value={price}
-              onChangeText={setPrice}
-              keyboardType="decimal-pad"
-            />
+          <View style={[styles.fieldRow, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
+            <View style={styles.priceRow}>
+              <Text style={[styles.currencySign, { color: colors.foreground }]}>€</Text>
+              <TextInput
+                style={[styles.fieldInput, styles.priceInput, { color: colors.foreground }]}
+                placeholder="0"
+                placeholderTextColor={colors.mutedForeground}
+                value={price}
+                onChangeText={setPrice}
+                keyboardType="decimal-pad"
+              />
+            </View>
           </View>
           {showPricing && (() => {
             const suggestions = getPriceSuggestions(category, listings);
             if (!suggestions) return null;
             return (
-              <View style={styles.pricingPanel}>
+              <View style={[styles.pricingPanel, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
                 {suggestions.map((s) => (
                   <Pressable
                     key={s.label}
@@ -464,61 +522,20 @@ export default function SellScreen() {
           })()}
         </View>
 
-        {/* Category */}
-        <View style={styles.sectionBlock}>
-          <Text style={[styles.blockLabel, { color: colors.mutedForeground }]}>CATEGORY</Text>
-          <View style={styles.catGrid}>
-            {CATEGORIES.map((cat) => {
-              const active = category === cat;
-              return (
-                <Pressable
-                  key={cat}
-                  style={[styles.catPill, { backgroundColor: active ? colors.primary : colors.muted, borderColor: active ? colors.primary : colors.border }]}
-                  onPress={() => handleCategoryChange(cat)}
-                >
-                  <Text style={styles.catPillEmoji}>{CAT_EMOJI[cat]}</Text>
-                  <Text style={[styles.catPillLabel, { color: active ? colors.primaryForeground : colors.foreground }]}>
-                    {getCatLabel(cat)}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-
-        {/* Category-specific fields */}
+        {/* ── Section 5: Category Specs (optional) ── */}
         {hasCatFields && (
-          <View>
-            <View style={[styles.catDetailHeader, { backgroundColor: colors.primary + "14", borderColor: colors.primary + "30" }]}>
-              <Ionicons name="list-outline" size={14} color={colors.primary} />
-              <Text style={[styles.catDetailHeaderText, { color: colors.primary }]}>
-                {getCatLabel(category)} details — the more you fill, the faster it sells
-              </Text>
+          <View style={[styles.sectionCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={styles.specHeaderRow}>
+              <Text style={[styles.sectionCardLabel, { color: colors.foreground }]}>🔍 {getCatLabel(category)} Details</Text>
+              <View style={[styles.optionalBadge, { backgroundColor: colors.primary + "15" }]}>
+                <Text style={[styles.optionalText, { color: colors.primary }]}>Optional — helps sell faster</Text>
+              </View>
             </View>
-            <CategoryFields category={category} details={details} onChange={setDetail} />
+            <View style={{ borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }}>
+              <CategoryFields category={category} details={details} onChange={setDetail} />
+            </View>
           </View>
         )}
-
-        {/* Condition */}
-        <View style={styles.sectionBlock}>
-          <Text style={[styles.blockLabel, { color: colors.mutedForeground }]}>CONDITION</Text>
-          <View style={styles.condRow}>
-            {CONDITIONS.map((cond) => {
-              const active = condition === cond;
-              return (
-                <Pressable
-                  key={cond}
-                  style={[styles.condChip, { backgroundColor: active ? colors.foreground : colors.muted, borderColor: active ? colors.foreground : colors.border }]}
-                  onPress={() => setCondition(cond)}
-                >
-                  <Text style={[styles.condText, { color: active ? colors.background : colors.foreground }]}>
-                    {getCondLabel(cond)}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
 
         {/* Cash only note */}
         <View style={[styles.cashNote, { backgroundColor: colors.warning + "12", borderColor: colors.warning + "30" }]}>
@@ -532,6 +549,7 @@ export default function SellScreen() {
           onPress={handlePublish}
           disabled={loading}
         >
+          <Ionicons name="checkmark-circle-outline" size={20} color={colors.primaryForeground} />
           <Text style={[styles.publishText, { color: colors.primaryForeground }]}>
             {loading ? "Posting…" : "Post Listing"}
           </Text>
@@ -561,10 +579,12 @@ const styles = StyleSheet.create({
   publishBtnSmall: { borderRadius: 20, paddingHorizontal: 16, paddingVertical: 7 },
   publishSmallText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
 
-  form: { paddingBottom: 120 },
+  form: { paddingBottom: 120, gap: 12 },
 
-  photoSection: { paddingTop: 16 },
-  photoRow: { paddingHorizontal: 16, gap: 8, paddingBottom: 8 },
+  photoSection: { paddingHorizontal: 16, paddingTop: 16 },
+  photoLabelRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
+  photoCount: { fontSize: 13, fontFamily: "Inter_400Regular" },
+  photoRow: { gap: 8, paddingBottom: 8 },
   addPhotoBtn: {
     width: 100,
     height: 100,
@@ -600,19 +620,29 @@ const styles = StyleSheet.create({
   coverText: { fontSize: 9, fontFamily: "Inter_600SemiBold", color: "#fff" },
   photoHint: { fontSize: 12, fontFamily: "Inter_400Regular", textAlign: "center", paddingHorizontal: 24, paddingTop: 4, paddingBottom: 8 },
 
-  inputGroup: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
+  sectionCard: {
+    marginHorizontal: 16,
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    overflow: "hidden",
     paddingHorizontal: 16,
-    paddingVertical: 14,
-    gap: 4,
+    paddingTop: 14,
+    paddingBottom: 14,
+    gap: 0,
   },
-  inputLabel: { fontSize: 11, fontFamily: "Inter_600SemiBold", letterSpacing: 0.6 },
-  input: { fontSize: 16, fontFamily: "Inter_400Regular", paddingTop: 4 },
+  sectionCardLabel: { fontSize: 16, fontFamily: "Inter_700Bold", marginBottom: 4 },
+  fieldRow: { paddingVertical: 12, gap: 4 },
+  fieldBlock: { paddingVertical: 12, gap: 8 },
+  fieldLabel: { fontSize: 11, fontFamily: "Inter_600SemiBold", letterSpacing: 0.6 },
+  fieldInput: { fontSize: 16, fontFamily: "Inter_400Regular", paddingTop: 4 },
   textarea: { height: 80 },
+  specHeaderRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 6 },
+  optionalBadge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
+  optionalText: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
   priceLabelRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 2 },
   suggestBtn: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10, borderWidth: 1 },
   suggestBtnText: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
-  pricingPanel: { marginTop: 10, gap: 8 },
+  pricingPanel: { marginTop: 4, paddingTop: 12, gap: 8 },
   pricingOption: {
     flexDirection: "row",
     alignItems: "center",
@@ -629,8 +659,6 @@ const styles = StyleSheet.create({
   currencySign: { fontSize: 18, fontFamily: "Inter_600SemiBold" },
   priceInput: { flex: 1, fontSize: 18, fontFamily: "Inter_600SemiBold" },
 
-  sectionBlock: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8 },
-  blockLabel: { fontSize: 11, fontFamily: "Inter_600SemiBold", letterSpacing: 0.6, marginBottom: 10 },
   catGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   catPill: {
     flexDirection: "row",
@@ -647,26 +675,11 @@ const styles = StyleSheet.create({
   condChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, borderWidth: 1.5 },
   condText: { fontSize: 13, fontFamily: "Inter_500Medium" },
 
-  catDetailHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    marginHorizontal: 16,
-    marginTop: 8,
-    marginBottom: 2,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 10,
-    borderWidth: 1,
-  },
-  catDetailHeaderText: { flex: 1, fontSize: 12, fontFamily: "Inter_500Medium" },
-
   cashNote: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
     marginHorizontal: 16,
-    marginTop: 12,
     padding: 12,
     borderRadius: 10,
     borderWidth: 1,
@@ -675,10 +688,12 @@ const styles = StyleSheet.create({
 
   publishBtn: {
     marginHorizontal: 16,
-    marginTop: 20,
     borderRadius: 14,
     paddingVertical: 16,
     alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 8,
   },
   publishText: { fontSize: 16, fontFamily: "Inter_700Bold" },
 });

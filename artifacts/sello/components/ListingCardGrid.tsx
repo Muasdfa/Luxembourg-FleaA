@@ -6,7 +6,7 @@ import { Dimensions, Image, Pressable, StyleSheet, Text, View } from "react-nati
 import { useColors } from "@/hooks/useColors";
 import { Listing, useListings } from "@/context/ListingsContext";
 import { useSaved } from "@/context/SavedContext";
-import { isSuspiciousPrice } from "@/lib/pricingSuggestions";
+import { isSuspiciousPrice, getDealScore } from "@/lib/pricingSuggestions";
 
 const CARD_WIDTH = (Dimensions.get("window").width - 40) / 2;
 
@@ -35,6 +35,7 @@ export function ListingCardGrid({ listing, style }: Props) {
   const hasImage = listing.images && listing.images.length > 0;
   const saved = isSaved(listing.id);
   const suspicious = isSuspiciousPrice(listing.price, listing.category, listings);
+  const dealScore = getDealScore(listing.price, listing.category, listings);
   const likes = getLikes(listing.id, listing.likes ?? 0);
   const views = getViews(listing.id, listing.views ?? 0);
 
@@ -93,10 +94,17 @@ export function ListingCardGrid({ listing, style }: Props) {
           {listing.title}
         </Text>
 
-        {/* Price — green */}
-        <Text style={[styles.price, { color: colors.primary }]} numberOfLines={1}>
-          €{listing.price.toLocaleString()}
-        </Text>
+        {/* Price + Deal Score */}
+        <View style={styles.priceRow}>
+          <Text style={[styles.price, { color: colors.primary }]} numberOfLines={1}>
+            €{listing.price.toLocaleString()}
+          </Text>
+          {dealScore && (
+            <View style={[styles.dealChip, { backgroundColor: dealScore.bg }]}>
+              <Text style={styles.dealChipText}>{dealScore.emoji}</Text>
+            </View>
+          )}
+        </View>
 
         {/* Bottom row: seller name left | stats right */}
         <View style={styles.bottomRow}>
@@ -167,6 +175,9 @@ const styles = StyleSheet.create({
     fontSize: 10,
     color: "#fff",
   },
+  priceRow: { flexDirection: "row", alignItems: "center", gap: 5 },
+  dealChip: { paddingHorizontal: 5, paddingVertical: 2, borderRadius: 6 },
+  dealChipText: { fontSize: 11 },
   scamBadge: {
     position: "absolute",
     bottom: 6,

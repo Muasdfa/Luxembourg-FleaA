@@ -58,6 +58,26 @@ export function getPriceSuggestions(
   ];
 }
 
+export type DealScore = {
+  label: string;
+  color: string;
+  emoji: string;
+  bg: string;
+};
+
+export function getDealScore(price: number, category: Category, listings: Listing[]): DealScore | null {
+  const prices = listings
+    .filter((l) => l.category === category && l.active && l.price > 0)
+    .map((l) => l.price)
+    .sort((a, b) => a - b);
+  if (prices.length < 4) return null;
+  const p35 = percentile(prices, 35);
+  const p65 = percentile(prices, 65);
+  if (price <= p35) return { label: "Great Deal", color: "#10B981", bg: "#10B98120", emoji: "🟢" };
+  if (price <= p65) return { label: "Fair Price", color: "#F59E0B", bg: "#F59E0B20", emoji: "🟡" };
+  return { label: "Overpriced", color: "#EF4444", bg: "#EF444420", emoji: "🔴" };
+}
+
 export function isSuspiciousPrice(price: number, category: Category, listings: Listing[]): boolean {
   const prices = listings
     .filter((l) => l.category === category && l.active && l.price > 0)

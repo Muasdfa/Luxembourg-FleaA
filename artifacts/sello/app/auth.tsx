@@ -272,15 +272,6 @@ export default function AuthScreen() {
             </Pressable>
           )}
 
-          {mode === "login" && (
-            <View style={[styles.demo, { backgroundColor: colors.muted, borderRadius: 10 }]}>
-              <Ionicons name="information-circle-outline" size={14} color={colors.mutedForeground} />
-              <Text style={[styles.demoText, { color: colors.mutedForeground }]}>
-                Demo admin: admin@sello.lu — any password
-              </Text>
-            </View>
-          )}
-
           <View style={styles.switchRow}>
             <Text style={[styles.switchText, { color: colors.mutedForeground }]}>
               {mode === "login" ? "New to SELLO?" : "Already have an account?"}

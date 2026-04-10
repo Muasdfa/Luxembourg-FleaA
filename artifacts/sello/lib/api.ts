@@ -3,6 +3,13 @@ import { Platform } from "react-native";
 
 const BASE = `https://${process.env.EXPO_PUBLIC_DOMAIN}/api`;
 
+export async function apiAskSupport(question: string, history: { role: string; content: string }[] = []) {
+  return request<{ answer: string }>("/support/ask", {
+    method: "POST",
+    body: JSON.stringify({ question, history }),
+  });
+}
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
     headers: { "Content-Type": "application/json", ...(options.headers ?? {}) },

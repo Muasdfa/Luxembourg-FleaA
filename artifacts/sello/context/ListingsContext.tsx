@@ -25,6 +25,7 @@ export type Listing = {
   sellerId: string;
   sellerName: string;
   sellerVerified: boolean;
+  sellerAvatar?: string | null;
   title: string;
   description: string;
   price: number;

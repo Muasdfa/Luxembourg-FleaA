@@ -287,6 +287,19 @@ export default function MoreScreen() {
 
         <Divider />
 
+        {/* Support */}
+        <View style={[styles.rowGroup, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Row
+            icon="help-circle-outline"
+            label="Help & Support"
+            badge="FAQ + AI"
+            onPress={() => router.push("/support" as any)}
+            noBorder
+          />
+        </View>
+
+        <Divider />
+
         {/* Legal */}
         <View style={[styles.rowGroup, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <Row icon="document-text-outline" label="Privacy Policy" onPress={() => router.push("/privacy")} />

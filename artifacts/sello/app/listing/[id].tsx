@@ -7,6 +7,7 @@ import {
   Dimensions,
   FlatList,
   Image,
+  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -22,6 +23,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { useListings } from "@/context/ListingsContext";
 import { useSaved } from "@/context/SavedContext";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { getDealScore } from "@/lib/pricingSuggestions";
 
 const { width } = Dimensions.get("window");
 
@@ -83,7 +85,7 @@ export default function ListingDetailScreen() {
   const colors = useColors();
   const { t } = useLanguage();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { getListing } = useListings();
+  const { getListing, listings: allListings } = useListings();
   const { user } = useAuth();
   const { getOrCreateConversation } = useChat();
   const { isSaved, toggleSave, getLikes, getViews, incrementViews } = useSaved();
@@ -216,7 +218,20 @@ export default function ListingDetailScreen() {
             </View>
           </View>
 
-          <Text style={[styles.price, { color: colors.primary }]}>€{listing.price.toLocaleString()}</Text>
+          {(() => {
+            const deal = getDealScore(listing.price, listing.category, allListings);
+            return (
+              <View style={styles.priceRow}>
+                <Text style={[styles.price, { color: colors.primary }]}>€{listing.price.toLocaleString()}</Text>
+                {deal && (
+                  <View style={[styles.dealBadge, { backgroundColor: deal.bg, borderColor: deal.color + "60" }]}>
+                    <Text style={styles.dealEmoji}>{deal.emoji}</Text>
+                    <Text style={[styles.dealLabel, { color: deal.color }]}>{deal.label}</Text>
+                  </View>
+                )}
+              </View>
+            );
+          })()}
 
           {/* Cash only note */}
           <View style={[styles.cashNote, { backgroundColor: colors.warning + "15", borderColor: colors.warning + "30", borderRadius: colors.radius }]}>
@@ -232,9 +247,13 @@ export default function ListingDetailScreen() {
             onPress={() => router.push(`/seller/${listing.sellerId}` as any)}
           >
             <View style={[styles.sellerAvatar, { backgroundColor: colors.primary }]}>
-              <Text style={[styles.sellerAvatarText, { color: colors.primaryForeground }]}>
-                {listing.sellerName.charAt(0).toUpperCase()}
-              </Text>
+              {listing.sellerAvatar ? (
+                <Image source={{ uri: listing.sellerAvatar }} style={styles.sellerAvatarImg} />
+              ) : (
+                <Text style={[styles.sellerAvatarText, { color: colors.primaryForeground }]}>
+                  {listing.sellerName.charAt(0).toUpperCase()}
+                </Text>
+              )}
             </View>
             <View style={styles.sellerInfo}>
               <View style={styles.sellerNameRow}>
@@ -292,23 +311,33 @@ export default function ListingDetailScreen() {
 
           <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
-          {/* Location map */}
+          {/* Location map — tap to open Google Maps */}
           {(() => {
             const [lat, lon] = getCityCoords(listing.location);
             const mapW = width - 40;
             return (
-              <View style={[styles.mapCard, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+              <Pressable
+                style={[styles.mapCard, { backgroundColor: colors.muted, borderColor: colors.border }]}
+                onPress={() => {
+                  const query = encodeURIComponent(listing.location + ", Luxembourg");
+                  Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${query}`);
+                }}
+              >
                 <View style={styles.mapHeader}>
                   <Ionicons name="location-sharp" size={15} color={colors.primary} />
                   <Text style={[styles.mapLabel, { color: colors.foreground }]}>{listing.location}</Text>
                   <Text style={[styles.mapSub, { color: colors.mutedForeground }]}>Luxembourg</Text>
+                  <View style={styles.mapOpenBtn}>
+                    <Ionicons name="open-outline" size={12} color={colors.primary} />
+                    <Text style={[styles.mapOpenText, { color: colors.primary }]}>Open Maps</Text>
+                  </View>
                 </View>
                 <Image
                   source={{ uri: staticMapUrl(lat, lon, mapW) }}
                   style={[styles.mapImg, { width: mapW }]}
                   resizeMode="cover"
                 />
-              </View>
+              </Pressable>
             );
           })()}
 
@@ -394,12 +423,17 @@ const styles = StyleSheet.create({
   title: { flex: 1, fontSize: 22, fontFamily: "Inter_700Bold", lineHeight: 28 },
   condBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, marginTop: 2 },
   condText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
+  priceRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   price: { fontSize: 28, fontFamily: "Inter_700Bold" },
+  dealBadge: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, borderWidth: 1 },
+  dealEmoji: { fontSize: 12 },
+  dealLabel: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
   cashNote: { flexDirection: "row", alignItems: "center", gap: 8, padding: 12, borderWidth: 1 },
   cashText: { flex: 1, fontSize: 13, fontFamily: "Inter_500Medium" },
   divider: { height: 1 },
   sellerRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  sellerAvatar: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+  sellerAvatar: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  sellerAvatarImg: { width: 44, height: 44, borderRadius: 22 },
   sellerAvatarText: { fontSize: 18, fontFamily: "Inter_700Bold" },
   sellerInfo: { flex: 1 },
   sellerNameRow: { flexDirection: "row", alignItems: "center", gap: 6 },
@@ -426,6 +460,8 @@ const styles = StyleSheet.create({
   mapHeader: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, paddingVertical: 10 },
   mapLabel: { fontSize: 14, fontFamily: "Inter_600SemiBold", flex: 1 },
   mapSub: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  mapOpenBtn: { flexDirection: "row", alignItems: "center", gap: 3 },
+  mapOpenText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
   mapImg: { height: 150 },
   cta: { position: "absolute", bottom: 0, left: 0, right: 0, padding: 16, borderTopWidth: 1 },
   contactBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 15, gap: 8 },

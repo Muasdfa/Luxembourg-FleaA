@@ -5,6 +5,7 @@ export const listingsTable = pgTable("sello_listings", {
   sellerId: text("seller_id").notNull(),
   sellerName: text("seller_name").notNull(),
   sellerVerified: boolean("seller_verified").notNull().default(false),
+  sellerAvatar: text("seller_avatar"),
   title: text("title").notNull(),
   description: text("description").notNull().default(""),
   price: integer("price").notNull(),
