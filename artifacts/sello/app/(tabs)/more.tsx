@@ -3,6 +3,7 @@ import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
+  Image,
   Modal,
   Platform,
   Pressable,
@@ -93,9 +94,13 @@ export default function MoreScreen() {
               onPress={() => router.push("/account-settings")}
             >
               <View style={[styles.avatarCircle, { backgroundColor: colors.primary }]}>
-                <Text style={[styles.avatarText, { color: colors.primaryForeground }]}>
-                  {user.name.charAt(0).toUpperCase()}
-                </Text>
+                {user.avatar ? (
+                  <Image source={{ uri: user.avatar }} style={styles.avatarImg} />
+                ) : (
+                  <Text style={[styles.avatarText, { color: colors.primaryForeground }]}>
+                    {user.name.charAt(0).toUpperCase()}
+                  </Text>
+                )}
               </View>
               <View style={styles.profileInfo}>
                 <View style={styles.nameRow}>
@@ -308,7 +313,8 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 14,
   },
-  avatarCircle: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center" },
+  avatarCircle: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  avatarImg: { width: 52, height: 52, borderRadius: 26 },
   avatarText: { fontSize: 22, fontFamily: "Inter_700Bold" },
   profileInfo: { flex: 1, gap: 3 },
   nameRow: { flexDirection: "row", alignItems: "center", gap: 6 },

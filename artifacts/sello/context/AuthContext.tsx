@@ -26,7 +26,7 @@ type AuthContextType = {
   user: User | null;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<boolean>;
-  register: (name: string, email: string, password: string, phone: string, city?: string) => Promise<boolean>;
+  register: (name: string, email: string, password: string, phone: string, city?: string, avatar?: string) => Promise<boolean>;
   logout: () => void;
   deleteAccount: () => Promise<void>;
   updateProfile: (data: Partial<User>) => Promise<void>;
@@ -105,7 +105,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return false;
   };
 
-  const register = async (name: string, email: string, password: string, phone: string, city: string = "Luxembourg City"): Promise<boolean> => {
+  const register = async (name: string, email: string, password: string, phone: string, city: string = "Luxembourg City", avatar?: string): Promise<boolean> => {
     const key = `sello_account_${email.toLowerCase()}`;
     const existing = await AsyncStorage.getItem(key);
     if (existing) return false;
@@ -116,6 +116,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       email: email.toLowerCase(),
       phone,
       city,
+      avatar,
       verificationStatus: "none",
       isAdmin: false,
       createdAt: new Date().toISOString(),

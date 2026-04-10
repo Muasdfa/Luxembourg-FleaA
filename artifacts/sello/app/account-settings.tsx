@@ -1,9 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
   Alert,
+  Image,
   Modal,
   Platform,
   Pressable,
@@ -88,6 +90,20 @@ export default function AccountSettingsScreen() {
         },
       ]
     );
+  };
+
+  const handleChangeAvatar = async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.7,
+    });
+    if (!result.canceled && result.assets[0]) {
+      await updateProfile({ avatar: result.assets[0].uri });
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    }
   };
 
   const handleLogout = () => {
@@ -184,6 +200,25 @@ export default function AccountSettingsScreen() {
       </View>
 
       <ScrollView contentContainerStyle={{ paddingBottom: 60 }}>
+        {/* Avatar */}
+        <Pressable style={styles.avatarSection} onPress={handleChangeAvatar}>
+          <View style={styles.avatarWrap}>
+            <View style={[styles.avatarCircle, { backgroundColor: colors.primary }]}>
+              {user.avatar ? (
+                <Image source={{ uri: user.avatar }} style={styles.avatarImg} />
+              ) : (
+                <Text style={[styles.avatarLetter, { color: colors.primaryForeground }]}>
+                  {user.name.charAt(0).toUpperCase()}
+                </Text>
+              )}
+            </View>
+            <View style={[styles.avatarCameraBtn, { backgroundColor: colors.primary, borderColor: colors.card }]}>
+              <Ionicons name="camera" size={13} color="#fff" />
+            </View>
+          </View>
+          <Text style={[styles.avatarChangeText, { color: colors.primary }]}>Change Profile Photo</Text>
+        </Pressable>
+
         {/* Profile section */}
         <View style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>PROFILE</Text>
@@ -307,6 +342,13 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingBottom: 14, borderBottomWidth: 1, gap: 12 },
   title: { flex: 1, fontSize: 17, fontFamily: "Inter_700Bold", textAlign: "center" },
   saveBtn: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
+  avatarSection: { alignItems: "center", paddingTop: 24, paddingBottom: 8, gap: 10 },
+  avatarWrap: { width: 90, height: 90 },
+  avatarCircle: { width: 90, height: 90, borderRadius: 45, alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  avatarImg: { width: 90, height: 90, borderRadius: 45 },
+  avatarLetter: { fontSize: 36, fontFamily: "Inter_700Bold" },
+  avatarCameraBtn: { position: "absolute", bottom: 0, right: 0, width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", borderWidth: 2 },
+  avatarChangeText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
   section: { marginHorizontal: 16, marginTop: 16, borderWidth: 1, borderRadius: 16, overflow: "hidden" },
   sectionLabel: { fontSize: 11, fontFamily: "Inter_600SemiBold", letterSpacing: 1, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 },
   row: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingVertical: 15, borderBottomWidth: 1, gap: 12 },

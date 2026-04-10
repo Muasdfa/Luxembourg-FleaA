@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import * as ImagePicker from "expo-image-picker";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
@@ -40,6 +41,20 @@ export default function AuthScreen() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [showCityModal, setShowCityModal] = useState(false);
   const [citySearch, setCitySearch] = useState("");
+  const [avatar, setAvatar] = useState<string | null>(null);
+
+  const pickAvatar = async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.7,
+    });
+    if (!result.canceled && result.assets[0]) {
+      setAvatar(result.assets[0].uri);
+    }
+  };
 
   const validate = () => {
     const e: Record<string, string> = {};
@@ -64,7 +79,7 @@ export default function AuthScreen() {
           router.replace("/(tabs)");
         }
       } else {
-        const ok = await register(name.trim(), email.trim(), password, phone.trim(), city);
+        const ok = await register(name.trim(), email.trim(), password, phone.trim(), city, avatar ?? undefined);
         if (!ok) {
           setErrors({ email: "This email is already registered" });
         } else {
@@ -131,6 +146,30 @@ export default function AuthScreen() {
 
         {/* Form */}
         <View style={styles.form}>
+          {mode === "register" && (
+            <View style={styles.avatarPickerWrap}>
+              <Pressable style={[styles.avatarPicker, { backgroundColor: colors.muted, borderColor: colors.border }]} onPress={pickAvatar}>
+                {avatar ? (
+                  <Image source={{ uri: avatar }} style={styles.avatarPreview} />
+                ) : (
+                  <>
+                    <View style={[styles.avatarIconCircle, { backgroundColor: colors.primary + "20" }]}>
+                      <Ionicons name="camera" size={24} color={colors.primary} />
+                    </View>
+                  </>
+                )}
+                {avatar && (
+                  <View style={[styles.avatarEditBadge, { backgroundColor: colors.primary }]}>
+                    <Ionicons name="pencil" size={10} color="#fff" />
+                  </View>
+                )}
+              </Pressable>
+              <Text style={[styles.avatarHint, { color: colors.mutedForeground }]}>
+                {avatar ? "Tap to change photo" : "Add profile photo (optional)"}
+              </Text>
+            </View>
+          )}
+
           {mode === "register" && (
             <View>
               <View style={field(errors.name)}>
@@ -328,6 +367,12 @@ const styles = StyleSheet.create({
   switchRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingTop: 4 },
   switchText: { fontSize: 14, fontFamily: "Inter_400Regular" },
   switchLink: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
+  avatarPickerWrap: { alignItems: "center", gap: 8, paddingVertical: 4 },
+  avatarPicker: { width: 88, height: 88, borderRadius: 44, borderWidth: 2, borderStyle: "dashed", alignItems: "center", justifyContent: "center", overflow: "visible" },
+  avatarPreview: { width: 88, height: 88, borderRadius: 44 },
+  avatarIconCircle: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center" },
+  avatarEditBadge: { position: "absolute", bottom: 2, right: 2, width: 20, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  avatarHint: { fontSize: 12, fontFamily: "Inter_400Regular" },
   modal: { flex: 1 },
   modalHeader: {
     flexDirection: "row",
