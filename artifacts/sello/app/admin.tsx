@@ -7,6 +7,7 @@ import {
   Alert,
   FlatList,
   Image,
+  Modal,
   Platform,
   Pressable,
   StyleSheet,
@@ -26,6 +27,7 @@ export default function AdminScreen() {
   const insets = useSafeAreaInsets();
   const topInset = Platform.OS === "web" ? 67 : insets.top;
   const [pendingUsers, setPendingUsers] = useState<User[]>([]);
+  const [previewUri, setPreviewUri] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user?.isAdmin) return;
@@ -81,6 +83,24 @@ export default function AdminScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
+      {/* Full-screen image preview modal */}
+      <Modal
+        visible={!!previewUri}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPreviewUri(null)}
+      >
+        <Pressable style={styles.modalOverlay} onPress={() => setPreviewUri(null)}>
+          <Image
+            source={{ uri: previewUri ?? "" }}
+            style={styles.modalImage}
+            resizeMode="contain"
+          />
+          <Pressable style={[styles.modalClose, { backgroundColor: "rgba(0,0,0,0.6)" }]} onPress={() => setPreviewUri(null)}>
+            <Ionicons name="close" size={22} color="#fff" />
+          </Pressable>
+        </Pressable>
+      </Modal>
       <View style={[styles.header, { backgroundColor: colors.card, borderBottomColor: colors.border, paddingTop: topInset + 8 }]}>
         <Pressable onPress={() => router.back()}>
           <Ionicons name="arrow-back" size={24} color={colors.foreground} />
@@ -143,11 +163,16 @@ export default function AdminScreen() {
                 {item.verificationIdImage ? (
                   <View style={styles.photoWrap}>
                     <Text style={[styles.photoLabel, { color: colors.mutedForeground }]}>ID Document</Text>
-                    <Image
-                      source={{ uri: item.verificationIdImage }}
-                      style={[styles.photoImg, { borderColor: colors.border }]}
-                      resizeMode="cover"
-                    />
+                    <Pressable onPress={() => setPreviewUri(item.verificationIdImage!)}>
+                      <Image
+                        source={{ uri: item.verificationIdImage }}
+                        style={[styles.photoImg, { borderColor: colors.primary }]}
+                        resizeMode="cover"
+                      />
+                      <View style={styles.zoomHint}>
+                        <Ionicons name="expand-outline" size={13} color="#fff" />
+                      </View>
+                    </Pressable>
                   </View>
                 ) : (
                   <View style={styles.photoWrap}>
@@ -161,11 +186,16 @@ export default function AdminScreen() {
                 {item.verificationSelfieImage ? (
                   <View style={styles.photoWrap}>
                     <Text style={[styles.photoLabel, { color: colors.mutedForeground }]}>Selfie</Text>
-                    <Image
-                      source={{ uri: item.verificationSelfieImage }}
-                      style={[styles.photoImg, { borderColor: colors.border }]}
-                      resizeMode="cover"
-                    />
+                    <Pressable onPress={() => setPreviewUri(item.verificationSelfieImage!)}>
+                      <Image
+                        source={{ uri: item.verificationSelfieImage }}
+                        style={[styles.photoImg, { borderColor: colors.primary }]}
+                        resizeMode="cover"
+                      />
+                      <View style={styles.zoomHint}>
+                        <Ionicons name="expand-outline" size={13} color="#fff" />
+                      </View>
+                    </Pressable>
                   </View>
                 ) : (
                   <View style={styles.photoWrap}>
@@ -257,9 +287,13 @@ const styles = StyleSheet.create({
   photosRow: { flexDirection: "row", gap: 12, padding: 14, borderTopWidth: 1 },
   photoWrap: { flex: 1, gap: 6 },
   photoLabel: { fontSize: 11, fontFamily: "Inter_600SemiBold", textTransform: "uppercase", letterSpacing: 0.5 },
-  photoImg: { width: "100%", aspectRatio: 4 / 3, borderRadius: 10, borderWidth: 1 },
+  photoImg: { width: "100%", aspectRatio: 4 / 3, borderRadius: 10, borderWidth: 1.5 },
   photoMissing: { width: "100%", aspectRatio: 4 / 3, borderRadius: 10, borderWidth: 1, alignItems: "center", justifyContent: "center", gap: 4 },
   photoMissingText: { fontSize: 11, fontFamily: "Inter_400Regular" },
+  zoomHint: { position: "absolute", bottom: 6, right: 6, width: 24, height: 24, borderRadius: 6, backgroundColor: "rgba(0,0,0,0.5)", alignItems: "center", justifyContent: "center" },
+  modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.92)", alignItems: "center", justifyContent: "center" },
+  modalImage: { width: "100%", height: "80%" },
+  modalClose: { position: "absolute", top: 52, right: 16, width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   actions: { flexDirection: "row", gap: 8, padding: 12, borderTopWidth: 1 },
   actionBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 10, gap: 6 },
   actionText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
