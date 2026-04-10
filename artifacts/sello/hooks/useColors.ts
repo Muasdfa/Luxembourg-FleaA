@@ -1,11 +1,10 @@
 import colors from "@/constants/colors";
 import { useTheme } from "@/context/ThemeContext";
 
-export function useColors() {
+export type ColorPalette = typeof colors.light & { radius: number; isDark: boolean };
+
+export function useColors(): ColorPalette {
   const { isDark } = useTheme();
-  const palette =
-    isDark && "dark" in colors
-      ? (colors as Record<string, typeof colors.light>).dark
-      : colors.light;
+  const palette = isDark ? colors.dark : colors.light;
   return { ...palette, radius: colors.radius, isDark };
 }

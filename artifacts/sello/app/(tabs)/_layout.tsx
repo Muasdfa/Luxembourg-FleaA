@@ -2,9 +2,8 @@ import { BlurView } from "expo-blur";
 import { Tabs } from "expo-router";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import React from "react";
-import { Platform, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { StyleSheet } from "react-native";
 
 import { useColors } from "@/hooks/useColors";
 import { useLanguage } from "@/context/LanguageContext";
@@ -14,7 +13,6 @@ export default function TabLayout() {
   const colors = useColors();
   const { isDark } = useTheme();
   const isIOS = Platform.OS === "ios";
-  const isWeb = Platform.OS === "web";
   const insets = useSafeAreaInsets();
   const { t } = useLanguage();
 
@@ -24,24 +22,28 @@ export default function TabLayout() {
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.mutedForeground,
+        tabBarLabelStyle: {
+          fontFamily: "Inter_500Medium",
+          fontSize: 11,
+        },
         tabBarStyle: {
           position: "absolute",
-          backgroundColor: isIOS ? "transparent" : colors.background,
+          backgroundColor: isIOS ? "transparent" : colors.tabBar,
           borderTopWidth: 1,
-          borderTopColor: colors.border,
+          borderTopColor: colors.tabBarBorder,
           elevation: 0,
+          height: 56 + insets.bottom,
           paddingBottom: insets.bottom,
-          ...(isWeb ? { height: 64 } : {}),
         },
         tabBarBackground: () =>
           isIOS ? (
             <BlurView
-              intensity={100}
-              tint={isDark ? "dark" : "light"}
+              intensity={90}
+              tint={isDark ? "dark" : "extraLight"}
               style={StyleSheet.absoluteFill}
             />
           ) : (
-            <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]} />
+            <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.tabBar }]} />
           ),
       }}
     >
@@ -50,7 +52,7 @@ export default function TabLayout() {
         options={{
           title: t.home,
           tabBarIcon: ({ color, focused }) => (
-            <Feather name={focused ? "home" : "home"} size={22} color={color} />
+            <Ionicons name={focused ? "home" : "home-outline"} size={22} color={color} />
           ),
         }}
       />
@@ -58,8 +60,8 @@ export default function TabLayout() {
         name="search"
         options={{
           title: t.search,
-          tabBarIcon: ({ color }) => (
-            <Feather name="search" size={22} color={color} />
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons name={focused ? "search" : "search-outline"} size={22} color={color} />
           ),
         }}
       />
@@ -70,30 +72,32 @@ export default function TabLayout() {
           tabBarIcon: ({ color, focused }) => (
             <View
               style={{
-                width: 36,
-                height: 36,
-                borderRadius: 18,
-                backgroundColor: focused ? colors.primary : colors.secondary,
+                width: 42,
+                height: 42,
+                borderRadius: 21,
+                backgroundColor: colors.primary,
                 alignItems: "center",
                 justifyContent: "center",
                 marginBottom: 4,
+                shadowColor: colors.primary,
+                shadowOpacity: 0.4,
+                shadowRadius: 8,
+                shadowOffset: { width: 0, height: 2 },
+                elevation: 4,
               }}
             >
-              <Ionicons
-                name="add"
-                size={22}
-                color={focused ? colors.primaryForeground : colors.mutedForeground}
-              />
+              <Ionicons name="add" size={24} color={colors.primaryForeground} />
             </View>
           ),
+          tabBarLabel: () => null,
         }}
       />
       <Tabs.Screen
         name="chat"
         options={{
           title: t.chat,
-          tabBarIcon: ({ color }) => (
-            <Feather name="message-circle" size={22} color={color} />
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons name={focused ? "chatbubble" : "chatbubble-outline"} size={22} color={color} />
           ),
         }}
       />
@@ -101,8 +105,8 @@ export default function TabLayout() {
         name="more"
         options={{
           title: t.more,
-          tabBarIcon: ({ color }) => (
-            <Feather name="more-horizontal" size={22} color={color} />
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons name={focused ? "person" : "person-outline"} size={22} color={color} />
           ),
         }}
       />

@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
   FlatList,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -122,10 +123,10 @@ export default function HomeScreen() {
               </Pressable>
             ) : (
               <Pressable
-                style={[styles.loginBtn, { borderColor: colors.primary, borderRadius: colors.radius }]}
-                onPress={() => router.push("/auth")}
+                style={[styles.loginBtn, { backgroundColor: colors.primary, borderRadius: 20 }]}
+                onPress={() => router.push("/auth?mode=login")}
               >
-                <Text style={[styles.loginText, { color: colors.primary }]}>{t.login}</Text>
+                <Text style={[styles.loginText, { color: colors.primaryForeground }]}>Log In</Text>
               </Pressable>
             )}
           </View>
@@ -237,8 +238,6 @@ export default function HomeScreen() {
     </View>
   );
 }
-
-import { Platform } from "react-native";
 
 const styles = StyleSheet.create({
   container: { flex: 1 },

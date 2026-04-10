@@ -182,8 +182,31 @@ export default function ListingDetailScreen() {
       </ScrollView>
 
       {/* Bottom CTA */}
-      {!isOwnListing && (
-        <View style={[styles.cta, { backgroundColor: colors.card, borderTopColor: colors.border, paddingBottom: insets.bottom + 8 }]}>
+      <View style={[styles.cta, { backgroundColor: colors.card, borderTopColor: colors.border, paddingBottom: insets.bottom + 8 }]}>
+        {isOwnListing ? (
+          <View style={styles.ownerActions}>
+            <Pressable
+              style={({ pressed }) => [
+                styles.editBtn,
+                { backgroundColor: colors.secondary, borderRadius: colors.radius, borderColor: colors.border, opacity: pressed ? 0.8 : 1 },
+              ]}
+              onPress={() => router.push(`/listing/edit/${listing.id}` as any)}
+            >
+              <Ionicons name="pencil-outline" size={18} color={colors.foreground} />
+              <Text style={[styles.editBtnText, { color: colors.foreground }]}>Edit</Text>
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [
+                styles.boostBtn,
+                { backgroundColor: colors.boost, borderRadius: colors.radius, opacity: pressed ? 0.85 : 1 },
+              ]}
+              onPress={() => router.push(`/boost/${listing.id}` as any)}
+            >
+              <Ionicons name="rocket-outline" size={18} color={colors.boostForeground} />
+              <Text style={[styles.boostBtnText, { color: colors.boostForeground }]}>Boost — €2.99</Text>
+            </Pressable>
+          </View>
+        ) : (
           <Pressable
             style={({ pressed }) => [
               styles.contactBtn,
@@ -196,8 +219,8 @@ export default function ListingDetailScreen() {
               {user ? "Contact Seller" : "Login to Contact"}
             </Text>
           </Pressable>
-        </View>
-      )}
+        )}
+      </View>
     </View>
   );
 }
@@ -239,4 +262,9 @@ const styles = StyleSheet.create({
   cta: { position: "absolute", bottom: 0, left: 0, right: 0, padding: 16, borderTopWidth: 1 },
   contactBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 15, gap: 8 },
   contactText: { fontSize: 16, fontFamily: "Inter_700Bold" },
+  ownerActions: { flexDirection: "row", gap: 12 },
+  editBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 15, paddingHorizontal: 24, gap: 7, borderWidth: 1 },
+  editBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
+  boostBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 15, gap: 7 },
+  boostBtnText: { fontSize: 15, fontFamily: "Inter_700Bold" },
 });

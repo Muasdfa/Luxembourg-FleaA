@@ -12,6 +12,11 @@ export type User = {
   verificationStatus: VerificationStatus;
   isAdmin: boolean;
   createdAt: string;
+  notifPush: boolean;
+  notifEmail: boolean;
+  notifMessages: boolean;
+  notifOffers: boolean;
+  notifNewListings: boolean;
 };
 
 type AuthContextType = {
@@ -20,8 +25,9 @@ type AuthContextType = {
   login: (email: string, password: string) => Promise<boolean>;
   register: (name: string, email: string, password: string, phone: string) => Promise<boolean>;
   logout: () => void;
-  updateProfile: (data: Partial<User>) => void;
-  updateVerificationStatus: (status: VerificationStatus) => void;
+  deleteAccount: () => Promise<void>;
+  updateProfile: (data: Partial<User>) => Promise<void>;
+  updateVerificationStatus: (status: VerificationStatus) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -34,6 +40,11 @@ const MOCK_ADMIN: User = {
   verificationStatus: "approved",
   isAdmin: true,
   createdAt: new Date().toISOString(),
+  notifPush: true,
+  notifEmail: true,
+  notifMessages: true,
+  notifOffers: true,
+  notifNewListings: false,
 };
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -44,7 +55,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.getItem("sello_user").then((stored) => {
       if (stored) {
         try {
-          setUser(JSON.parse(stored));
+          const parsed = JSON.parse(stored);
+          // Migrate old users without notification prefs
+          const migrated: User = {
+            notifPush: true,
+            notifEmail: true,
+            notifMessages: true,
+            notifOffers: true,
+            notifNewListings: false,
+            ...parsed,
+          };
+          setUser(migrated);
         } catch {
           setUser(null);
         }
@@ -53,66 +74,90 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
-  const saveUser = async (u: User | null) => {
-    setUser(u);
-    if (u) {
-      await AsyncStorage.setItem("sello_user", JSON.stringify(u));
-    } else {
-      await AsyncStorage.removeItem("sello_user");
-    }
-  };
-
-  const login = async (email: string, _password: string): Promise<boolean> => {
-    if (email === "admin@sello.lu") {
-      await saveUser(MOCK_ADMIN);
+  const login = async (email: string, password: string): Promise<boolean> => {
+    if (email.toLowerCase() === "admin@sello.lu") {
+      setUser(MOCK_ADMIN);
+      await AsyncStorage.setItem("sello_user", JSON.stringify(MOCK_ADMIN));
       return true;
     }
-    const stored = await AsyncStorage.getItem(`sello_account_${email}`);
+    const stored = await AsyncStorage.getItem(`sello_account_${email.toLowerCase()}`);
     if (stored) {
       const account = JSON.parse(stored);
-      await saveUser(account);
-      return true;
+      if (account.password === password) {
+        const u: User = {
+          notifPush: true,
+          notifEmail: true,
+          notifMessages: true,
+          notifOffers: true,
+          notifNewListings: false,
+          ...account.user,
+        };
+        setUser(u);
+        await AsyncStorage.setItem("sello_user", JSON.stringify(u));
+        return true;
+      }
     }
     return false;
   };
 
-  const register = async (name: string, email: string, _password: string, phone: string): Promise<boolean> => {
-    const existing = await AsyncStorage.getItem(`sello_account_${email}`);
+  const register = async (name: string, email: string, password: string, phone: string): Promise<boolean> => {
+    const key = `sello_account_${email.toLowerCase()}`;
+    const existing = await AsyncStorage.getItem(key);
     if (existing) return false;
+
     const newUser: User = {
-      id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+      id: Date.now().toString(),
       name,
-      email,
+      email: email.toLowerCase(),
       phone,
       verificationStatus: "none",
       isAdmin: false,
       createdAt: new Date().toISOString(),
+      notifPush: true,
+      notifEmail: true,
+      notifMessages: true,
+      notifOffers: true,
+      notifNewListings: false,
     };
-    await AsyncStorage.setItem(`sello_account_${email}`, JSON.stringify(newUser));
-    await saveUser(newUser);
+    await AsyncStorage.setItem(key, JSON.stringify({ user: newUser, password }));
+    setUser(newUser);
+    await AsyncStorage.setItem("sello_user", JSON.stringify(newUser));
     return true;
   };
 
   const logout = async () => {
-    await saveUser(null);
+    setUser(null);
+    await AsyncStorage.removeItem("sello_user");
+  };
+
+  const deleteAccount = async () => {
+    if (!user) return;
+    await AsyncStorage.removeItem(`sello_account_${user.email}`);
+    await AsyncStorage.removeItem("sello_user");
+    setUser(null);
   };
 
   const updateProfile = async (data: Partial<User>) => {
     if (!user) return;
     const updated = { ...user, ...data };
-    await AsyncStorage.setItem(`sello_account_${updated.email}`, JSON.stringify(updated));
-    await saveUser(updated);
+    setUser(updated);
+    await AsyncStorage.setItem("sello_user", JSON.stringify(updated));
+    if (!user.isAdmin) {
+      const stored = await AsyncStorage.getItem(`sello_account_${user.email}`);
+      if (stored) {
+        const account = JSON.parse(stored);
+        await AsyncStorage.setItem(`sello_account_${user.email}`, JSON.stringify({ ...account, user: updated }));
+      }
+    }
   };
 
   const updateVerificationStatus = async (status: VerificationStatus) => {
     if (!user) return;
-    const updated = { ...user, verificationStatus: status };
-    await AsyncStorage.setItem(`sello_account_${updated.email}`, JSON.stringify(updated));
-    await saveUser(updated);
+    await updateProfile({ verificationStatus: status });
   };
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, register, logout, updateProfile, updateVerificationStatus }}>
+    <AuthContext.Provider value={{ user, isLoading, login, register, logout, deleteAccount, updateProfile, updateVerificationStatus }}>
       {children}
     </AuthContext.Provider>
   );
