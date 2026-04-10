@@ -321,9 +321,6 @@ export default function SearchScreen() {
           numColumns={2}
           contentContainerStyle={styles.categoryList}
           columnWrapperStyle={styles.categoryRow}
-          ListHeaderComponent={
-            <Text style={[styles.browseTitle, { color: colors.mutedForeground }]}>BROWSE CATEGORIES</Text>
-          }
           renderItem={({ item: cat }) => (
             <Pressable
               style={({ pressed }) => [
@@ -333,9 +330,6 @@ export default function SearchScreen() {
               onPress={() => handleCategoryPress(cat)}
             >
               <Text style={[styles.catLabel, { color: colors.foreground }]}>{CAT_LABELS[cat]}</Text>
-              <Text style={[styles.catCount, { color: colors.mutedForeground }]}>
-                {searchListings("", cat, undefined).length} items
-              </Text>
               <Text style={styles.catEmoji}>{CAT_EMOJI[cat]}</Text>
             </Pressable>
           )}
@@ -476,28 +470,21 @@ const styles = StyleSheet.create({
   clearText: { fontSize: 13, fontFamily: "Inter_500Medium" },
 
   // Category grid
-  categoryList: { paddingHorizontal: 16, paddingBottom: 110 },
+  categoryList: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 110 },
   categoryRow: { gap: 8, marginBottom: 8 },
-  browseTitle: {
-    fontSize: 11,
-    fontFamily: "Inter_600SemiBold",
-    letterSpacing: 0.8,
-    paddingTop: 14,
-    paddingBottom: 12,
-  },
   catCard: {
     borderRadius: 14,
-    height: 96,
+    height: 116,
     flexDirection: "column",
     justifyContent: "space-between",
-    paddingTop: 12,
-    paddingLeft: 13,
+    paddingTop: 14,
+    paddingLeft: 15,
     paddingRight: 10,
-    paddingBottom: 8,
+    paddingBottom: 10,
     overflow: "hidden",
   },
-  catEmoji: { fontSize: 36, opacity: 0.9, alignSelf: "flex-end" },
-  catLabel: { fontSize: 14, fontFamily: "Inter_700Bold" },
+  catEmoji: { fontSize: 46, opacity: 0.9, alignSelf: "flex-end" },
+  catLabel: { fontSize: 16, fontFamily: "Inter_700Bold" },
   catCount: { fontSize: 12, fontFamily: "Inter_400Regular" },
 
   // Results list
