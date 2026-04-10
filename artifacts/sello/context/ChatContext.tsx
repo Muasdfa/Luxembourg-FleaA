@@ -53,6 +53,7 @@ type ChatContextType = {
   respondToOffer: (conversationId: string, messageId: string, status: "accepted" | "declined") => Promise<void>;
   getConversationsForUser: (userId: string) => Conversation[];
   unreadCount: (userId: string) => number;
+  isConversationUnread: (conversationId: string, userId: string) => boolean;
   markAsRead: (conversationId: string) => void;
   refreshConversation: (conversationId: string) => Promise<void>;
   deleteConversation: (conversationId: string) => Promise<void>;
@@ -252,20 +253,24 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       .sort((a, b) => new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime()),
     [conversations]);
 
+  const isConversationUnread = useCallback((conversationId: string, userId: string): boolean => {
+    const conv = conversations.find((c) => c.id === conversationId);
+    if (!conv) return false;
+    const lastMsg = conv.messages[conv.messages.length - 1];
+    if (!lastMsg || lastMsg.senderId === userId) return false;
+    const lastRead = lastReadMap[conversationId];
+    if (!lastRead) return true;
+    return new Date(lastMsg.createdAt) > new Date(lastRead);
+  }, [conversations, lastReadMap]);
+
   // Count conversations where the latest message is from someone else
   // and arrived after the user last read that conversation
   const unreadCount = useCallback((userId: string) => {
     const userConvs = getConversationsForUser(userId);
     return userConvs.reduce((count, conv) => {
-      const lastMsg = conv.messages[conv.messages.length - 1];
-      if (!lastMsg || lastMsg.senderId === userId) return count;
-      const lastRead = lastReadMap[conv.id];
-      if (!lastRead || new Date(lastMsg.createdAt) > new Date(lastRead)) {
-        return count + 1;
-      }
-      return count;
+      return isConversationUnread(conv.id, userId) ? count + 1 : count;
     }, 0);
-  }, [getConversationsForUser, lastReadMap]);
+  }, [getConversationsForUser, isConversationUnread]);
 
   return (
     <ChatContext.Provider value={{
@@ -277,6 +282,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       respondToOffer,
       getConversationsForUser,
       unreadCount,
+      isConversationUnread,
       markAsRead,
       refreshConversation,
       deleteConversation,

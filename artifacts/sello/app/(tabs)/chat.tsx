@@ -31,7 +31,7 @@ export default function ChatScreen() {
   const colors = useColors();
   const { t } = useLanguage();
   const { user } = useAuth();
-  const { getConversationsForUser, deleteConversation } = useChat();
+  const { getConversationsForUser, deleteConversation, isConversationUnread } = useChat();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const topInset = Platform.OS === "web" ? 67 : insets.top;
@@ -95,12 +95,14 @@ export default function ChatScreen() {
           const lastMsg = item.messages[item.messages.length - 1];
           const isMe = lastMsg?.senderId === user.id;
           const other = item.buyerId === user.id ? item.sellerName : item.buyerName;
+          const unread = isConversationUnread(item.id, user.id);
 
           return (
             <Pressable
               style={({ pressed }) => [
                 styles.convRow,
                 { borderBottomColor: colors.border, opacity: pressed ? 0.8 : 1 },
+                unread && { backgroundColor: colors.primary + "0D" },
               ]}
               onPress={() => {
                 if (editMode) return;
@@ -116,16 +118,31 @@ export default function ChatScreen() {
                 </Pressable>
               )}
 
-              <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
-                <Text style={[styles.avatarText, { color: colors.primaryForeground }]}>
-                  {other.charAt(0).toUpperCase()}
-                </Text>
+              <View style={{ position: "relative" }}>
+                <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
+                  <Text style={[styles.avatarText, { color: colors.primaryForeground }]}>
+                    {other.charAt(0).toUpperCase()}
+                  </Text>
+                </View>
+                {unread && (
+                  <View style={[styles.unreadDot, { backgroundColor: colors.primary, borderColor: colors.background }]} />
+                )}
               </View>
 
               <View style={styles.convContent}>
                 <View style={styles.convTop}>
-                  <Text style={[styles.convName, { color: colors.foreground }]}>{other}</Text>
-                  <Text style={[styles.convTime, { color: colors.mutedForeground }]}>
+                  <Text style={[
+                    styles.convName,
+                    { color: colors.foreground },
+                    unread && styles.convNameUnread,
+                  ]}>
+                    {other}
+                  </Text>
+                  <Text style={[
+                    styles.convTime,
+                    { color: unread ? colors.primary : colors.mutedForeground },
+                    unread && styles.convTimeUnread,
+                  ]}>
                     {timeAgo(item.lastMessageAt)}
                   </Text>
                 </View>
@@ -133,7 +150,14 @@ export default function ChatScreen() {
                   {item.listingTitle} — €{item.listingPrice}
                 </Text>
                 {lastMsg && (
-                  <Text style={[styles.convLast, { color: colors.mutedForeground }]} numberOfLines={1}>
+                  <Text
+                    style={[
+                      styles.convLast,
+                      { color: unread ? colors.foreground : colors.mutedForeground },
+                      unread && styles.convLastUnread,
+                    ]}
+                    numberOfLines={1}
+                  >
                     {isMe ? "You: " : ""}{lastMsg.type === "offer" ? `Offer: €${lastMsg.offerAmount}` : lastMsg.text}
                   </Text>
                 )}
@@ -173,12 +197,16 @@ const styles = StyleSheet.create({
   deleteCircle: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
   avatar: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
   avatarText: { fontSize: 20, fontFamily: "Inter_700Bold" },
+  unreadDot: { position: "absolute", bottom: 1, right: 1, width: 13, height: 13, borderRadius: 7, borderWidth: 2 },
   convContent: { flex: 1, gap: 2 },
   convTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  convName: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
+  convName: { fontSize: 15, fontFamily: "Inter_500Medium" },
+  convNameUnread: { fontFamily: "Inter_700Bold" },
   convTime: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  convTimeUnread: { fontFamily: "Inter_600SemiBold" },
   convTitle: { fontSize: 12, fontFamily: "Inter_500Medium" },
   convLast: { fontSize: 13, fontFamily: "Inter_400Regular" },
+  convLastUnread: { fontFamily: "Inter_600SemiBold" },
   empty: { alignItems: "center", paddingTop: 80, gap: 12, paddingHorizontal: 32 },
   emptyText: { fontSize: 18, fontFamily: "Inter_600SemiBold" },
   emptySub: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center" },
