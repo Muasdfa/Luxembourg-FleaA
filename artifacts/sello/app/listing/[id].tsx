@@ -257,6 +257,29 @@ export default function ListingDetailScreen() {
             </>
           ) : null}
 
+          {/* Category details / specs */}
+          {listing.details && Object.keys(listing.details).length > 0 ? (
+            <>
+              <View style={[styles.divider, { backgroundColor: colors.border }]} />
+              <Text style={[styles.descLabel, { color: colors.mutedForeground }]}>Specifications</Text>
+              <View style={styles.specsGrid}>
+                {Object.entries(listing.details as Record<string, string>).map(([key, value]) => {
+                  const label = key
+                    .replace(/([A-Z])/g, " $1")
+                    .replace(/_/g, " ")
+                    .replace(/^./, (s) => s.toUpperCase())
+                    .trim();
+                  return (
+                    <View key={key} style={[styles.specRow, { borderColor: colors.border }]}>
+                      <Text style={[styles.specKey, { color: colors.mutedForeground }]}>{label}</Text>
+                      <Text style={[styles.specVal, { color: colors.foreground }]}>{value}</Text>
+                    </View>
+                  );
+                })}
+              </View>
+            </>
+          ) : null}
+
           <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
           {/* Location map */}
@@ -378,6 +401,16 @@ const styles = StyleSheet.create({
   catText: { fontSize: 13, fontFamily: "Inter_500Medium", textTransform: "capitalize" },
   descLabel: { fontSize: 12, fontFamily: "Inter_600SemiBold", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 4 },
   description: { fontSize: 15, fontFamily: "Inter_400Regular", lineHeight: 22 },
+  specsGrid: { gap: 0 },
+  specRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingVertical: 9,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  specKey: { fontSize: 13, fontFamily: "Inter_400Regular" },
+  specVal: { fontSize: 13, fontFamily: "Inter_600SemiBold", textAlign: "right", flex: 1, marginLeft: 16 },
   date: { fontSize: 12, fontFamily: "Inter_400Regular" },
   mapCard: { borderRadius: 14, borderWidth: 1, overflow: "hidden" },
   mapHeader: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, paddingVertical: 10 },

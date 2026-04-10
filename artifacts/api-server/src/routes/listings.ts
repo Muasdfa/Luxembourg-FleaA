@@ -47,6 +47,7 @@ router.post("/listings", async (req, res) => {
       images: body.images ?? [],
       location: body.location ?? "Luxembourg City",
       active: body.active ?? true,
+      details: body.details ?? {},
     }).returning();
     return res.status(201).json({ listing: dbToListing(row) });
   } catch (err) {
@@ -115,6 +116,7 @@ function dbToListing(row: any) {
     views: row.views,
     createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : row.createdAt,
     updatedAt: row.updatedAt instanceof Date ? row.updatedAt.toISOString() : row.updatedAt,
+    details: row.details && typeof row.details === "object" && !Array.isArray(row.details) ? row.details : undefined,
   };
 }
 

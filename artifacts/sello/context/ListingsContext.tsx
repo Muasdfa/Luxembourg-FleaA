@@ -38,6 +38,7 @@ export type Listing = {
   boosted?: boolean;
   likes?: number;
   views?: number;
+  details?: Record<string, string>;
 };
 
 type ListingsContextType = {

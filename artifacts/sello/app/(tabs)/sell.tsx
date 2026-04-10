@@ -33,6 +33,186 @@ const CAT_EMOJI: Record<Category, string> = {
   baby_kids: "👶", health_beauty: "💄", pets: "🐾", other: "📦",
 };
 
+// ── Category-specific field definitions ──────────────────────────────────────
+
+type FieldType = "text" | "chips";
+type FieldDef = {
+  key: string;
+  label: string;
+  type: FieldType;
+  placeholder?: string;
+  numeric?: boolean;
+  options?: string[];
+};
+
+const CAT_FIELDS: Partial<Record<Category, FieldDef[]>> = {
+  vehicles: [
+    { key: "make",         label: "MAKE / BRAND",     type: "text",  placeholder: "e.g. BMW, Volkswagen" },
+    { key: "model",        label: "MODEL",             type: "text",  placeholder: "e.g. Golf, 3 Series" },
+    { key: "year",         label: "YEAR",              type: "text",  placeholder: "e.g. 2019", numeric: true },
+    { key: "kilometres",   label: "KILOMETRES",        type: "text",  placeholder: "e.g. 45000", numeric: true },
+    { key: "fuel",         label: "FUEL TYPE",         type: "chips", options: ["Petrol","Diesel","Electric","Hybrid","LPG"] },
+    { key: "transmission", label: "TRANSMISSION",      type: "chips", options: ["Automatic","Manual"] },
+    { key: "colour",       label: "COLOUR",            type: "text",  placeholder: "e.g. Black, Silver" },
+    { key: "doors",        label: "DOORS",             type: "chips", options: ["2","3","4","5"] },
+  ],
+  sports: [
+    { key: "sport",   label: "SPORT",      type: "chips", options: ["Football","Tennis","Cycling","Golf","Running","Fitness","Skiing","Swimming","Basketball","Other"] },
+    { key: "itemType",label: "ITEM TYPE",  type: "chips", options: ["Equipment","Clothing","Shoes","Accessories","Bike","Racket","Ball","Other"] },
+    { key: "brand",   label: "BRAND",      type: "text",  placeholder: "e.g. Nike, Adidas, Trek" },
+    { key: "size",    label: "SIZE",       type: "text",  placeholder: "e.g. L, EU 42, 54cm frame" },
+  ],
+  electronics: [
+    { key: "brand",   label: "BRAND",        type: "text",  placeholder: "e.g. Apple, Samsung" },
+    { key: "model",   label: "MODEL",        type: "text",  placeholder: "e.g. iPhone 14, Galaxy S23" },
+    { key: "storage", label: "STORAGE",      type: "chips", options: ["16GB","32GB","64GB","128GB","256GB","512GB","1TB","Other"] },
+    { key: "colour",  label: "COLOUR",       type: "text",  placeholder: "e.g. Space Grey, White" },
+    { key: "network", label: "NETWORK",      type: "chips", options: ["Unlocked","Orange","POST","Tango"] },
+  ],
+  clothing: [
+    { key: "brand",   label: "BRAND",        type: "text",  placeholder: "e.g. Zara, H&M, Levis" },
+    { key: "size",    label: "SIZE",         type: "chips", options: ["XS","S","M","L","XL","XXL","XXXL","Other"] },
+    { key: "gender",  label: "FOR",          type: "chips", options: ["Men","Women","Kids","Unisex"] },
+    { key: "colour",  label: "COLOUR",       type: "text",  placeholder: "e.g. Blue, Multicolour" },
+  ],
+  furniture: [
+    { key: "material",   label: "MATERIAL",   type: "chips", options: ["Wood","Metal","Fabric","Leather","Plastic","Glass","Other"] },
+    { key: "colour",     label: "COLOUR",     type: "text",  placeholder: "e.g. White, Oak" },
+    { key: "dimensions", label: "DIMENSIONS", type: "text",  placeholder: "e.g. 120×80×75 cm" },
+    { key: "brand",      label: "BRAND",      type: "text",  placeholder: "e.g. IKEA, Conforama" },
+  ],
+  books: [
+    { key: "author",   label: "AUTHOR",   type: "text",  placeholder: "e.g. J.K. Rowling" },
+    { key: "language", label: "LANGUAGE", type: "chips", options: ["English","Français","Deutsch","Lëtzebuergesch","Other"] },
+    { key: "genre",    label: "GENRE",    type: "chips", options: ["Fiction","Non-fiction","Children","Science","History","Art","Self-help","Other"] },
+  ],
+  music: [
+    { key: "instrument", label: "INSTRUMENT", type: "chips", options: ["Guitar","Piano","Drums","Bass","Violin","Trumpet","Flute","DJ Gear","Amplifier","Other"] },
+    { key: "brand",      label: "BRAND",      type: "text",  placeholder: "e.g. Fender, Yamaha, Roland" },
+    { key: "style",      label: "STYLE",      type: "chips", options: ["Acoustic","Electric","Classical","Other"] },
+  ],
+  pets: [
+    { key: "animal",      label: "ANIMAL",       type: "chips", options: ["Dog","Cat","Rabbit","Bird","Fish","Reptile","Other"] },
+    { key: "breed",       label: "BREED",        type: "text",  placeholder: "e.g. Labrador, Persian" },
+    { key: "age",         label: "AGE",          type: "text",  placeholder: "e.g. 2 years, 6 months" },
+    { key: "vaccinated",  label: "VACCINATED",   type: "chips", options: ["Yes","No","Partial"] },
+  ],
+  baby_kids: [
+    { key: "ageRange", label: "AGE RANGE", type: "chips", options: ["0–1 year","1–3 years","3–6 years","6–10 years","10–16 years"] },
+    { key: "gender",   label: "FOR",       type: "chips", options: ["Boy","Girl","Unisex"] },
+    { key: "brand",    label: "BRAND",     type: "text",  placeholder: "e.g. LEGO, Chicco, H&M Kids" },
+    { key: "size",     label: "SIZE",      type: "text",  placeholder: "e.g. 74cm, 18m, EU 28" },
+  ],
+  jewelry: [
+    { key: "material", label: "MATERIAL",  type: "chips", options: ["Gold","Silver","Platinum","Rose Gold","Stainless Steel","Other"] },
+    { key: "gemstone", label: "GEMSTONE",  type: "chips", options: ["Diamond","Ruby","Emerald","Sapphire","Pearl","None","Other"] },
+    { key: "brand",    label: "BRAND",     type: "text",  placeholder: "e.g. Pandora, Swarovski" },
+  ],
+};
+
+// ── Pill selector for chips ───────────────────────────────────────────────────
+
+function ChipSelector({
+  options,
+  value,
+  onChange,
+}: {
+  options: string[];
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  const colors = useColors();
+  return (
+    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
+      {options.map((opt) => {
+        const active = value === opt;
+        return (
+          <Pressable
+            key={opt}
+            onPress={() => onChange(active ? "" : opt)}
+            style={[
+              chipStyles.chip,
+              {
+                backgroundColor: active ? colors.primary : colors.muted,
+                borderColor: active ? colors.primary : colors.border,
+              },
+            ]}
+          >
+            <Text style={[chipStyles.chipText, { color: active ? colors.primaryForeground : colors.foreground }]}>
+              {opt}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+const chipStyles = StyleSheet.create({
+  chip: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 20,
+    borderWidth: 1.5,
+  },
+  chipText: { fontSize: 13, fontFamily: "Inter_500Medium" },
+});
+
+// ── Dynamic category fields block ─────────────────────────────────────────────
+
+function CategoryFields({
+  category,
+  details,
+  onChange,
+}: {
+  category: Category;
+  details: Record<string, string>;
+  onChange: (key: string, value: string) => void;
+}) {
+  const colors = useColors();
+  const fields = CAT_FIELDS[category];
+  if (!fields || fields.length === 0) return null;
+
+  return (
+    <View style={{ marginTop: 4 }}>
+      {fields.map((field) => (
+        <View key={field.key} style={[dfStyles.fieldGroup, { borderColor: colors.border }]}>
+          <Text style={[dfStyles.label, { color: colors.mutedForeground }]}>{field.label}</Text>
+          {field.type === "text" ? (
+            <TextInput
+              style={[dfStyles.input, { color: colors.foreground }]}
+              placeholder={field.placeholder ?? ""}
+              placeholderTextColor={colors.mutedForeground}
+              value={details[field.key] ?? ""}
+              onChangeText={(v) => onChange(field.key, v)}
+              keyboardType={field.numeric ? "number-pad" : "default"}
+            />
+          ) : (
+            <ChipSelector
+              options={field.options ?? []}
+              value={details[field.key] ?? ""}
+              onChange={(v) => onChange(field.key, v)}
+            />
+          )}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const dfStyles = StyleSheet.create({
+  fieldGroup: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    gap: 2,
+  },
+  label: { fontSize: 11, fontFamily: "Inter_600SemiBold", letterSpacing: 0.6 },
+  input: { fontSize: 15, fontFamily: "Inter_400Regular", paddingTop: 6 },
+});
+
+// ── Main screen ───────────────────────────────────────────────────────────────
+
 export default function SellScreen() {
   const colors = useColors();
   const { t } = useLanguage();
@@ -48,7 +228,18 @@ export default function SellScreen() {
   const [category, setCategory] = useState<Category>("electronics");
   const [condition, setCondition] = useState<Condition>("good");
   const [images, setImages] = useState<string[]>([]);
+  const [details, setDetails] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
+
+  const setDetail = useCallback((key: string, value: string) => {
+    setDetails((prev) => ({ ...prev, [key]: value }));
+  }, []);
+
+  const handleCategoryChange = (cat: Category) => {
+    setCategory(cat);
+    setDetails({});
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  };
 
   const pickImages = useCallback(async () => {
     if (images.length >= 20) { Alert.alert(t.maxPhotos); return; }
@@ -91,6 +282,8 @@ export default function SellScreen() {
     setLoading(true);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     try {
+      const cleanDetails: Record<string, string> = {};
+      Object.entries(details).forEach(([k, v]) => { if (v.trim()) cleanDetails[k] = v.trim(); });
       await addListing({
         sellerId: user.id,
         sellerName: user.name,
@@ -103,6 +296,7 @@ export default function SellScreen() {
         images,
         location: user.city || "Luxembourg City",
         active: true,
+        details: Object.keys(cleanDetails).length > 0 ? cleanDetails : undefined,
       });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       Alert.alert("🎉 Listed!", "Your item is now live on SELLO.", [
@@ -126,6 +320,8 @@ export default function SellScreen() {
       </View>
     );
   }
+
+  const hasCatFields = !!(CAT_FIELDS[category]?.length);
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -240,7 +436,7 @@ export default function SellScreen() {
                 <Pressable
                   key={cat}
                   style={[styles.catPill, { backgroundColor: active ? colors.primary : colors.muted, borderColor: active ? colors.primary : colors.border }]}
-                  onPress={() => setCategory(cat)}
+                  onPress={() => handleCategoryChange(cat)}
                 >
                   <Text style={styles.catPillEmoji}>{CAT_EMOJI[cat]}</Text>
                   <Text style={[styles.catPillLabel, { color: active ? colors.primaryForeground : colors.foreground }]}>
@@ -251,6 +447,19 @@ export default function SellScreen() {
             })}
           </View>
         </View>
+
+        {/* Category-specific fields */}
+        {hasCatFields && (
+          <View>
+            <View style={[styles.catDetailHeader, { backgroundColor: colors.primary + "14", borderColor: colors.primary + "30" }]}>
+              <Ionicons name="list-outline" size={14} color={colors.primary} />
+              <Text style={[styles.catDetailHeaderText, { color: colors.primary }]}>
+                {getCatLabel(category)} details — the more you fill, the faster it sells
+              </Text>
+            </View>
+            <CategoryFields category={category} details={details} onChange={setDetail} />
+          </View>
+        )}
 
         {/* Condition */}
         <View style={styles.sectionBlock}>
@@ -316,7 +525,6 @@ const styles = StyleSheet.create({
 
   form: { paddingBottom: 120 },
 
-  // Photos
   photoSection: { paddingTop: 16 },
   photoRow: { paddingHorizontal: 16, gap: 8, paddingBottom: 8 },
   addPhotoBtn: {
@@ -354,7 +562,6 @@ const styles = StyleSheet.create({
   coverText: { fontSize: 9, fontFamily: "Inter_600SemiBold", color: "#fff" },
   photoHint: { fontSize: 12, fontFamily: "Inter_400Regular", textAlign: "center", paddingHorizontal: 24, paddingTop: 4, paddingBottom: 8 },
 
-  // Inputs
   inputGroup: {
     borderBottomWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 16,
@@ -368,7 +575,6 @@ const styles = StyleSheet.create({
   currencySign: { fontSize: 18, fontFamily: "Inter_600SemiBold" },
   priceInput: { flex: 1, fontSize: 18, fontFamily: "Inter_600SemiBold" },
 
-  // Category & Condition
   sectionBlock: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8 },
   blockLabel: { fontSize: 11, fontFamily: "Inter_600SemiBold", letterSpacing: 0.6, marginBottom: 10 },
   catGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
@@ -387,7 +593,20 @@ const styles = StyleSheet.create({
   condChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, borderWidth: 1.5 },
   condText: { fontSize: 13, fontFamily: "Inter_500Medium" },
 
-  // Cash note
+  catDetailHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginHorizontal: 16,
+    marginTop: 8,
+    marginBottom: 2,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  catDetailHeaderText: { flex: 1, fontSize: 12, fontFamily: "Inter_500Medium" },
+
   cashNote: {
     flexDirection: "row",
     alignItems: "center",
@@ -400,7 +619,6 @@ const styles = StyleSheet.create({
   },
   cashText: { flex: 1, fontSize: 13, fontFamily: "Inter_400Regular" },
 
-  // Publish
   publishBtn: {
     marginHorizontal: 16,
     marginTop: 20,

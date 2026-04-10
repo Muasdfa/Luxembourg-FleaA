@@ -19,6 +19,7 @@ export const listingsTable = pgTable("sello_listings", {
   views: integer("views").notNull().default(0),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  details: jsonb("details").default({}),
 });
 
 export type DbListing = typeof listingsTable.$inferSelect;
