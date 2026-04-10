@@ -269,38 +269,15 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        {/* For You section */}
+        {/* Personalised "For You" row — no title */}
         {forYouListings.length > 0 && (
-          <>
-            <View style={styles.sectionHeader}>
-              <Text style={[styles.sectionTitle, { color: colors.foreground }]}>✨ For You</Text>
-              <Text style={[styles.sectionSub, { color: colors.mutedForeground }]}>Based on your interests</Text>
-            </View>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hScroll}>
-              {forYouListings.map((item) => (
-                <View key={item.id} style={styles.hCard}>
-                  <ListingCardGrid listing={item} />
-                </View>
-              ))}
-            </ScrollView>
-          </>
-        )}
-
-        {/* Near You section */}
-        {nearYouListings.length > 0 && (
-          <>
-            <View style={styles.sectionHeader}>
-              <Text style={[styles.sectionTitle, { color: colors.foreground }]}>📍 Near You</Text>
-              <Text style={[styles.sectionSub, { color: colors.mutedForeground }]}>{userCity}</Text>
-            </View>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hScroll}>
-              {nearYouListings.map((item) => (
-                <View key={item.id} style={styles.hCard}>
-                  <ListingCardGrid listing={item} />
-                </View>
-              ))}
-            </ScrollView>
-          </>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hScroll}>
+            {forYouListings.map((item) => (
+              <View key={item.id} style={styles.hCard}>
+                <ListingCardGrid listing={item} />
+              </View>
+            ))}
+          </ScrollView>
         )}
 
         {/* Listings grid */}
@@ -365,10 +342,7 @@ const styles = StyleSheet.create({
   avatarText: { fontSize: 13, fontFamily: "Inter_700Bold" },
   loginLink: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
 
-  sectionHeader: { flexDirection: "row", alignItems: "baseline", gap: 8, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 6 },
-  sectionTitle: { fontSize: 16, fontFamily: "Inter_700Bold" },
-  sectionSub: { fontSize: 12, fontFamily: "Inter_400Regular" },
-  hScroll: { paddingHorizontal: 16, gap: 10 },
+  hScroll: { paddingHorizontal: 16, paddingRight: 24, gap: 10, marginBottom: 8 },
   hCard: { width: 160 },
 
   // Search bar
@@ -453,8 +427,8 @@ const styles = StyleSheet.create({
   dotActive: { width: 18 },
 
   // Grid
-  gridContent: { paddingHorizontal: 16, paddingBottom: 110 },
-  row: { flexDirection: "row", gap: 8, marginBottom: 8 },
+  gridContent: { paddingBottom: 110 },
+  row: { flexDirection: "row", gap: 8, marginBottom: 8, paddingHorizontal: 16 },
 
   // Empty
   emptyState: { alignItems: "center", paddingTop: 80, gap: 10 },

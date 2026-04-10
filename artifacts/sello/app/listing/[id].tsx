@@ -60,9 +60,10 @@ function getCityCoords(location: string): [number, number] {
 }
 
 function staticMapUrl(lat: number, lon: number, w: number): string {
-  const px = Math.round(w);
-  const py = 150;
-  return `https://staticmap.openstreetmap.de/staticmap.php?center=${lat},${lon}&zoom=13&size=${px}x${py}&markers=${lat},${lon},red-pushpin`;
+  const px = Math.min(Math.round(w), 640);
+  const py = 180;
+  // Yandex Static Maps (free, CORS-friendly)
+  return `https://static-maps.yandex.ru/1.x/?ll=${lon},${lat}&z=14&size=${px},${py}&l=map&pt=${lon},${lat},pm2rdl`;
 }
 
 function timeAgo(iso: string): string {
@@ -220,13 +221,20 @@ export default function ListingDetailScreen() {
 
           {(() => {
             const deal = getDealScore(listing.price, listing.category, allListings);
+            const isGreat = deal?.label === "Great Deal";
+            const isFair = deal?.label === "Fair Price";
+            const isOver = deal?.label === "Overpriced";
             return (
               <View style={styles.priceRow}>
                 <Text style={[styles.price, { color: colors.primary }]}>€{listing.price.toLocaleString()}</Text>
                 {deal && (
-                  <View style={[styles.dealBadge, { backgroundColor: deal.bg, borderColor: deal.color + "60" }]}>
-                    <Text style={styles.dealEmoji}>{deal.emoji}</Text>
-                    <Text style={[styles.dealLabel, { color: deal.color }]}>{deal.label}</Text>
+                  <View style={styles.dealBadge}>
+                    <View style={styles.dealDots}>
+                      <View style={[styles.dealDot, { backgroundColor: isGreat ? "#10B981" : "rgba(255,255,255,0.2)" }]} />
+                      <View style={[styles.dealDot, { backgroundColor: isFair ? "#F59E0B" : "rgba(255,255,255,0.2)" }]} />
+                      <View style={[styles.dealDot, { backgroundColor: isOver ? "#EF4444" : "rgba(255,255,255,0.2)" }]} />
+                    </View>
+                    <Text style={styles.dealLabel}>{deal.label}</Text>
                   </View>
                 )}
               </View>
@@ -425,9 +433,10 @@ const styles = StyleSheet.create({
   condText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
   priceRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   price: { fontSize: 28, fontFamily: "Inter_700Bold" },
-  dealBadge: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, borderWidth: 1 },
-  dealEmoji: { fontSize: 12 },
-  dealLabel: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
+  dealBadge: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20, backgroundColor: "rgba(0,0,0,0.72)" },
+  dealDots: { flexDirection: "row", gap: 3, alignItems: "center" },
+  dealDot: { width: 7, height: 7, borderRadius: 3.5 },
+  dealLabel: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#fff" },
   cashNote: { flexDirection: "row", alignItems: "center", gap: 8, padding: 12, borderWidth: 1 },
   cashText: { flex: 1, fontSize: 13, fontFamily: "Inter_500Medium" },
   divider: { height: 1 },
@@ -462,7 +471,7 @@ const styles = StyleSheet.create({
   mapSub: { fontSize: 12, fontFamily: "Inter_400Regular" },
   mapOpenBtn: { flexDirection: "row", alignItems: "center", gap: 3 },
   mapOpenText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
-  mapImg: { height: 150 },
+  mapImg: { height: 180, backgroundColor: "#e8edf0" },
   cta: { position: "absolute", bottom: 0, left: 0, right: 0, padding: 16, borderTopWidth: 1 },
   contactBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 15, gap: 8 },
   contactText: { fontSize: 16, fontFamily: "Inter_700Bold" },

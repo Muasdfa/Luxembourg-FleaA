@@ -17,7 +17,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
 import { useLanguage, Language, LANGUAGES } from "@/context/LanguageContext";
 import { useTheme, ThemeMode } from "@/context/ThemeContext";
-import { getLevel, getNextLevel, xpProgress, getTrustBadge, calcTrustScore } from "@/lib/gamification";
+import { getLevel, getNextLevel, xpProgress } from "@/lib/gamification";
 import { useListings } from "@/context/ListingsContext";
 import { apiGetReviews } from "@/lib/api";
 
@@ -173,35 +173,19 @@ export default function MoreScreen() {
               const nextLevel = getNextLevel(xp);
               const progress = xpProgress(xp);
               const myListingCount = listings.filter((l) => l.sellerId === user.id).length;
-              const trustScore = calcTrustScore({
-                verified: user.verificationStatus === "approved",
-                reviews: myReviews,
-                listingCount: myListingCount,
-                xp,
-              });
-              const trustBadge = getTrustBadge(trustScore);
               return (
                 <View style={[styles.xpCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                  <View style={styles.xpTop}>
-                    <View style={styles.xpLevelRow}>
-                      <Text style={styles.xpEmoji}>{level.emoji}</Text>
-                      <View>
-                        <Text style={[styles.xpLevelName, { color: colors.foreground }]}>{level.name}</Text>
-                        <Text style={[styles.xpCount, { color: colors.mutedForeground }]}>{xp} XP{nextLevel ? ` · ${nextLevel.minXp - xp} to ${nextLevel.name}` : " · Max Level!"}</Text>
-                      </View>
+                  <View style={styles.xpLevelRow}>
+                    <Text style={styles.xpEmoji}>{level.emoji}</Text>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.xpLevelName, { color: colors.foreground }]}>{level.name}</Text>
+                      <Text style={[styles.xpCount, { color: colors.mutedForeground }]}>{xp} XP{nextLevel ? ` · ${nextLevel.minXp - xp} to ${nextLevel.name}` : " · Max Level!"}</Text>
                     </View>
-                    {trustBadge && (
-                      <View style={[styles.trustBadge, { backgroundColor: trustBadge.color + "20", borderColor: trustBadge.color + "40" }]}>
-                        <Text style={styles.trustBadgeEmoji}>{trustBadge.emoji}</Text>
-                        <Text style={[styles.trustBadgeText, { color: trustBadge.color }]}>{trustBadge.label}</Text>
-                      </View>
-                    )}
                   </View>
                   <View style={[styles.xpBarBg, { backgroundColor: colors.muted }]}>
                     <View style={[styles.xpBarFill, { backgroundColor: level.color, width: `${Math.round(progress * 100)}%` }]} />
                   </View>
                   <View style={styles.xpStatsRow}>
-                    <Text style={[styles.xpStat, { color: colors.mutedForeground }]}>🏆 Trust: {trustScore}/100</Text>
                     <Text style={[styles.xpStat, { color: colors.mutedForeground }]}>⭐ {myReviews.length} reviews</Text>
                     <Text style={[styles.xpStat, { color: colors.mutedForeground }]}>🏷️ {myListingCount} listings</Text>
                   </View>
@@ -424,26 +408,14 @@ const styles = StyleSheet.create({
     padding: 14,
     gap: 10,
   },
-  xpTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   xpLevelRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   xpEmoji: { fontSize: 28 },
   xpLevelName: { fontSize: 16, fontFamily: "Inter_700Bold" },
   xpCount: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 1 },
   xpBarBg: { height: 8, borderRadius: 4, overflow: "hidden" },
   xpBarFill: { height: 8, borderRadius: 4, minWidth: 4 },
-  xpStatsRow: { flexDirection: "row", justifyContent: "space-between" },
+  xpStatsRow: { flexDirection: "row", gap: 16 },
   xpStat: { fontSize: 11, fontFamily: "Inter_400Regular" },
-  trustBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 12,
-    borderWidth: 1,
-  },
-  trustBadgeEmoji: { fontSize: 12 },
-  trustBadgeText: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
 
   // Divider
   divider: { height: 12 },

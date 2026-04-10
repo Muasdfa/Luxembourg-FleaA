@@ -100,8 +100,10 @@ export function ListingCardGrid({ listing, style }: Props) {
             €{listing.price.toLocaleString()}
           </Text>
           {dealScore && (
-            <View style={[styles.dealChip, { backgroundColor: dealScore.bg }]}>
-              <Text style={styles.dealChipText}>{dealScore.emoji}</Text>
+            <View style={styles.dealChip}>
+              <View style={[styles.dealDot, { backgroundColor: dealScore.label === "Great Deal" ? "#10B981" : "rgba(255,255,255,0.2)" }]} />
+              <View style={[styles.dealDot, { backgroundColor: dealScore.label === "Fair Price" ? "#F59E0B" : "rgba(255,255,255,0.2)" }]} />
+              <View style={[styles.dealDot, { backgroundColor: dealScore.label === "Overpriced" ? "#EF4444" : "rgba(255,255,255,0.2)" }]} />
             </View>
           )}
         </View>
@@ -175,9 +177,9 @@ const styles = StyleSheet.create({
     fontSize: 10,
     color: "#fff",
   },
-  priceRow: { flexDirection: "row", alignItems: "center", gap: 5 },
-  dealChip: { paddingHorizontal: 5, paddingVertical: 2, borderRadius: 6 },
-  dealChipText: { fontSize: 11 },
+  priceRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  dealChip: { flexDirection: "row", gap: 3, alignItems: "center", backgroundColor: "rgba(0,0,0,0.65)", paddingHorizontal: 6, paddingVertical: 4, borderRadius: 12 },
+  dealDot: { width: 6, height: 6, borderRadius: 3 },
   scamBadge: {
     position: "absolute",
     bottom: 6,
