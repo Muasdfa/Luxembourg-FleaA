@@ -108,7 +108,11 @@ export default function MyListingsScreen() {
                 <Text style={[styles.meta, { color: colors.mutedForeground }]}>
                   {CAT_LABELS[listing.category] ?? listing.category} · {listing.condition.replace("_", " ")}
                 </Text>
-                <View style={[styles.statusRow]}>
+                <View style={styles.analyticsRow}>
+                  <Ionicons name="eye-outline" size={12} color={colors.mutedForeground} />
+                  <Text style={[styles.analyticsTxt, { color: colors.mutedForeground }]}>{listing.views ?? 0}</Text>
+                  <Ionicons name="heart-outline" size={12} color={colors.mutedForeground} />
+                  <Text style={[styles.analyticsTxt, { color: colors.mutedForeground }]}>{listing.likes ?? 0}</Text>
                   <View style={[styles.statusDot, { backgroundColor: listing.active ? colors.success : colors.mutedForeground }]} />
                   <Text style={[styles.statusText, { color: colors.mutedForeground }]}>
                     {listing.active ? "Active" : "Inactive"}
@@ -198,7 +202,8 @@ const styles = StyleSheet.create({
   title: { fontSize: 14, fontFamily: "Inter_600SemiBold", lineHeight: 18 },
   price: { fontSize: 15, fontFamily: "Inter_700Bold" },
   meta: { fontSize: 12, fontFamily: "Inter_400Regular", textTransform: "capitalize" },
-  statusRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 2 },
+  analyticsRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 2 },
+  analyticsTxt: { fontSize: 11, fontFamily: "Inter_400Regular", marginRight: 2 },
   statusDot: { width: 7, height: 7, borderRadius: 4 },
   statusText: { fontSize: 11, fontFamily: "Inter_400Regular" },
   actions: { gap: 6 },

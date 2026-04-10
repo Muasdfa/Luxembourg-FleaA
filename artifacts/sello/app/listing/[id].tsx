@@ -21,6 +21,7 @@ import { useColors } from "@/hooks/useColors";
 import { useLanguage } from "@/context/LanguageContext";
 import { useListings } from "@/context/ListingsContext";
 import { useSaved } from "@/context/SavedContext";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const { width } = Dimensions.get("window");
 
@@ -93,7 +94,16 @@ export default function ListingDetailScreen() {
   const listing = getListing(id);
 
   useEffect(() => {
-    if (listing) incrementViews(listing.id, listing.views ?? 0);
+    if (listing) {
+      incrementViews(listing.id, listing.views ?? 0);
+      // Track viewed category for "For You" personalization
+      AsyncStorage.getItem("sello_viewed_cats").then((raw) => {
+        const prev: string[] = raw ? JSON.parse(raw) : [];
+        if (!prev.includes(listing.category)) {
+          AsyncStorage.setItem("sello_viewed_cats", JSON.stringify([listing.category, ...prev].slice(0, 10)));
+        }
+      }).catch(() => {});
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listing?.id]);
 

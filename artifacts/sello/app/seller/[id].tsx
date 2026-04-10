@@ -21,6 +21,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
 import { useListings } from "@/context/ListingsContext";
 import { apiGetReviews, apiCreateReview } from "@/lib/api";
+import { calcTrustScore, getTrustBadge } from "@/lib/gamification";
 
 export type Review = {
   id: string;
@@ -131,6 +132,14 @@ export default function SellerProfileScreen() {
 
   const memberSince = new Date(joinedAt).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
 
+  const trustScore = calcTrustScore({
+    verified: sellerVerified,
+    reviews: reviews.map((r) => ({ rating: r.rating })),
+    listingCount: sellerListings.length,
+    xp: 0,
+  });
+  const trustBadge = getTrustBadge(trustScore);
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Header */}
@@ -154,6 +163,12 @@ export default function SellerProfileScreen() {
             <View style={styles.nameRow}>
               <Text style={[styles.sellerName, { color: colors.foreground }]}>{sellerName}</Text>
               {sellerVerified && <VerifiedBadge size="sm" />}
+              {trustBadge && (
+                <View style={[styles.trustBadge, { backgroundColor: trustBadge.color + "18", borderColor: trustBadge.color + "44" }]}>
+                  <Text style={styles.trustBadgeEmoji}>{trustBadge.emoji}</Text>
+                  <Text style={[styles.trustBadgeText, { color: trustBadge.color }]}>{trustBadge.label}</Text>
+                </View>
+              )}
             </View>
             <View style={styles.metaRow}>
               <Ionicons name="location-outline" size={13} color={colors.mutedForeground} />
@@ -329,7 +344,10 @@ const styles = StyleSheet.create({
   avatar: { width: 68, height: 68, borderRadius: 34, alignItems: "center", justifyContent: "center" },
   avatarText: { fontSize: 28, fontFamily: "Inter_700Bold" },
   sellerInfo: { flex: 1, gap: 4 },
-  nameRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  nameRow: { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" },
+  trustBadge: { flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 10, borderWidth: 1 },
+  trustBadgeEmoji: { fontSize: 10 },
+  trustBadgeText: { fontSize: 10, fontFamily: "Inter_600SemiBold" },
   sellerName: { fontSize: 20, fontFamily: "Inter_700Bold" },
   metaRow: { flexDirection: "row", alignItems: "center", gap: 4 },
   meta: { fontSize: 13, fontFamily: "Inter_400Regular" },

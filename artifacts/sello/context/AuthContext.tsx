@@ -21,6 +21,8 @@ export type User = {
   notifMessages: boolean;
   notifOffers: boolean;
   notifNewListings: boolean;
+  xp: number;
+  totalSales: number;
 };
 
 type AuthContextType = {
@@ -46,6 +48,8 @@ function toUser(raw: any): User {
     notifNewListings: false,
     city: "Luxembourg City",
     phone: "",
+    xp: 0,
+    totalSales: 0,
     ...raw,
     verificationStatus: raw.verificationStatus ?? "none",
     isAdmin: raw.isAdmin ?? false,

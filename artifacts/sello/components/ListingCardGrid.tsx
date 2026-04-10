@@ -4,8 +4,9 @@ import { useRouter } from "expo-router";
 import React from "react";
 import { Dimensions, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { useColors } from "@/hooks/useColors";
-import { Listing } from "@/context/ListingsContext";
+import { Listing, useListings } from "@/context/ListingsContext";
 import { useSaved } from "@/context/SavedContext";
+import { isSuspiciousPrice } from "@/lib/pricingSuggestions";
 
 const CARD_WIDTH = (Dimensions.get("window").width - 40) / 2;
 
@@ -30,8 +31,10 @@ export function ListingCardGrid({ listing, style }: Props) {
   const colors = useColors();
   const router = useRouter();
   const { isSaved, toggleSave, getLikes, getViews } = useSaved();
+  const { listings } = useListings();
   const hasImage = listing.images && listing.images.length > 0;
   const saved = isSaved(listing.id);
+  const suspicious = isSuspiciousPrice(listing.price, listing.category, listings);
   const likes = getLikes(listing.id, listing.likes ?? 0);
   const views = getViews(listing.id, listing.views ?? 0);
 
@@ -61,6 +64,12 @@ export function ListingCardGrid({ listing, style }: Props) {
         {listing.boosted && (
           <View style={[styles.boostBadge, { backgroundColor: colors.boost }]}>
             <Text style={styles.boostText}>⚡</Text>
+          </View>
+        )}
+
+        {suspicious && (
+          <View style={styles.scamBadge}>
+            <Text style={styles.scamText}>⚠️ Very low</Text>
           </View>
         )}
 
@@ -158,6 +167,16 @@ const styles = StyleSheet.create({
     fontSize: 10,
     color: "#fff",
   },
+  scamBadge: {
+    position: "absolute",
+    bottom: 6,
+    left: 6,
+    backgroundColor: "rgba(239,68,68,0.88)",
+    borderRadius: 6,
+    paddingHorizontal: 5,
+    paddingVertical: 2,
+  },
+  scamText: { fontSize: 9, color: "#fff", fontFamily: "Inter_600SemiBold" },
   heartBtn: {
     position: "absolute",
     top: 6,

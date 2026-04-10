@@ -1,4 +1,4 @@
-import { pgTable, text, boolean, timestamp, varchar } from "drizzle-orm/pg-core";
+import { pgTable, text, boolean, timestamp, varchar, integer } from "drizzle-orm/pg-core";
 
 export const usersTable = pgTable("sello_users", {
   id: varchar("id", { length: 64 }).primaryKey(),
@@ -17,6 +17,8 @@ export const usersTable = pgTable("sello_users", {
   notifMessages: boolean("notif_messages").notNull().default(true),
   notifOffers: boolean("notif_offers").notNull().default(true),
   notifNewListings: boolean("notif_new_listings").notNull().default(false),
+  xp: integer("xp").notNull().default(0),
+  totalSales: integer("total_sales").notNull().default(0),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

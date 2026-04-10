@@ -19,6 +19,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
 import { useLanguage } from "@/context/LanguageContext";
 import { Category, Condition, useListings } from "@/context/ListingsContext";
+import { getPriceSuggestions, PriceSuggestion } from "@/lib/pricingSuggestions";
 
 const CATEGORIES: Category[] = [
   "electronics","clothing","furniture","vehicles","sports",
@@ -230,6 +231,7 @@ export default function SellScreen() {
   const [images, setImages] = useState<string[]>([]);
   const [details, setDetails] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
+  const [showPricing, setShowPricing] = useState(false);
 
   const setDetail = useCallback((key: string, value: string) => {
     setDetails((prev) => ({ ...prev, [key]: value }));
@@ -412,7 +414,21 @@ export default function SellScreen() {
 
         {/* Price */}
         <View style={[styles.inputGroup, { borderColor: colors.border }]}>
-          <Text style={[styles.inputLabel, { color: colors.mutedForeground }]}>PRICE (€) *</Text>
+          <View style={styles.priceLabelRow}>
+            <Text style={[styles.inputLabel, { color: colors.mutedForeground }]}>PRICE (€) *</Text>
+            {(() => {
+              const suggestions = getPriceSuggestions(category, listings);
+              if (!suggestions) return null;
+              return (
+                <Pressable
+                  onPress={() => { setShowPricing((v) => !v); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}
+                  style={[styles.suggestBtn, { backgroundColor: colors.primary + "15", borderColor: colors.primary + "40" }]}
+                >
+                  <Text style={[styles.suggestBtnText, { color: colors.primary }]}>✨ Suggest Price</Text>
+                </Pressable>
+              );
+            })()}
+          </View>
           <View style={styles.priceRow}>
             <Text style={[styles.currencySign, { color: colors.foreground }]}>€</Text>
             <TextInput
@@ -424,6 +440,28 @@ export default function SellScreen() {
               keyboardType="decimal-pad"
             />
           </View>
+          {showPricing && (() => {
+            const suggestions = getPriceSuggestions(category, listings);
+            if (!suggestions) return null;
+            return (
+              <View style={styles.pricingPanel}>
+                {suggestions.map((s) => (
+                  <Pressable
+                    key={s.label}
+                    style={[styles.pricingOption, { backgroundColor: s.color + "12", borderColor: s.color + "40" }]}
+                    onPress={() => { setPrice(String(s.price)); setShowPricing(false); Haptics.selectionAsync(); }}
+                  >
+                    <Text style={styles.pricingEmoji}>{s.emoji}</Text>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.pricingLabel, { color: colors.foreground }]}>{s.label}</Text>
+                      <Text style={[styles.pricingSub, { color: colors.mutedForeground }]} numberOfLines={1}>{s.sublabel}</Text>
+                    </View>
+                    <Text style={[styles.pricingPrice, { color: s.color }]}>€{s.price}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            );
+          })()}
         </View>
 
         {/* Category */}
@@ -571,6 +609,22 @@ const styles = StyleSheet.create({
   inputLabel: { fontSize: 11, fontFamily: "Inter_600SemiBold", letterSpacing: 0.6 },
   input: { fontSize: 16, fontFamily: "Inter_400Regular", paddingTop: 4 },
   textarea: { height: 80 },
+  priceLabelRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 2 },
+  suggestBtn: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10, borderWidth: 1 },
+  suggestBtnText: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
+  pricingPanel: { marginTop: 10, gap: 8 },
+  pricingOption: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    padding: 10,
+    borderRadius: 12,
+    borderWidth: 1.5,
+  },
+  pricingEmoji: { fontSize: 20 },
+  pricingLabel: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
+  pricingSub: { fontSize: 11, fontFamily: "Inter_400Regular", marginTop: 1 },
+  pricingPrice: { fontSize: 18, fontFamily: "Inter_700Bold" },
   priceRow: { flexDirection: "row", alignItems: "center", gap: 4 },
   currencySign: { fontSize: 18, fontFamily: "Inter_600SemiBold" },
   priceInput: { flex: 1, fontSize: 18, fontFamily: "Inter_600SemiBold" },

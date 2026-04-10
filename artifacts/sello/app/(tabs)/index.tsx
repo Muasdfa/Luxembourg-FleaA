@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Dimensions,
@@ -117,6 +118,14 @@ export default function HomeScreen() {
     setRefreshing(false);
   };
 
+  const [viewedCats, setViewedCats] = useState<string[]>([]);
+
+  useEffect(() => {
+    AsyncStorage.getItem("sello_viewed_cats").then((raw) => {
+      if (raw) try { setViewedCats(JSON.parse(raw)); } catch {}
+    });
+  }, []);
+
   const activeListings = listings.filter((l) => l.active);
   const sorted = [
     ...activeListings.filter((l) => l.boosted),
@@ -131,6 +140,16 @@ export default function HomeScreen() {
   }
 
   const userCity = user?.city || "Luxembourg City";
+
+  // For You: listings from viewed categories the user hasn't listed themselves
+  const forYouListings = viewedCats.length > 0
+    ? sorted.filter((l) => viewedCats.includes(l.category) && l.sellerId !== user?.id).slice(0, 6)
+    : [];
+
+  // Near You: listings in same city
+  const nearYouListings = sorted
+    .filter((l) => l.location?.toLowerCase() === userCity.toLowerCase() && l.sellerId !== user?.id)
+    .slice(0, 6);
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
@@ -250,6 +269,40 @@ export default function HomeScreen() {
           </View>
         </View>
 
+        {/* For You section */}
+        {forYouListings.length > 0 && (
+          <>
+            <View style={styles.sectionHeader}>
+              <Text style={[styles.sectionTitle, { color: colors.foreground }]}>✨ For You</Text>
+              <Text style={[styles.sectionSub, { color: colors.mutedForeground }]}>Based on your interests</Text>
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hScroll}>
+              {forYouListings.map((item) => (
+                <View key={item.id} style={styles.hCard}>
+                  <ListingCardGrid listing={item} />
+                </View>
+              ))}
+            </ScrollView>
+          </>
+        )}
+
+        {/* Near You section */}
+        {nearYouListings.length > 0 && (
+          <>
+            <View style={styles.sectionHeader}>
+              <Text style={[styles.sectionTitle, { color: colors.foreground }]}>📍 Near You</Text>
+              <Text style={[styles.sectionSub, { color: colors.mutedForeground }]}>{userCity}</Text>
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hScroll}>
+              {nearYouListings.map((item) => (
+                <View key={item.id} style={styles.hCard}>
+                  <ListingCardGrid listing={item} />
+                </View>
+              ))}
+            </ScrollView>
+          </>
+        )}
+
         {/* Listings grid */}
         {sorted.length === 0 ? (
           <View style={styles.emptyState}>
@@ -311,6 +364,12 @@ const styles = StyleSheet.create({
   },
   avatarText: { fontSize: 13, fontFamily: "Inter_700Bold" },
   loginLink: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+
+  sectionHeader: { flexDirection: "row", alignItems: "baseline", gap: 8, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 6 },
+  sectionTitle: { fontSize: 16, fontFamily: "Inter_700Bold" },
+  sectionSub: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  hScroll: { paddingHorizontal: 16, gap: 10 },
+  hCard: { width: 160 },
 
   // Search bar
   searchBar: {
