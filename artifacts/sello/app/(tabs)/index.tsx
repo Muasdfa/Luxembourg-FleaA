@@ -265,7 +265,7 @@ export default function HomeScreen() {
               {row.map((item) => (
                 <ListingCardGrid key={item.id} listing={item} />
               ))}
-              {row.length === 1 && <View style={{ width: (width - 32) / 2 }} />}
+              {row.length === 1 && <View style={{ width: (width - 40) / 2 }} />}
             </View>
           ))
         )}
@@ -395,7 +395,7 @@ const styles = StyleSheet.create({
   dotActive: { width: 18 },
 
   // Grid
-  gridContent: { paddingHorizontal: 12, paddingBottom: 110 },
+  gridContent: { paddingHorizontal: 16, paddingBottom: 110 },
   row: { flexDirection: "row", gap: 8, marginBottom: 8 },
 
   // Empty
