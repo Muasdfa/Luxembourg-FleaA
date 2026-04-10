@@ -31,20 +31,44 @@ export default function VerificationScreen() {
   const [submitting, setSubmitting] = useState(false);
 
   const pickID = async () => {
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (perm.status !== "granted") {
+      Alert.alert("Permission required", "Please allow access to your photo library.");
+      return;
+    }
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      mediaTypes: ["images"] as any,
       quality: 0.8,
     });
     if (!result.canceled) setIdImage(result.assets[0].uri);
   };
 
   const takeSelfie = async () => {
-    const result = await ImagePicker.launchCameraAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      quality: 0.8,
-      cameraType: ImagePicker.CameraType.front,
-    });
-    if (!result.canceled) setSelfieImage(result.assets[0].uri);
+    if (Platform.OS === "web") {
+      // Camera not supported on web — use image library instead
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (perm.status !== "granted") {
+        Alert.alert("Permission required", "Please allow access to your photo library.");
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"] as any,
+        quality: 0.8,
+      });
+      if (!result.canceled) setSelfieImage(result.assets[0].uri);
+    } else {
+      const perm = await ImagePicker.requestCameraPermissionsAsync();
+      if (perm.status !== "granted") {
+        Alert.alert("Permission required", "Please allow camera access to take a selfie.");
+        return;
+      }
+      const result = await ImagePicker.launchCameraAsync({
+        mediaTypes: ["images"] as any,
+        quality: 0.8,
+        cameraType: ImagePicker.CameraType.front,
+      });
+      if (!result.canceled) setSelfieImage(result.assets[0].uri);
+    }
   };
 
   const handleSubmit = async () => {
