@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import { apiRegister, apiLogin, apiUpdateProfile, apiSubmitVerification, apiGetProfile } from "@/lib/api";
 
 export type VerificationStatus = "none" | "pending" | "approved" | "rejected";
@@ -37,22 +37,6 @@ type AuthContextType = {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const MOCK_ADMIN: User = {
-  id: "admin",
-  name: "Admin",
-  email: "admin@sello.lu",
-  phone: "+352 000 000",
-  city: "Luxembourg City",
-  verificationStatus: "approved",
-  isAdmin: true,
-  createdAt: new Date().toISOString(),
-  notifPush: true,
-  notifEmail: true,
-  notifMessages: true,
-  notifOffers: true,
-  notifNewListings: false,
-};
-
 function toUser(raw: any): User {
   return {
     notifPush: true,
@@ -72,12 +56,19 @@ function toUser(raw: any): User {
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
     AsyncStorage.getItem("sello_user").then((stored) => {
       if (stored) {
         try {
-          setUser(toUser(JSON.parse(stored)));
+          const parsed = JSON.parse(stored);
+          // Clear legacy mock-admin sessions (id was hardcoded "admin")
+          if (parsed?.id === "admin") {
+            AsyncStorage.removeItem("sello_user");
+          } else {
+            setUser(toUser(parsed));
+          }
         } catch {
           setUser(null);
         }
@@ -91,11 +82,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await AsyncStorage.setItem("sello_user", JSON.stringify(u));
   };
 
+  // Poll the DB every 30 s to keep verificationStatus (and other fields) in sync.
+  // This ensures the verified badge appears as soon as admin approves.
+  useEffect(() => {
+    if (pollRef.current) clearInterval(pollRef.current);
+    if (!user || user.isAdmin) return;
+
+    const doRefresh = async () => {
+      try {
+        const { user: raw } = await apiGetProfile(user.id);
+        setUser((prev) => {
+          if (!prev) return prev;
+          const next = toUser({ ...prev, ...raw });
+          AsyncStorage.setItem("sello_user", JSON.stringify(next));
+          return next;
+        });
+      } catch {
+        // silently keep cached data
+      }
+    };
+
+    pollRef.current = setInterval(doRefresh, 30_000);
+    return () => {
+      if (pollRef.current) clearInterval(pollRef.current);
+    };
+  }, [user?.id]);
+
   const login = async (email: string, password: string): Promise<boolean> => {
-    if (email.toLowerCase() === "admin@sello.lu") {
-      await saveSession(MOCK_ADMIN);
-      return true;
-    }
     try {
       const { user: raw } = await apiLogin(email, password);
       await saveSession(toUser(raw));
@@ -109,6 +122,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     name: string, email: string, password: string,
     phone: string, city: string = "Luxembourg City", avatar?: string,
   ): Promise<boolean> => {
+    // Prevent hijacking the admin account via registration
+    if (email.toLowerCase() === "admin@sello.lu") return false;
     try {
       const id = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
       const { user: raw } = await apiRegister({ id, name, email, password, phone, city, avatar });
@@ -121,12 +136,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logout = async () => {
+    if (pollRef.current) clearInterval(pollRef.current);
     setUser(null);
     await AsyncStorage.removeItem("sello_user");
   };
 
   const deleteAccount = async () => {
     if (!user || user.isAdmin) return;
+    if (pollRef.current) clearInterval(pollRef.current);
     setUser(null);
     await AsyncStorage.removeItem("sello_user");
   };
