@@ -55,10 +55,13 @@ export default function SellScreen() {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"] as any,
       allowsMultipleSelection: true,
-      quality: 0.85,
+      quality: 0.6,
+      base64: true,
     });
     if (!result.canceled) {
-      const newUris = result.assets.map((a) => a.uri);
+      const newUris = result.assets.map((a) =>
+        a.base64 ? `data:image/jpeg;base64,${a.base64}` : a.uri
+      );
       setImages((prev) => [...prev, ...newUris].slice(0, 20));
     }
   }, [images, t]);

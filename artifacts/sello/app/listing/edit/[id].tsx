@@ -67,10 +67,13 @@ export default function EditListingScreen() {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       allowsMultipleSelection: true,
-      quality: 0.8,
+      quality: 0.6,
+      base64: true,
     });
     if (!result.canceled) {
-      const newUris = result.assets.map((a) => a.uri);
+      const newUris = result.assets.map((a) =>
+        a.base64 ? `data:image/jpeg;base64,${a.base64}` : a.uri
+      );
       setImages([...images, ...newUris].slice(0, 20));
     }
   };

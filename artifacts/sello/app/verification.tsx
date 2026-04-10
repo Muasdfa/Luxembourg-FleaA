@@ -38,6 +38,9 @@ export default function VerificationScreen() {
   const [selfieImage, setSelfieImage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  const toDataUri = (asset: ImagePicker.ImagePickerAsset) =>
+    asset.base64 ? `data:image/jpeg;base64,${asset.base64}` : asset.uri;
+
   const pickID = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (perm.status !== "granted") {
@@ -46,14 +49,14 @@ export default function VerificationScreen() {
     }
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"] as any,
-      quality: 0.8,
+      quality: 0.6,
+      base64: true,
     });
-    if (!result.canceled) setIdImage(result.assets[0].uri);
+    if (!result.canceled) setIdImage(toDataUri(result.assets[0]));
   };
 
   const takeSelfie = async () => {
     if (Platform.OS === "web") {
-      // Camera not supported on web — use image library instead
       const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (perm.status !== "granted") {
         Alert.alert("Permission required", "Please allow access to your photo library.");
@@ -61,9 +64,10 @@ export default function VerificationScreen() {
       }
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ["images"] as any,
-        quality: 0.8,
+        quality: 0.6,
+        base64: true,
       });
-      if (!result.canceled) setSelfieImage(result.assets[0].uri);
+      if (!result.canceled) setSelfieImage(toDataUri(result.assets[0]));
     } else {
       const perm = await ImagePicker.requestCameraPermissionsAsync();
       if (perm.status !== "granted") {
@@ -72,10 +76,11 @@ export default function VerificationScreen() {
       }
       const result = await ImagePicker.launchCameraAsync({
         mediaTypes: ["images"] as any,
-        quality: 0.8,
+        quality: 0.6,
+        base64: true,
         cameraType: ImagePicker.CameraType.front,
       });
-      if (!result.canceled) setSelfieImage(result.assets[0].uri);
+      if (!result.canceled) setSelfieImage(toDataUri(result.assets[0]));
     }
   };
 
