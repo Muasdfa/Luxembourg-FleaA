@@ -56,8 +56,7 @@ function Row({ icon, label, value, onPress, danger, badge, noBorder, iconBg, ico
 }
 
 function Divider() {
-  const colors = useColors();
-  return <View style={[styles.divider, { backgroundColor: colors.muted }]} />;
+  return <View style={styles.divider} />;
 }
 
 export default function MoreScreen() {
@@ -338,7 +337,7 @@ const styles = StyleSheet.create({
   verSub: { fontSize: 13, fontFamily: "Inter_400Regular" },
 
   // Divider
-  divider: { height: 8, marginVertical: 4 },
+  divider: { height: 12 },
 
   // Row group
   rowGroup: {
