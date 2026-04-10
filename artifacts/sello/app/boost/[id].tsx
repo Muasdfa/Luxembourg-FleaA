@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
   Alert,
+  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -15,36 +16,37 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import { useListings } from "@/context/ListingsContext";
 import { useAuth } from "@/context/AuthContext";
+import { apiCreateBoostCheckout } from "@/lib/api";
 
 const BOOST_PLANS = [
   {
-    id: "3day",
-    label: "3 Days",
+    id: "basic",
+    label: "7 Days",
     price: "€2.99",
     priceNum: 2.99,
     highlight: false,
-    desc: "Push to top for 3 days",
+    desc: "Push to top for 7 days",
     perks: ["Top of search results", "Featured badge", "2× more views"],
   },
   {
-    id: "7day",
-    label: "7 Days",
+    id: "standard",
+    label: "14 Days",
     price: "€4.99",
     priceNum: 4.99,
     highlight: true,
-    desc: "Best value — 7 days at the top",
+    desc: "Best value — 14 days at the top",
     perks: ["Top of search results", "Featured badge", "3× more views", "Homepage spotlight"],
   },
   {
-    id: "14day",
-    label: "14 Days",
+    id: "premium",
+    label: "30 Days",
     price: "€7.99",
     priceNum: 7.99,
     highlight: false,
-    desc: "Maximum visibility for 2 weeks",
+    desc: "Maximum visibility for a full month",
     perks: ["Top of search results", "Featured badge", "5× more views", "Homepage spotlight", "Priority support"],
   },
-];
+] as const;
 
 export default function BoostScreen() {
   const colors = useColors();
@@ -55,27 +57,34 @@ export default function BoostScreen() {
   const { getListing, updateListing } = useListings();
   const { user } = useAuth();
   const listing = getListing(id);
-  const [selected, setSelected] = useState("7day");
+  const [selected, setSelected] = useState<"basic" | "standard" | "premium">("standard");
   const [paying, setPaying] = useState(false);
 
   const selectedPlan = BOOST_PLANS.find((p) => p.id === selected)!;
 
   const handlePay = async () => {
     if (!user) { router.push("/auth"); return; }
+    if (!listing) { Alert.alert("Error", "Listing not found"); return; }
+    if (listing.id.startsWith("seed_")) {
+      Alert.alert("Demo listing", "You can only boost your own listings.");
+      return;
+    }
     setPaying(true);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    await new Promise((r) => setTimeout(r, 1500));
-    // Mark the listing as boosted in storage
-    if (listing) {
-      await updateListing(listing.id, { boosted: true });
+    try {
+      const { url } = await apiCreateBoostCheckout(listing.id, selected, user.id);
+      if (url) {
+        if (Platform.OS === "web") {
+          window.location.href = url;
+        } else {
+          await Linking.openURL(url);
+        }
+      }
+    } catch (err: any) {
+      Alert.alert("Payment Error", err.message ?? "Could not start checkout. Please try again.");
+    } finally {
+      setPaying(false);
     }
-    setPaying(false);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    Alert.alert(
-      "Listing Boosted! 🚀",
-      `"${listing?.title}" is now featured at the top of search results for ${selectedPlan.label}. Buyers will see it first!`,
-      [{ text: "Great!", onPress: () => router.back() }]
-    );
   };
 
   return (
