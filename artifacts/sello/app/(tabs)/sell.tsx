@@ -56,10 +56,9 @@ export default function SellScreen() {
   const pickImages = useCallback(async (isFirstOpen = false) => {
     if (images.length >= 20) { Alert.alert(t.maxPhotos); return; }
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      mediaTypes: ["images"] as any,
       allowsMultipleSelection: true,
       quality: 0.85,
-      orderedSelection: true,
     });
     if (!result.canceled) {
       const newUris = result.assets.map((a) => a.uri);

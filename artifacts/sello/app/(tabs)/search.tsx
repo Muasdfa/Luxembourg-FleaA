@@ -476,31 +476,28 @@ const styles = StyleSheet.create({
   clearText: { fontSize: 13, fontFamily: "Inter_500Medium" },
 
   // Category grid
-  categoryList: { paddingBottom: 110 },
-  categoryRow: { gap: 2, marginBottom: 2 },
+  categoryList: { paddingHorizontal: 16, paddingBottom: 110 },
+  categoryRow: { gap: 8, marginBottom: 8 },
   browseTitle: {
     fontSize: 11,
     fontFamily: "Inter_600SemiBold",
     letterSpacing: 0.8,
-    paddingHorizontal: 14,
     paddingTop: 14,
-    paddingBottom: 10,
+    paddingBottom: 12,
   },
   catCard: {
-    borderRadius: 0,
-    height: 78,
-    flexDirection: "row",
-    alignItems: "center",
+    borderRadius: 14,
+    height: 96,
+    flexDirection: "column",
     justifyContent: "space-between",
-    paddingLeft: 16,
+    paddingTop: 12,
+    paddingLeft: 13,
     paddingRight: 10,
+    paddingBottom: 8,
     overflow: "hidden",
   },
-  catCardInner: {
-    gap: 3,
-  },
-  catEmoji: { fontSize: 38, opacity: 0.9 },
-  catLabel: { fontSize: 15, fontFamily: "Inter_700Bold" },
+  catEmoji: { fontSize: 36, opacity: 0.9, alignSelf: "flex-end" },
+  catLabel: { fontSize: 14, fontFamily: "Inter_700Bold" },
   catCount: { fontSize: 12, fontFamily: "Inter_400Regular" },
 
   // Results list
