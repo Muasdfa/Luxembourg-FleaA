@@ -23,6 +23,44 @@ import { useListings } from "@/context/ListingsContext";
 
 const { width } = Dimensions.get("window");
 
+const CITY_COORDS: Record<string, [number, number]> = {
+  "luxembourg city": [49.6116, 6.1319],
+  "luxembourg": [49.6116, 6.1319],
+  "esch-sur-alzette": [49.4950, 5.9806],
+  "esch sur alzette": [49.4950, 5.9806],
+  "differdange": [49.5231, 5.8903],
+  "dudelange": [49.4803, 6.0872],
+  "ettelbruck": [49.8478, 6.1036],
+  "diekirch": [49.8672, 6.1597],
+  "wiltz": [49.9661, 5.9333],
+  "echternach": [49.8119, 6.4214],
+  "remich": [49.5447, 6.3664],
+  "grevenmacher": [49.6783, 6.4400],
+  "mersch": [49.7483, 6.1047],
+  "clervaux": [50.0547, 6.0289],
+  "vianden": [49.9336, 6.2025],
+  "bettembourg": [49.5183, 6.1022],
+  "mondorf-les-bains": [49.5044, 6.2875],
+  "rodange": [49.5481, 5.8394],
+  "petange": [49.5558, 5.8794],
+  "pétange": [49.5558, 5.8794],
+  "hesperange": [49.5717, 6.1647],
+  "bertrange": [49.6133, 6.0794],
+  "strassen": [49.6117, 6.0817],
+  "mamer": [49.6256, 6.0206],
+};
+
+function getCityCoords(location: string): [number, number] {
+  const key = location.toLowerCase().trim();
+  return CITY_COORDS[key] ?? [49.6116, 6.1319]; // default to Luxembourg City
+}
+
+function staticMapUrl(lat: number, lon: number, w: number): string {
+  const px = Math.round(w);
+  const py = 150;
+  return `https://staticmap.openstreetmap.de/staticmap.php?center=${lat},${lon}&zoom=13&size=${px}x${py}&markers=${lat},${lon},red-pushpin`;
+}
+
 function timeAgo(iso: string): string {
   const secs = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
   if (secs < 60) return "just now";
@@ -195,6 +233,28 @@ export default function ListingDetailScreen() {
 
           <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
+          {/* Location map */}
+          {(() => {
+            const [lat, lon] = getCityCoords(listing.location);
+            const mapW = width - 40;
+            return (
+              <View style={[styles.mapCard, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+                <View style={styles.mapHeader}>
+                  <Ionicons name="location-sharp" size={15} color={colors.primary} />
+                  <Text style={[styles.mapLabel, { color: colors.foreground }]}>{listing.location}</Text>
+                  <Text style={[styles.mapSub, { color: colors.mutedForeground }]}>Luxembourg</Text>
+                </View>
+                <Image
+                  source={{ uri: staticMapUrl(lat, lon, mapW) }}
+                  style={[styles.mapImg, { width: mapW }]}
+                  resizeMode="cover"
+                />
+              </View>
+            );
+          })()}
+
+          <View style={[styles.divider, { backgroundColor: colors.border }]} />
+
           <Text style={[styles.date, { color: colors.mutedForeground }]}>
             Posted {timeAgo(listing.createdAt)}
           </Text>
@@ -279,6 +339,11 @@ const styles = StyleSheet.create({
   descLabel: { fontSize: 12, fontFamily: "Inter_600SemiBold", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 4 },
   description: { fontSize: 15, fontFamily: "Inter_400Regular", lineHeight: 22 },
   date: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  mapCard: { borderRadius: 14, borderWidth: 1, overflow: "hidden" },
+  mapHeader: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, paddingVertical: 10 },
+  mapLabel: { fontSize: 14, fontFamily: "Inter_600SemiBold", flex: 1 },
+  mapSub: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  mapImg: { height: 150 },
   cta: { position: "absolute", bottom: 0, left: 0, right: 0, padding: 16, borderTopWidth: 1 },
   contactBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 15, gap: 8 },
   contactText: { fontSize: 16, fontFamily: "Inter_700Bold" },
