@@ -2,7 +2,6 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   Alert,
   FlatList,
@@ -18,6 +17,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth, User, VerificationStatus } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
 import { useLanguage } from "@/context/LanguageContext";
+import { apiGetVerifications, apiUpdateVerification } from "@/lib/api";
 
 export default function AdminScreen() {
   const colors = useColors();
@@ -35,35 +35,24 @@ export default function AdminScreen() {
   }, [user]);
 
   const loadPendingUsers = async () => {
-    const keys = await AsyncStorage.getAllKeys();
-    const accountKeys = keys.filter((k) => k.startsWith("sello_account_"));
-    const users: User[] = [];
-    for (const key of accountKeys) {
-      const stored = await AsyncStorage.getItem(key);
-      if (stored) {
-        const account = JSON.parse(stored);
-        // accounts are stored as { user, password } — extract the user object
-        const u: User = account.user ?? account;
-        if (u.verificationStatus === "pending" || u.verificationStatus === "approved" || u.verificationStatus === "rejected") {
-          users.push(u);
-        }
-      }
+    try {
+      const { users } = await apiGetVerifications();
+      const sorted = [...users].sort((a, b) => a.verificationStatus === "pending" ? -1 : 1);
+      setPendingUsers(sorted as User[]);
+    } catch (err) {
+      console.error("Failed to load verifications", err);
     }
-    setPendingUsers(users.sort((a, b) => a.verificationStatus === "pending" ? -1 : 1));
   };
 
   const handleVerificationDecision = async (targetUser: User, decision: VerificationStatus) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    const updated: User = { ...targetUser, verificationStatus: decision };
-    // preserve the password stored alongside the user
-    const stored = await AsyncStorage.getItem(`sello_account_${targetUser.email}`);
-    const existing = stored ? JSON.parse(stored) : {};
-    await AsyncStorage.setItem(
-      `sello_account_${targetUser.email}`,
-      JSON.stringify({ ...existing, user: updated })
-    );
-    await loadPendingUsers();
-    Alert.alert("Done", `${targetUser.name} is now ${decision}`);
+    try {
+      await apiUpdateVerification(targetUser.id, decision as "approved" | "rejected");
+      await loadPendingUsers();
+      Alert.alert("Done", `${targetUser.name} is now ${decision}`);
+    } catch (err) {
+      Alert.alert("Error", "Could not update verification status");
+    }
   };
 
   if (!user?.isAdmin) {

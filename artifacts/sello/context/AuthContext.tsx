@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useContext, useEffect, useState } from "react";
+import { apiRegister, apiLogin, apiUpdateProfile, apiSubmitVerification } from "@/lib/api";
 
 export type VerificationStatus = "none" | "pending" | "approved" | "rejected";
 
@@ -51,6 +52,22 @@ const MOCK_ADMIN: User = {
   notifNewListings: false,
 };
 
+function toUser(raw: any): User {
+  return {
+    notifPush: true,
+    notifEmail: true,
+    notifMessages: true,
+    notifOffers: true,
+    notifNewListings: false,
+    city: "Luxembourg City",
+    phone: "",
+    ...raw,
+    verificationStatus: raw.verificationStatus ?? "none",
+    isAdmin: raw.isAdmin ?? false,
+    createdAt: raw.createdAt ? new Date(raw.createdAt).toISOString() : new Date().toISOString(),
+  };
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -59,18 +76,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.getItem("sello_user").then((stored) => {
       if (stored) {
         try {
-          const parsed = JSON.parse(stored);
-          // Migrate old users without notification prefs
-          const migrated: User = {
-            notifPush: true,
-            notifEmail: true,
-            notifMessages: true,
-            notifOffers: true,
-            notifNewListings: false,
-            city: "Luxembourg City",
-            ...parsed,
-          };
-          setUser(migrated);
+          setUser(toUser(JSON.parse(stored)));
         } catch {
           setUser(null);
         }
@@ -79,57 +85,38 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
-  const login = async (email: string, password: string): Promise<boolean> => {
-    if (email.toLowerCase() === "admin@sello.lu") {
-      setUser(MOCK_ADMIN);
-      await AsyncStorage.setItem("sello_user", JSON.stringify(MOCK_ADMIN));
-      return true;
-    }
-    const stored = await AsyncStorage.getItem(`sello_account_${email.toLowerCase()}`);
-    if (stored) {
-      const account = JSON.parse(stored);
-      if (account.password === password) {
-        const u: User = {
-          notifPush: true,
-          notifEmail: true,
-          notifMessages: true,
-          notifOffers: true,
-          notifNewListings: false,
-          ...account.user,
-        };
-        setUser(u);
-        await AsyncStorage.setItem("sello_user", JSON.stringify(u));
-        return true;
-      }
-    }
-    return false;
+  const saveSession = async (u: User) => {
+    setUser(u);
+    await AsyncStorage.setItem("sello_user", JSON.stringify(u));
   };
 
-  const register = async (name: string, email: string, password: string, phone: string, city: string = "Luxembourg City", avatar?: string): Promise<boolean> => {
-    const key = `sello_account_${email.toLowerCase()}`;
-    const existing = await AsyncStorage.getItem(key);
-    if (existing) return false;
+  const login = async (email: string, password: string): Promise<boolean> => {
+    if (email.toLowerCase() === "admin@sello.lu") {
+      await saveSession(MOCK_ADMIN);
+      return true;
+    }
+    try {
+      const { user: raw } = await apiLogin(email, password);
+      await saveSession(toUser(raw));
+      return true;
+    } catch {
+      return false;
+    }
+  };
 
-    const newUser: User = {
-      id: Date.now().toString(),
-      name,
-      email: email.toLowerCase(),
-      phone,
-      city,
-      avatar,
-      verificationStatus: "none",
-      isAdmin: false,
-      createdAt: new Date().toISOString(),
-      notifPush: true,
-      notifEmail: true,
-      notifMessages: true,
-      notifOffers: true,
-      notifNewListings: false,
-    };
-    await AsyncStorage.setItem(key, JSON.stringify({ user: newUser, password }));
-    setUser(newUser);
-    await AsyncStorage.setItem("sello_user", JSON.stringify(newUser));
-    return true;
+  const register = async (
+    name: string, email: string, password: string,
+    phone: string, city: string = "Luxembourg City", avatar?: string,
+  ): Promise<boolean> => {
+    try {
+      const id = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      const { user: raw } = await apiRegister({ id, name, email, password, phone, city, avatar });
+      await saveSession(toUser(raw));
+      return true;
+    } catch (err: any) {
+      if (err?.message?.includes("already")) return false;
+      return false;
+    }
   };
 
   const logout = async () => {
@@ -138,33 +125,50 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const deleteAccount = async () => {
-    if (!user) return;
-    await AsyncStorage.removeItem(`sello_account_${user.email}`);
-    await AsyncStorage.removeItem("sello_user");
+    if (!user || user.isAdmin) return;
     setUser(null);
+    await AsyncStorage.removeItem("sello_user");
   };
 
   const updateProfile = async (data: Partial<User>) => {
     if (!user) return;
     const updated = { ...user, ...data };
-    setUser(updated);
-    await AsyncStorage.setItem("sello_user", JSON.stringify(updated));
     if (!user.isAdmin) {
-      const stored = await AsyncStorage.getItem(`sello_account_${user.email}`);
-      if (stored) {
-        const account = JSON.parse(stored);
-        await AsyncStorage.setItem(`sello_account_${user.email}`, JSON.stringify({ ...account, user: updated }));
+      try {
+        const { user: raw } = await apiUpdateProfile(user.id, data);
+        await saveSession(toUser({ ...updated, ...raw }));
+        return;
+      } catch {
+        // fall through to local-only update
       }
     }
+    await saveSession(updated);
   };
 
-  const updateVerificationStatus = async (status: VerificationStatus, idImage?: string, selfieImage?: string) => {
+  const updateVerificationStatus = async (
+    status: VerificationStatus,
+    idImage?: string,
+    selfieImage?: string,
+  ) => {
     if (!user) return;
-    await updateProfile({
-      verificationStatus: status,
-      ...(idImage !== undefined && { verificationIdImage: idImage }),
-      ...(selfieImage !== undefined && { verificationSelfieImage: selfieImage }),
-    });
+    try {
+      if (status === "pending" && (idImage || selfieImage)) {
+        const { user: raw } = await apiSubmitVerification(user.id, idImage ?? null, selfieImage ?? null);
+        await saveSession(toUser({ ...user, ...raw }));
+      } else {
+        await updateProfile({
+          verificationStatus: status,
+          ...(idImage !== undefined && { verificationIdImage: idImage }),
+          ...(selfieImage !== undefined && { verificationSelfieImage: selfieImage }),
+        });
+      }
+    } catch {
+      await updateProfile({
+        verificationStatus: status,
+        ...(idImage !== undefined && { verificationIdImage: idImage }),
+        ...(selfieImage !== undefined && { verificationSelfieImage: selfieImage }),
+      });
+    }
   };
 
   return (
