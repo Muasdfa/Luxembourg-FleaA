@@ -17,22 +17,19 @@ const { width } = Dimensions.get("window");
 
 const SLIDES = [
   {
-    icon: "storefront-outline" as const,
+    emoji: "🛍️",
     title: "Luxembourg's\nMarketplace",
     desc: "Buy and sell second-hand items right here in Luxembourg. Thousands of listings, zero fees.",
-    accent: "#5BC984",
   },
   {
-    icon: "shield-checkmark-outline" as const,
+    emoji: "✅",
     title: "Verified\nSellers",
     desc: "Browse with confidence. Our verified badge means the seller's identity has been confirmed.",
-    accent: "#5BC984",
   },
   {
-    icon: "cash-outline" as const,
+    emoji: "💶",
     title: "Cash & Local,\nAlways Safe",
     desc: "Meet in person, pay in cash. No hidden fees, no online payments. Simple and safe.",
-    accent: "#5BC984",
   },
 ];
 
@@ -48,24 +45,21 @@ export default function WelcomeScreen() {
       const next = index + 1;
       setIndex(next);
       listRef.current?.scrollToIndex({ index: next, animated: true });
-    } else {
-      router.replace("/(tabs)");
     }
   };
 
-  const skip = () => router.replace("/(tabs)");
+  const isLast = index === SLIDES.length - 1;
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      {/* Skip */}
-      {index < SLIDES.length - 1 && (
-        <Pressable
-          style={[styles.skip, { top: (Platform.OS === "web" ? 24 : insets.top) + 12 }]}
-          onPress={skip}
-        >
-          <Text style={[styles.skipText, { color: colors.mutedForeground }]}>Skip</Text>
-        </Pressable>
-      )}
+      {/* Header */}
+      <View style={[styles.topBar, { paddingTop: (Platform.OS === "web" ? 24 : insets.top) + 12 }]}>
+        <Text style={[styles.brand, { color: colors.primary }]}>SELLO</Text>
+        <View style={styles.flagRow}>
+          <Text style={styles.flag}>🇱🇺</Text>
+          <Text style={[styles.flagText, { color: colors.mutedForeground }]}>Luxembourg only</Text>
+        </View>
+      </View>
 
       {/* Slides */}
       <FlatList
@@ -76,10 +70,11 @@ export default function WelcomeScreen() {
         showsHorizontalScrollIndicator={false}
         scrollEnabled={false}
         keyExtractor={(_, i) => String(i)}
+        style={styles.slideList}
         renderItem={({ item }) => (
           <View style={[styles.slide, { width }]}>
-            <View style={[styles.iconWrap, { backgroundColor: colors.primary + "18", borderRadius: 60 }]}>
-              <Ionicons name={item.icon} size={80} color={colors.primary} />
+            <View style={[styles.emojiWrap, { backgroundColor: colors.muted }]}>
+              <Text style={styles.slideEmoji}>{item.emoji}</Text>
             </View>
             <Text style={[styles.slideTitle, { color: colors.foreground }]}>{item.title}</Text>
             <Text style={[styles.slideDesc, { color: colors.mutedForeground }]}>{item.desc}</Text>
@@ -104,46 +99,57 @@ export default function WelcomeScreen() {
       </View>
 
       {/* Actions */}
-      <View style={[styles.actions, { paddingBottom: insets.bottom + 24 }]}>
-        <Pressable
-          style={({ pressed }) => [
-            styles.primaryBtn,
-            { backgroundColor: colors.primary, borderRadius: colors.radius, opacity: pressed ? 0.85 : 1 },
-          ]}
-          onPress={() => router.push("/auth?mode=register")}
-        >
-          <Text style={[styles.primaryBtnText, { color: colors.primaryForeground }]}>Create Account</Text>
-        </Pressable>
+      <View style={[styles.actions, { paddingBottom: insets.bottom + 32 }]}>
+        {!isLast ? (
+          /* Show a big Next button on slides 1 and 2 */
+          <Pressable
+            style={({ pressed }) => [
+              styles.nextBig,
+              { backgroundColor: colors.primary, opacity: pressed ? 0.85 : 1 },
+            ]}
+            onPress={goNext}
+          >
+            <Text style={[styles.nextBigText, { color: colors.primaryForeground }]}>Next</Text>
+            <Ionicons name="arrow-forward" size={18} color={colors.primaryForeground} />
+          </Pressable>
+        ) : (
+          /* On last slide — show auth buttons */
+          <>
+            <Pressable
+              style={({ pressed }) => [
+                styles.primaryBtn,
+                { backgroundColor: colors.primary, opacity: pressed ? 0.85 : 1 },
+              ]}
+              onPress={() => router.push("/auth?mode=register")}
+            >
+              <Text style={[styles.primaryBtnText, { color: colors.primaryForeground }]}>
+                Create Account
+              </Text>
+            </Pressable>
 
-        <Pressable
-          style={({ pressed }) => [
-            styles.secondaryBtn,
-            { borderColor: colors.border, borderRadius: colors.radius, backgroundColor: colors.card, opacity: pressed ? 0.85 : 1 },
-          ]}
-          onPress={() => router.push("/auth?mode=login")}
-        >
-          <Text style={[styles.secondaryBtnText, { color: colors.foreground }]}>Log In</Text>
-        </Pressable>
+            <Pressable
+              style={({ pressed }) => [
+                styles.secondaryBtn,
+                { borderColor: colors.border, backgroundColor: colors.card, opacity: pressed ? 0.85 : 1 },
+              ]}
+              onPress={() => router.push("/auth?mode=login")}
+            >
+              <Text style={[styles.secondaryBtnText, { color: colors.foreground }]}>
+                Log In
+              </Text>
+            </Pressable>
+          </>
+        )}
 
-        <Pressable onPress={skip}>
-          <Text style={[styles.browseText, { color: colors.mutedForeground }]}>Browse without account →</Text>
-        </Pressable>
-      </View>
-
-      {/* Nav arrows */}
-      {index < SLIDES.length - 1 && (
-        <Pressable
-          style={[styles.nextBtn, { bottom: insets.bottom + 160, backgroundColor: colors.primary }]}
-          onPress={goNext}
-        >
-          <Ionicons name="arrow-forward" size={22} color={colors.primaryForeground} />
-        </Pressable>
-      )}
-
-      {/* Flag */}
-      <View style={[styles.flagRow, { bottom: insets.bottom + 120 }]}>
-        <Text style={{ fontSize: 14 }}>🇱🇺</Text>
-        <Text style={[styles.flagText, { color: colors.mutedForeground }]}>Exclusively Luxembourg</Text>
+        {/* Always show direct access to login below */}
+        {!isLast && (
+          <Pressable onPress={() => router.push("/auth?mode=login")}>
+            <Text style={[styles.alreadyHave, { color: colors.mutedForeground }]}>
+              Already have an account?{" "}
+              <Text style={{ color: colors.primary, fontFamily: "Inter_600SemiBold" }}>Log in</Text>
+            </Text>
+          </Pressable>
+        )}
       </View>
     </View>
   );
@@ -151,44 +157,61 @@ export default function WelcomeScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  skip: { position: "absolute", right: 20, zIndex: 10 },
-  skipText: { fontSize: 15, fontFamily: "Inter_400Regular" },
+
+  topBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 24,
+    paddingBottom: 8,
+  },
+  brand: { fontSize: 22, fontFamily: "Inter_700Bold", letterSpacing: 2 },
+  flagRow: { flexDirection: "row", alignItems: "center", gap: 5 },
+  flag: { fontSize: 16 },
+  flagText: { fontSize: 12, fontFamily: "Inter_400Regular" },
+
+  slideList: { flex: 1 },
   slide: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 40,
-    paddingTop: 80,
-    paddingBottom: 260,
-    gap: 20,
+    gap: 24,
+    paddingBottom: 20,
   },
-  iconWrap: { width: 160, height: 160, alignItems: "center", justifyContent: "center", marginBottom: 16 },
-  slideTitle: { fontSize: 34, fontFamily: "Inter_700Bold", textAlign: "center", lineHeight: 40 },
-  slideDesc: { fontSize: 16, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 24 },
-  dots: { position: "absolute", bottom: 280, alignSelf: "center", flexDirection: "row", gap: 6 },
+  emojiWrap: {
+    width: 148,
+    height: 148,
+    borderRadius: 74,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 8,
+  },
+  slideEmoji: { fontSize: 72 },
+  slideTitle: { fontSize: 34, fontFamily: "Inter_700Bold", textAlign: "center", lineHeight: 42 },
+  slideDesc: { fontSize: 16, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 25, maxWidth: 300 },
+
+  dots: { alignSelf: "center", flexDirection: "row", gap: 6, marginBottom: 24 },
   dot: { height: 8, borderRadius: 4 },
-  flagRow: { position: "absolute", alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 6 },
-  flagText: { fontSize: 13, fontFamily: "Inter_400Regular" },
+
   actions: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
     paddingHorizontal: 24,
     gap: 12,
   },
-  primaryBtn: { paddingVertical: 16, alignItems: "center" },
-  primaryBtnText: { fontSize: 16, fontFamily: "Inter_600SemiBold" },
-  secondaryBtn: { paddingVertical: 16, alignItems: "center", borderWidth: 1 },
-  secondaryBtnText: { fontSize: 16, fontFamily: "Inter_600SemiBold" },
-  browseText: { textAlign: "center", fontSize: 14, fontFamily: "Inter_400Regular", paddingVertical: 4 },
-  nextBtn: {
-    position: "absolute",
-    right: 24,
-    width: 52,
-    height: 52,
-    borderRadius: 26,
+  nextBig: {
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
+    gap: 8,
+    paddingVertical: 16,
+    borderRadius: 14,
   },
+  nextBigText: { fontSize: 16, fontFamily: "Inter_600SemiBold" },
+
+  primaryBtn: { paddingVertical: 16, alignItems: "center", borderRadius: 14 },
+  primaryBtnText: { fontSize: 16, fontFamily: "Inter_600SemiBold" },
+  secondaryBtn: { paddingVertical: 16, alignItems: "center", borderRadius: 14, borderWidth: 1 },
+  secondaryBtnText: { fontSize: 16, fontFamily: "Inter_600SemiBold" },
+
+  alreadyHave: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center", paddingVertical: 4 },
 });

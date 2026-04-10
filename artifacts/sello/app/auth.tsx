@@ -93,7 +93,7 @@ export default function AuthScreen() {
     >
       <Pressable
         style={[styles.closeBtn, { top: topPad + 8 }]}
-        onPress={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)"))}
+        onPress={() => (router.canGoBack() ? router.back() : router.replace("/welcome"))}
       >
         <Ionicons name="close" size={22} color={colors.text} />
       </Pressable>
