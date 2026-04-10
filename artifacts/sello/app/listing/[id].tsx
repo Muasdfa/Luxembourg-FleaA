@@ -78,7 +78,7 @@ export default function ListingDetailScreen() {
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120 }}>
         {/* Image carousel */}
-        <View style={styles.imageArea}>
+        <View style={[styles.imageArea, { marginTop: insets.top }]}>
           {listing.images.length > 0 ? (
             <>
               <FlatList
@@ -91,7 +91,7 @@ export default function ListingDetailScreen() {
                   setImgIndex(Math.round(e.nativeEvent.contentOffset.x / width));
                 }}
                 renderItem={({ item }) => (
-                  <Image source={{ uri: item }} style={{ width, height: 320 }} resizeMode="cover" />
+                  <Image source={{ uri: item }} style={{ width, height: 420 }} resizeMode="cover" />
                 )}
               />
               {listing.images.length > 1 && (
@@ -234,8 +234,8 @@ const styles = StyleSheet.create({
   notFound: { flex: 1, alignItems: "center", justifyContent: "center" },
   notFoundText: { fontSize: 16, fontFamily: "Inter_400Regular" },
   backBtn: { position: "absolute", left: 16, zIndex: 10, width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", shadowColor: "#000", shadowOpacity: 0.15, shadowRadius: 4, shadowOffset: { width: 0, height: 2 } },
-  imageArea: { height: 320, backgroundColor: "#eee" },
-  noImage: { height: 320, alignItems: "center", justifyContent: "center" },
+  imageArea: { height: 420, backgroundColor: "#eee" },
+  noImage: { height: 420, alignItems: "center", justifyContent: "center" },
   dots: { position: "absolute", bottom: 12, left: 0, right: 0, flexDirection: "row", justifyContent: "center", gap: 6 },
   dot: { width: 6, height: 6, borderRadius: 3 },
   imageCount: { position: "absolute", bottom: 12, right: 12, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3 },
