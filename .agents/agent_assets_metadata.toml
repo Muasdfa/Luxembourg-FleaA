@@ -1,0 +1,20 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "uAJosOhjm3RWGCINgc2SC"
+uri = "file://artifacts/sello/assets/images/icon.png"
+type = "image"
+title = "sello app icon"
+
+[[generated]]
+id = "ZVtuaZ6LPPhiA-YBqv7nh"
+uri = "file://artifacts/sello/assets/images/luxembourg_hero.png"
+type = "image"
+title = "luxembourg hero"
+
+[[generated]]
+id = "w4-jmotx9gj8wULpkE4CG"
+uri = "file://artifacts/sello/assets/images/marketplace_placeholder.png"
+type = "image"
+title = "marketplace placeholder"

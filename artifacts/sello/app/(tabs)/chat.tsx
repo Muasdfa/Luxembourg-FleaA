@@ -1,0 +1,137 @@
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
+import React from "react";
+import {
+  FlatList,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useAuth } from "@/context/AuthContext";
+import { useChat } from "@/context/ChatContext";
+import { useColors } from "@/hooks/useColors";
+import { useLanguage } from "@/context/LanguageContext";
+
+function timeAgo(dateStr: string): string {
+  const diff = Date.now() - new Date(dateStr).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "now";
+  if (mins < 60) return `${mins}m`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h`;
+  return `${Math.floor(hrs / 24)}d`;
+}
+
+export default function ChatScreen() {
+  const colors = useColors();
+  const { t } = useLanguage();
+  const { user } = useAuth();
+  const { getConversationsForUser } = useChat();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const topInset = Platform.OS === "web" ? 67 : insets.top;
+
+  if (!user) {
+    return (
+      <View style={[styles.authWall, { backgroundColor: colors.background, paddingTop: topInset + 60 }]}>
+        <Ionicons name="chatbubbles-outline" size={64} color={colors.mutedForeground} />
+        <Text style={[styles.authTitle, { color: colors.foreground }]}>{t.messages}</Text>
+        <Text style={[styles.authSub, { color: colors.mutedForeground }]}>Login to chat with sellers</Text>
+        <Pressable
+          style={[styles.authBtn, { backgroundColor: colors.primary, borderRadius: colors.radius }]}
+          onPress={() => router.push("/auth")}
+        >
+          <Text style={[styles.authBtnText, { color: colors.primaryForeground }]}>{t.login}</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  const conversations = getConversationsForUser(user.id);
+
+  return (
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <View style={[styles.header, { backgroundColor: colors.card, borderBottomColor: colors.border, paddingTop: topInset + 8 }]}>
+        <Text style={[styles.title, { color: colors.foreground }]}>{t.messages}</Text>
+      </View>
+
+      <FlatList
+        data={conversations}
+        keyExtractor={(i) => i.id}
+        contentContainerStyle={{ paddingBottom: 100 }}
+        renderItem={({ item }) => {
+          const lastMsg = item.messages[item.messages.length - 1];
+          const isMe = lastMsg?.senderId === user.id;
+          const other = item.buyerId === user.id ? item.sellerName : item.buyerName;
+
+          return (
+            <Pressable
+              style={({ pressed }) => [
+                styles.convRow,
+                { borderBottomColor: colors.border, opacity: pressed ? 0.8 : 1 },
+              ]}
+              onPress={() => router.push(`/chat/${item.id}` as any)}
+            >
+              <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
+                <Text style={[styles.avatarText, { color: colors.primaryForeground }]}>
+                  {other.charAt(0).toUpperCase()}
+                </Text>
+              </View>
+              <View style={styles.convContent}>
+                <View style={styles.convTop}>
+                  <Text style={[styles.convName, { color: colors.foreground }]}>{other}</Text>
+                  <Text style={[styles.convTime, { color: colors.mutedForeground }]}>
+                    {timeAgo(item.lastMessageAt)}
+                  </Text>
+                </View>
+                <Text style={[styles.convTitle, { color: colors.primary }]} numberOfLines={1}>
+                  {item.listingTitle} — €{item.listingPrice}
+                </Text>
+                {lastMsg && (
+                  <Text style={[styles.convLast, { color: colors.mutedForeground }]} numberOfLines={1}>
+                    {isMe ? "You: " : ""}{lastMsg.type === "offer" ? `Offer: €${lastMsg.offerAmount}` : lastMsg.text}
+                  </Text>
+                )}
+              </View>
+            </Pressable>
+          );
+        }}
+        ListEmptyComponent={
+          <View style={styles.empty}>
+            <Ionicons name="chatbubble-ellipses-outline" size={56} color={colors.mutedForeground} />
+            <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>{t.noMessages}</Text>
+            <Text style={[styles.emptySub, { color: colors.mutedForeground }]}>
+              Browse listings and contact sellers to start chatting
+            </Text>
+          </View>
+        }
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  authWall: { flex: 1, alignItems: "center", paddingHorizontal: 32, gap: 16 },
+  authTitle: { fontSize: 24, fontFamily: "Inter_700Bold" },
+  authSub: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center" },
+  authBtn: { paddingHorizontal: 32, paddingVertical: 14, marginTop: 8 },
+  authBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
+  header: { paddingHorizontal: 16, paddingBottom: 12, borderBottomWidth: 1 },
+  title: { fontSize: 24, fontFamily: "Inter_700Bold" },
+  convRow: { flexDirection: "row", padding: 16, borderBottomWidth: 1, gap: 12, alignItems: "center" },
+  avatar: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
+  avatarText: { fontSize: 20, fontFamily: "Inter_700Bold" },
+  convContent: { flex: 1, gap: 2 },
+  convTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  convName: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
+  convTime: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  convTitle: { fontSize: 12, fontFamily: "Inter_500Medium" },
+  convLast: { fontSize: 13, fontFamily: "Inter_400Regular" },
+  empty: { alignItems: "center", paddingTop: 80, gap: 12, paddingHorizontal: 32 },
+  emptyText: { fontSize: 18, fontFamily: "Inter_600SemiBold" },
+  emptySub: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center" },
+});

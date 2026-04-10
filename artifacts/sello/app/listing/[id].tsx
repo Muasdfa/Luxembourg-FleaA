@@ -1,0 +1,242 @@
+import { Ionicons } from "@expo/vector-icons";
+import * as Haptics from "expo-haptics";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import React, { useState } from "react";
+import {
+  Alert,
+  Dimensions,
+  FlatList,
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { VerifiedBadge } from "@/components/VerifiedBadge";
+import { useAuth } from "@/context/AuthContext";
+import { useChat } from "@/context/ChatContext";
+import { useColors } from "@/hooks/useColors";
+import { useLanguage } from "@/context/LanguageContext";
+import { useListings } from "@/context/ListingsContext";
+
+const { width } = Dimensions.get("window");
+
+export default function ListingDetailScreen() {
+  const colors = useColors();
+  const { t } = useLanguage();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { getListing } = useListings();
+  const { user } = useAuth();
+  const { getOrCreateConversation } = useChat();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const [imgIndex, setImgIndex] = useState(0);
+
+  const listing = getListing(id);
+
+  if (!listing) {
+    return (
+      <View style={[styles.notFound, { backgroundColor: colors.background }]}>
+        <Text style={[styles.notFoundText, { color: colors.foreground }]}>Listing not found</Text>
+      </View>
+    );
+  }
+
+  const isOwnListing = user?.id === listing.sellerId;
+
+  const handleContact = async () => {
+    if (!user) { router.push("/auth"); return; }
+    if (isOwnListing) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const conv = await getOrCreateConversation(
+      listing.id, listing.title, listing.price,
+      user.id, user.name, listing.sellerId, listing.sellerName
+    );
+    router.push(`/chat/${conv.id}` as any);
+  };
+
+  const condColors: Record<string, string> = {
+    new: colors.success, like_new: colors.success, good: colors.warning,
+    fair: colors.warning, poor: colors.mutedForeground,
+  };
+  const condLabels: Record<string, string> = {
+    new: t.conditionNew, like_new: t.conditionLikeNew, good: t.conditionGood,
+    fair: t.conditionFair, poor: t.conditionPoor,
+  };
+
+  return (
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      {/* Back button */}
+      <Pressable
+        style={[styles.backBtn, { top: insets.top + 8, backgroundColor: colors.card }]}
+        onPress={() => router.back()}
+      >
+        <Ionicons name="arrow-back" size={22} color={colors.foreground} />
+      </Pressable>
+
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120 }}>
+        {/* Image carousel */}
+        <View style={styles.imageArea}>
+          {listing.images.length > 0 ? (
+            <>
+              <FlatList
+                data={listing.images}
+                keyExtractor={(_, i) => i.toString()}
+                horizontal
+                pagingEnabled
+                showsHorizontalScrollIndicator={false}
+                onMomentumScrollEnd={(e) => {
+                  setImgIndex(Math.round(e.nativeEvent.contentOffset.x / width));
+                }}
+                renderItem={({ item }) => (
+                  <Image source={{ uri: item }} style={{ width, height: 320 }} resizeMode="cover" />
+                )}
+              />
+              {listing.images.length > 1 && (
+                <View style={styles.dots}>
+                  {listing.images.map((_, i) => (
+                    <View
+                      key={i}
+                      style={[styles.dot, { backgroundColor: i === imgIndex ? colors.primary : colors.border }]}
+                    />
+                  ))}
+                </View>
+              )}
+              <View style={[styles.imageCount, { backgroundColor: "rgba(0,0,0,0.5)" }]}>
+                <Text style={styles.imageCountText}>{imgIndex + 1}/{listing.images.length}</Text>
+              </View>
+            </>
+          ) : (
+            <View style={[styles.noImage, { backgroundColor: colors.muted }]}>
+              <Ionicons name="image-outline" size={64} color={colors.mutedForeground} />
+            </View>
+          )}
+        </View>
+
+        {/* Content */}
+        <View style={styles.content}>
+          <View style={styles.titleRow}>
+            <Text style={[styles.title, { color: colors.foreground }]}>{listing.title}</Text>
+            <View style={[styles.condBadge, { backgroundColor: condColors[listing.condition] + "20" }]}>
+              <Text style={[styles.condText, { color: condColors[listing.condition] }]}>
+                {condLabels[listing.condition]}
+              </Text>
+            </View>
+          </View>
+
+          <Text style={[styles.price, { color: colors.primary }]}>€{listing.price.toLocaleString()}</Text>
+
+          {/* Cash only note */}
+          <View style={[styles.cashNote, { backgroundColor: colors.warning + "15", borderColor: colors.warning + "30", borderRadius: colors.radius }]}>
+            <Ionicons name="cash-outline" size={16} color={colors.warning} />
+            <Text style={[styles.cashText, { color: colors.warning }]}>{t.cashOnly} — {t.meetInPerson}</Text>
+          </View>
+
+          <View style={[styles.divider, { backgroundColor: colors.border }]} />
+
+          {/* Seller */}
+          <View style={styles.sellerRow}>
+            <View style={[styles.sellerAvatar, { backgroundColor: colors.primary }]}>
+              <Text style={[styles.sellerAvatarText, { color: colors.primaryForeground }]}>
+                {listing.sellerName.charAt(0).toUpperCase()}
+              </Text>
+            </View>
+            <View style={styles.sellerInfo}>
+              <View style={styles.sellerNameRow}>
+                <Text style={[styles.sellerName, { color: colors.foreground }]}>{listing.sellerName}</Text>
+                {listing.sellerVerified && <VerifiedBadge size="sm" />}
+              </View>
+              <Text style={[styles.sellerMeta, { color: colors.mutedForeground }]}>
+                <Ionicons name="location-outline" size={12} color={colors.mutedForeground} /> {listing.location}
+              </Text>
+            </View>
+          </View>
+
+          <View style={[styles.divider, { backgroundColor: colors.border }]} />
+
+          {/* Category */}
+          <View style={styles.infoRow}>
+            <Text style={[styles.infoLabel, { color: colors.mutedForeground }]}>Category</Text>
+            <View style={[styles.catTag, { backgroundColor: colors.secondary, borderRadius: 8 }]}>
+              <Text style={[styles.catText, { color: colors.foreground }]}>{listing.category.replace(/_/g, " ")}</Text>
+            </View>
+          </View>
+
+          {/* Description */}
+          {listing.description ? (
+            <>
+              <View style={[styles.divider, { backgroundColor: colors.border }]} />
+              <Text style={[styles.descLabel, { color: colors.mutedForeground }]}>Description</Text>
+              <Text style={[styles.description, { color: colors.foreground }]}>{listing.description}</Text>
+            </>
+          ) : null}
+
+          <View style={[styles.divider, { backgroundColor: colors.border }]} />
+
+          <Text style={[styles.date, { color: colors.mutedForeground }]}>
+            Posted {new Date(listing.createdAt).toLocaleDateString()}
+          </Text>
+        </View>
+      </ScrollView>
+
+      {/* Bottom CTA */}
+      {!isOwnListing && (
+        <View style={[styles.cta, { backgroundColor: colors.card, borderTopColor: colors.border, paddingBottom: insets.bottom + 8 }]}>
+          <Pressable
+            style={({ pressed }) => [
+              styles.contactBtn,
+              { backgroundColor: colors.primary, borderRadius: colors.radius, opacity: pressed ? 0.85 : 1 },
+            ]}
+            onPress={handleContact}
+          >
+            <Ionicons name="chatbubble-outline" size={20} color={colors.primaryForeground} />
+            <Text style={[styles.contactText, { color: colors.primaryForeground }]}>
+              {user ? "Contact Seller" : "Login to Contact"}
+            </Text>
+          </Pressable>
+        </View>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  notFound: { flex: 1, alignItems: "center", justifyContent: "center" },
+  notFoundText: { fontSize: 16, fontFamily: "Inter_400Regular" },
+  backBtn: { position: "absolute", left: 16, zIndex: 10, width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", shadowColor: "#000", shadowOpacity: 0.15, shadowRadius: 4, shadowOffset: { width: 0, height: 2 } },
+  imageArea: { height: 320, backgroundColor: "#eee" },
+  noImage: { height: 320, alignItems: "center", justifyContent: "center" },
+  dots: { position: "absolute", bottom: 12, left: 0, right: 0, flexDirection: "row", justifyContent: "center", gap: 6 },
+  dot: { width: 6, height: 6, borderRadius: 3 },
+  imageCount: { position: "absolute", bottom: 12, right: 12, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3 },
+  imageCountText: { color: "#fff", fontSize: 12, fontFamily: "Inter_500Medium" },
+  content: { padding: 20, gap: 12 },
+  titleRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
+  title: { flex: 1, fontSize: 22, fontFamily: "Inter_700Bold", lineHeight: 28 },
+  condBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, marginTop: 2 },
+  condText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
+  price: { fontSize: 28, fontFamily: "Inter_700Bold" },
+  cashNote: { flexDirection: "row", alignItems: "center", gap: 8, padding: 12, borderWidth: 1 },
+  cashText: { flex: 1, fontSize: 13, fontFamily: "Inter_500Medium" },
+  divider: { height: 1 },
+  sellerRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  sellerAvatar: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+  sellerAvatarText: { fontSize: 18, fontFamily: "Inter_700Bold" },
+  sellerInfo: { flex: 1 },
+  sellerNameRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  sellerName: { fontSize: 16, fontFamily: "Inter_600SemiBold" },
+  sellerMeta: { fontSize: 13, fontFamily: "Inter_400Regular", marginTop: 2 },
+  infoRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  infoLabel: { fontSize: 13, fontFamily: "Inter_400Regular" },
+  catTag: { paddingHorizontal: 10, paddingVertical: 4 },
+  catText: { fontSize: 13, fontFamily: "Inter_500Medium", textTransform: "capitalize" },
+  descLabel: { fontSize: 12, fontFamily: "Inter_600SemiBold", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 4 },
+  description: { fontSize: 15, fontFamily: "Inter_400Regular", lineHeight: 22 },
+  date: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  cta: { position: "absolute", bottom: 0, left: 0, right: 0, padding: 16, borderTopWidth: 1 },
+  contactBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 15, gap: 8 },
+  contactText: { fontSize: 16, fontFamily: "Inter_700Bold" },
+});

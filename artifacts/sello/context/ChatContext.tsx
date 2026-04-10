@@ -1,0 +1,170 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+
+export type MessageType = "text" | "offer";
+
+export type Message = {
+  id: string;
+  senderId: string;
+  senderName: string;
+  text: string;
+  type: MessageType;
+  offerAmount?: number;
+  offerStatus?: "pending" | "accepted" | "declined";
+  createdAt: string;
+};
+
+export type Conversation = {
+  id: string;
+  listingId: string;
+  listingTitle: string;
+  listingPrice: number;
+  buyerId: string;
+  buyerName: string;
+  sellerId: string;
+  sellerName: string;
+  messages: Message[];
+  lastMessageAt: string;
+};
+
+type ChatContextType = {
+  conversations: Conversation[];
+  getConversation: (id: string) => Conversation | undefined;
+  getOrCreateConversation: (
+    listingId: string,
+    listingTitle: string,
+    listingPrice: number,
+    buyerId: string,
+    buyerName: string,
+    sellerId: string,
+    sellerName: string
+  ) => Promise<Conversation>;
+  sendMessage: (conversationId: string, senderId: string, senderName: string, text: string) => Promise<void>;
+  sendOffer: (conversationId: string, senderId: string, senderName: string, amount: number) => Promise<void>;
+  respondToOffer: (conversationId: string, messageId: string, status: "accepted" | "declined") => Promise<void>;
+  getConversationsForUser: (userId: string) => Conversation[];
+  unreadCount: (userId: string) => number;
+};
+
+const ChatContext = createContext<ChatContextType | undefined>(undefined);
+
+export function ChatProvider({ children }: { children: React.ReactNode }) {
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+
+  const loadConversations = useCallback(async () => {
+    const stored = await AsyncStorage.getItem("sello_conversations");
+    if (stored) {
+      setConversations(JSON.parse(stored));
+    }
+  }, []);
+
+  useEffect(() => {
+    loadConversations();
+  }, [loadConversations]);
+
+  const saveConversations = async (convs: Conversation[]) => {
+    await AsyncStorage.setItem("sello_conversations", JSON.stringify(convs));
+    setConversations(convs);
+  };
+
+  const getConversation = (id: string) => conversations.find((c) => c.id === id);
+
+  const getOrCreateConversation = async (
+    listingId: string,
+    listingTitle: string,
+    listingPrice: number,
+    buyerId: string,
+    buyerName: string,
+    sellerId: string,
+    sellerName: string
+  ): Promise<Conversation> => {
+    const existing = conversations.find(
+      (c) => c.listingId === listingId && c.buyerId === buyerId && c.sellerId === sellerId
+    );
+    if (existing) return existing;
+
+    const newConv: Conversation = {
+      id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+      listingId,
+      listingTitle,
+      listingPrice,
+      buyerId,
+      buyerName,
+      sellerId,
+      sellerName,
+      messages: [],
+      lastMessageAt: new Date().toISOString(),
+    };
+    const updated = [...conversations, newConv];
+    await saveConversations(updated);
+    return newConv;
+  };
+
+  const sendMessage = async (conversationId: string, senderId: string, senderName: string, text: string) => {
+    const msg: Message = {
+      id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+      senderId,
+      senderName,
+      text,
+      type: "text",
+      createdAt: new Date().toISOString(),
+    };
+    const updated = conversations.map((c) =>
+      c.id === conversationId
+        ? { ...c, messages: [...c.messages, msg], lastMessageAt: msg.createdAt }
+        : c
+    );
+    await saveConversations(updated);
+  };
+
+  const sendOffer = async (conversationId: string, senderId: string, senderName: string, amount: number) => {
+    const msg: Message = {
+      id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+      senderId,
+      senderName,
+      text: `Offer: €${amount}`,
+      type: "offer",
+      offerAmount: amount,
+      offerStatus: "pending",
+      createdAt: new Date().toISOString(),
+    };
+    const updated = conversations.map((c) =>
+      c.id === conversationId
+        ? { ...c, messages: [...c.messages, msg], lastMessageAt: msg.createdAt }
+        : c
+    );
+    await saveConversations(updated);
+  };
+
+  const respondToOffer = async (conversationId: string, messageId: string, status: "accepted" | "declined") => {
+    const updated = conversations.map((c) =>
+      c.id === conversationId
+        ? {
+            ...c,
+            messages: c.messages.map((m) =>
+              m.id === messageId ? { ...m, offerStatus: status } : m
+            ),
+          }
+        : c
+    );
+    await saveConversations(updated);
+  };
+
+  const getConversationsForUser = (userId: string) =>
+    conversations.filter((c) => c.buyerId === userId || c.sellerId === userId)
+      .sort((a, b) => new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime());
+
+  const unreadCount = (_userId: string) => 0;
+
+  return (
+    <ChatContext.Provider value={{ conversations, getConversation, getOrCreateConversation, sendMessage, sendOffer, respondToOffer, getConversationsForUser, unreadCount }}>
+      {children}
+    </ChatContext.Provider>
+  );
+}
+
+export function useChat() {
+  const ctx = useContext(ChatContext);
+  if (!ctx) throw new Error("useChat must be used within ChatProvider");
+  return ctx;
+}

@@ -1,27 +1,74 @@
-# Workspace
+# SELLO — Luxembourg Marketplace App
 
 ## Overview
+SELLO is a full-featured mobile marketplace app exclusively for Luxembourg, built with Expo/React Native. It's a peer-to-peer, cash-only, in-person marketplace.
 
-pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
+## Architecture
 
-## Stack
+### Stack
+- **Framework**: Expo / React Native (managed workflow)
+- **Router**: Expo Router (file-based)
+- **State**: React Context + AsyncStorage (no backend)
+- **Styling**: React Native StyleSheet with dynamic theme colors
+- **Icons**: @expo/vector-icons (Ionicons, Feather)
+- **Fonts**: @expo-google-fonts/inter (400, 500, 600, 700)
 
-- **Monorepo tool**: pnpm workspaces
-- **Node.js version**: 24
-- **Package manager**: pnpm
-- **TypeScript version**: 5.9
-- **API framework**: Express 5
-- **Database**: PostgreSQL + Drizzle ORM
-- **Validation**: Zod (`zod/v4`), `drizzle-zod`
-- **API codegen**: Orval (from OpenAPI spec)
-- **Build**: esbuild (CJS bundle)
+### Artifact
+- **Kind**: mobile
+- **Dir**: `artifacts/sello/`
+- **Workflow**: `artifacts/sello: expo`
 
-## Key Commands
+## App Structure
 
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- `pnpm --filter @workspace/api-server run dev` — run API server locally
+### Screens (`artifacts/sello/app/`)
+- `_layout.tsx` — Root layout with all providers
+- `(tabs)/` — Tab navigator
+  - `index.tsx` — Home (featured + recent listings, category filter)
+  - `search.tsx` — Search with filters
+  - `sell.tsx` — Create listing (up to 20 images, 15 categories)
+  - `chat.tsx` — Chat inbox
+  - `more.tsx` — Profile, settings, language, theme, legal
+- `auth.tsx` — Login / Register modal
+- `listing/[id].tsx` — Listing detail (images, seller info, offer button)
+- `listing/edit/[id].tsx` — Edit/delete listing
+- `chat/[id].tsx` — Conversation + offer system
+- `verification.tsx` — ID + selfie upload for verified badge
+- `admin.tsx` — Admin panel for approving verifications
+- `privacy.tsx` — Privacy Policy (GDPR/Luxembourg)
+- `terms.tsx` — Terms of Service (cash-only disclaimer)
 
-See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.
+### Contexts (`artifacts/sello/context/`)
+- `ThemeContext.tsx` — light/dark/system theme
+- `LanguageContext.tsx` — EN/FR/DE/Luxembourgish translations
+- `AuthContext.tsx` — login, register, logout, profile, verification status
+- `ListingsContext.tsx` — CRUD listings, seed data, AsyncStorage persistence
+- `ChatContext.tsx` — conversations, messages, offers (accept/decline)
+
+### Components (`artifacts/sello/components/`)
+- `VerifiedBadge` — teal checkmark badge for verified sellers
+- `ListingCard` — horizontal card for featured listings
+- `ListingCardGrid` — grid card for search/recent
+- `CategoryChip` — scrollable category filter chips
+- `InputField` — themed text input
+- `Button` — primary/secondary/destructive buttons
+- `ErrorBoundary` — app-level error catching
+
+### Colors (`artifacts/sello/constants/colors.ts`)
+- Primary: coral-orange (#E8521A light / #FF6B35 dark)
+- Full dark mode support
+- Brand radius: 12
+
+## Key Features
+- **Cash-only**: No payments, all in-person with cash. Prominently shown.
+- **Luxembourg-exclusive**: Flag badge, local city names (Luxembourg City, Esch-sur-Alzette, Differdange, Diekirch, etc.)
+- **15 categories**: Electronics, Clothing, Furniture, Vehicles, Sports, Books, Toys & Games, Garden, Jewelry, Art, Music, Baby & Kids, Tools, Pets, Other
+- **Verification**: Users upload ID + selfie → admin approves → verified badge shown
+- **Admin**: Login as `admin@sello.lu` (any password) to access admin panel
+
+## Dependencies
+- expo-image-picker — photo uploads for listings/verification
+- @react-native-async-storage/async-storage — local data persistence
+- expo-blur — iOS tab bar blur effect
+- expo-haptics — tactile feedback
+- react-native-gesture-handler — swipe gestures
+- react-native-safe-area-context — safe area handling

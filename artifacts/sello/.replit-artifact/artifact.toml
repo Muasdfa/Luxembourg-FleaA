@@ -1,0 +1,27 @@
+kind = "mobile"
+previewPath = "/"
+title = "SELLO"
+version = "1.0.0"
+id = "artifacts/sello"
+router = "expo-domain"
+
+[[integratedSkills]]
+name = "expo"
+version = "1.0.0"
+
+[[services]]
+ensurePreviewReachable = "/status"
+name = "expo"
+paths = [ "/" ]
+localPort = 19318
+
+[services.development]
+run = "pnpm --filter @workspace/sello run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/sello", "run", "build" ]
+run = [ "pnpm", "--filter", "@workspace/sello", "run", "serve" ]
+
+[services.env]
+PORT = "19318"
+BASE_PATH = "/"
