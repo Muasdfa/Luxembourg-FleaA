@@ -22,7 +22,9 @@ import { useLanguage } from "@/context/LanguageContext";
 import { useListings } from "@/context/ListingsContext";
 
 const { width } = Dimensions.get("window");
-const BANNER_W = width - 32;
+// Banner and search bar both use 16px horizontal margin → same width
+const SIDE = 16;
+const BANNER_W = width - SIDE * 2;
 
 const BANNERS = [
   {
@@ -87,6 +89,9 @@ const BANNERS = [
   },
 ];
 
+const CARD_GAP = 8;
+const CARD_W = (BANNER_W - CARD_GAP) / 2;
+
 export default function HomeScreen() {
   const colors = useColors();
   const { t } = useLanguage();
@@ -134,22 +139,18 @@ export default function HomeScreen() {
     ),
   ];
 
-  const rows: (typeof sorted)[] = [];
-  for (let i = 0; i < sorted.length; i += 2) {
-    rows.push(sorted.slice(i, i + 2));
-  }
-
   const userCity = user?.city || "Luxembourg City";
 
-  // For You: listings from viewed categories the user hasn't listed themselves
-  const forYouListings = viewedCats.length > 0
-    ? sorted.filter((l) => viewedCats.includes(l.category) && l.sellerId !== user?.id).slice(0, 6)
-    : [];
+  // Show personalized listings if the user has browsed categories,
+  // otherwise show everything (boosted first, then newest).
+  const displayListings = viewedCats.length > 0
+    ? sorted.filter((l) => viewedCats.includes(l.category) && l.sellerId !== user?.id)
+    : sorted;
 
-  // Near You: listings in same city
-  const nearYouListings = sorted
-    .filter((l) => l.location?.toLowerCase() === userCity.toLowerCase() && l.sellerId !== user?.id)
-    .slice(0, 6);
+  const rows: (typeof displayListings)[] = [];
+  for (let i = 0; i < displayListings.length; i += 2) {
+    rows.push(displayListings.slice(i, i + 2));
+  }
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
@@ -193,7 +194,7 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        {/* Search bar */}
+        {/* Search bar — 16px margins each side */}
         <Pressable
           style={[styles.searchBar, { backgroundColor: colors.muted, borderColor: colors.border }]}
           onPress={() => router.push("/(tabs)/search")}
@@ -213,7 +214,7 @@ export default function HomeScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
         }
       >
-        {/* Auto-scrolling banners */}
+        {/* Banner — same 16px margins as search bar */}
         <View style={styles.bannerWrap}>
           <FlatList
             ref={bannerRef}
@@ -237,12 +238,9 @@ export default function HomeScreen() {
                   router.push(b.route as any);
                 }}
               >
-                {/* Decorative circles */}
                 <View style={[styles.decoCircle1, { backgroundColor: b.deco1 }]} />
                 <View style={[styles.decoCircle2, { backgroundColor: b.deco2 }]} />
                 <View style={[styles.decoCircle3, { backgroundColor: b.accent }]} />
-
-                {/* Content */}
                 <View style={styles.bannerContent}>
                   <Text style={styles.bannerEmoji}>{b.emoji}</Text>
                   <Text style={styles.bannerTitle}>{b.title}</Text>
@@ -254,7 +252,6 @@ export default function HomeScreen() {
               </Pressable>
             )}
           />
-          {/* Dot indicators */}
           <View style={styles.dots}>
             {BANNERS.map((_, i) => (
               <View
@@ -269,19 +266,8 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        {/* Personalised "For You" row — no title */}
-        {forYouListings.length > 0 && (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hScroll}>
-            {forYouListings.map((item) => (
-              <View key={item.id} style={styles.hCard}>
-                <ListingCardGrid listing={item} />
-              </View>
-            ))}
-          </ScrollView>
-        )}
-
-        {/* Listings grid */}
-        {sorted.length === 0 ? (
+        {/* Personalised grid */}
+        {displayListings.length === 0 ? (
           <View style={styles.emptyState}>
             <Text style={{ fontSize: 40 }}>🛍️</Text>
             <Text style={[styles.emptyTitle, { color: colors.foreground }]}>No listings yet</Text>
@@ -293,9 +279,11 @@ export default function HomeScreen() {
           rows.map((row, ri) => (
             <View key={ri} style={styles.row}>
               {row.map((item) => (
-                <ListingCardGrid key={item.id} listing={item} />
+                <View key={item.id} style={styles.cell}>
+                  <ListingCardGrid listing={item} />
+                </View>
               ))}
-              {row.length === 1 && <View style={{ width: (width - 40) / 2 }} />}
+              {row.length === 1 && <View style={styles.cell} />}
             </View>
           ))
         )}
@@ -313,44 +301,24 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
+    paddingHorizontal: SIDE,
     paddingBottom: 10,
   },
-  locationRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    flex: 1,
-  },
+  locationRow: { flexDirection: "row", alignItems: "center", gap: 4, flex: 1 },
   locationLabel: { fontSize: 10, fontFamily: "Inter_400Regular" },
   locationCity: { fontSize: 13, fontFamily: "Inter_600SemiBold", maxWidth: 120 },
   topRight: { flexDirection: "row", alignItems: "center", gap: 8 },
-  iconBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  iconBtn: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center" },
+  avatarBtn: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center" },
   avatarText: { fontSize: 13, fontFamily: "Inter_700Bold" },
   loginLink: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
-
-  hScroll: { paddingHorizontal: 16, paddingRight: 24, gap: 10, marginBottom: 8 },
-  hCard: { width: 160 },
 
   // Search bar
   searchBar: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    marginHorizontal: 16,
+    marginHorizontal: SIDE,
     marginBottom: 4,
     paddingHorizontal: 14,
     paddingVertical: 10,
@@ -359,76 +327,48 @@ const styles = StyleSheet.create({
   },
   searchPlaceholder: { fontSize: 14, fontFamily: "Inter_400Regular", flex: 1 },
 
-  // Banners
+  // Banner — marginHorizontal matches search bar exactly
   bannerWrap: {
-    marginBottom: 16,
+    marginHorizontal: SIDE,
+    marginBottom: 14,
     borderRadius: 20,
     overflow: "hidden",
   },
   bannerCard: {
-    height: 170,
+    height: 160,
     borderRadius: 20,
     overflow: "hidden",
     position: "relative",
   },
-  decoCircle1: {
-    position: "absolute",
-    width: 180,
-    height: 180,
-    borderRadius: 90,
-    top: -60,
-    right: -40,
-    opacity: 0.6,
-  },
-  decoCircle2: {
-    position: "absolute",
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    bottom: -40,
-    right: 60,
-    opacity: 0.5,
-  },
-  decoCircle3: {
-    position: "absolute",
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    bottom: 10,
-    right: -20,
-    opacity: 0.4,
-  },
-  bannerContent: {
-    flex: 1,
-    padding: 20,
-    justifyContent: "center",
-    gap: 4,
-  },
-  bannerEmoji: { fontSize: 32, marginBottom: 2 },
-  bannerTitle: { fontSize: 20, fontFamily: "Inter_700Bold", color: "#fff" },
-  bannerSubtitle: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.85)", lineHeight: 18 },
+  decoCircle1: { position: "absolute", width: 180, height: 180, borderRadius: 90, top: -60, right: -40, opacity: 0.6 },
+  decoCircle2: { position: "absolute", width: 120, height: 120, borderRadius: 60, bottom: -40, right: 60, opacity: 0.5 },
+  decoCircle3: { position: "absolute", width: 80, height: 80, borderRadius: 40, bottom: 10, right: -20, opacity: 0.4 },
+  bannerContent: { flex: 1, padding: 18, justifyContent: "center", gap: 3 },
+  bannerEmoji: { fontSize: 28, marginBottom: 2 },
+  bannerTitle: { fontSize: 19, fontFamily: "Inter_700Bold", color: "#fff" },
+  bannerSubtitle: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.85)", lineHeight: 17 },
   bannerCtaWrap: {
-    marginTop: 10,
+    marginTop: 8,
     alignSelf: "flex-start",
     backgroundColor: "rgba(255,255,255,0.22)",
-    paddingHorizontal: 14,
-    paddingVertical: 7,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
     borderRadius: 20,
   },
-  bannerCta: { fontSize: 13, fontFamily: "Inter_700Bold", color: "#fff" },
-  dots: {
-    position: "absolute",
-    bottom: 10,
-    right: 16,
-    flexDirection: "row",
-    gap: 5,
-  },
+  bannerCta: { fontSize: 12, fontFamily: "Inter_700Bold", color: "#fff" },
+  dots: { position: "absolute", bottom: 10, right: 14, flexDirection: "row", gap: 5 },
   dot: { width: 6, height: 6, borderRadius: 3 },
-  dotActive: { width: 18 },
+  dotActive: { width: 16 },
 
-  // Grid
+  // Grid — each row is constrained to BANNER_W, cards use flex:1
   gridContent: { paddingBottom: 110 },
-  row: { flexDirection: "row", gap: 8, marginBottom: 8, paddingHorizontal: 16 },
+  row: {
+    flexDirection: "row",
+    gap: CARD_GAP,
+    marginBottom: CARD_GAP,
+    marginHorizontal: SIDE,
+  },
+  cell: { flex: 1, maxWidth: CARD_W },
 
   // Empty
   emptyState: { alignItems: "center", paddingTop: 80, gap: 10 },
