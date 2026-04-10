@@ -3,6 +3,7 @@ import * as Haptics from "expo-haptics";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
+  Image,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -105,10 +106,7 @@ export default function AuthScreen() {
       >
         {/* Logo */}
         <View style={styles.logoArea}>
-          <View style={[styles.logoBox, { backgroundColor: colors.primary }]}>
-            <Text style={[styles.logoLetter, { color: colors.primaryForeground }]}>S</Text>
-          </View>
-          <Text style={[styles.appName, { color: colors.text }]}>SELLO</Text>
+          <Image source={require("@/assets/images/logo.png")} style={styles.logoImg} resizeMode="contain" />
           <Text style={[styles.tagline, { color: colors.mutedForeground }]}>Luxembourg's Marketplace 🇱🇺</Text>
         </View>
 
@@ -301,10 +299,8 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   closeBtn: { position: "absolute", left: 16, zIndex: 10, width: 36, height: 36, alignItems: "center", justifyContent: "center" },
   scroll: { paddingHorizontal: 24, gap: 20 },
-  logoArea: { alignItems: "center", gap: 6, marginBottom: 4 },
-  logoBox: { width: 66, height: 66, borderRadius: 18, alignItems: "center", justifyContent: "center" },
-  logoLetter: { fontSize: 34, fontFamily: "Inter_700Bold" },
-  appName: { fontSize: 26, fontFamily: "Inter_700Bold", letterSpacing: 3 },
+  logoArea: { alignItems: "center", gap: 8, marginBottom: 4 },
+  logoImg: { width: 160, height: 64 },
   tagline: { fontSize: 13, fontFamily: "Inter_400Regular" },
   tabRow: { flexDirection: "row", padding: 4 },
   tab: { flex: 1, paddingVertical: 10, alignItems: "center" },

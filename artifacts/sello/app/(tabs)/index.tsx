@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
   Dimensions,
+  Image,
   Platform,
   Pressable,
   RefreshControl,
@@ -78,7 +79,7 @@ export default function HomeScreen() {
       {/* ── Header ── */}
       <View style={[styles.header, { paddingTop: topInset + 10, backgroundColor: colors.background }]}>
         <View style={styles.topBar}>
-          <Text style={[styles.brand, { color: colors.foreground }]}>SELLO</Text>
+          <Image source={require("@/assets/images/logo.png")} style={styles.logoImg} resizeMode="contain" />
           <View style={styles.topRight}>
             <Pressable
               style={[styles.iconBtn, { backgroundColor: colors.muted }]}
@@ -177,11 +178,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 10,
   },
-  brand: {
-    fontSize: 21,
-    fontFamily: "Inter_700Bold",
-    letterSpacing: 1.5,
-  },
+  logoImg: { width: 80, height: 32 },
   topRight: {
     flexDirection: "row",
     alignItems: "center",

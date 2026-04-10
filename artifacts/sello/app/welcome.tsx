@@ -55,7 +55,7 @@ export default function WelcomeScreen() {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Header */}
       <View style={[styles.topBar, { paddingTop: (Platform.OS === "web" ? 24 : insets.top) + 12 }]}>
-        <Text style={[styles.brand, { color: colors.primary }]}>SELLO</Text>
+        <Image source={require("@/assets/images/logo.png")} style={styles.logoImg} resizeMode="contain" />
         <View style={styles.flagRow}>
           <Text style={styles.flag}>🇱🇺</Text>
           <Text style={[styles.flagText, { color: colors.mutedForeground }]}>Luxembourg only</Text>
@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingBottom: 8,
   },
-  logoImg: { width: 96, height: 38, resizeMode: "contain" },
+  logoImg: { width: 96, height: 38 },
   flagRow: { flexDirection: "row", alignItems: "center", gap: 5 },
   flag: { fontSize: 16 },
   flagText: { fontSize: 12, fontFamily: "Inter_400Regular" },
