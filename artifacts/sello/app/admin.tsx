@@ -38,7 +38,9 @@ export default function AdminScreen() {
     for (const key of accountKeys) {
       const stored = await AsyncStorage.getItem(key);
       if (stored) {
-        const u: User = JSON.parse(stored);
+        const account = JSON.parse(stored);
+        // accounts are stored as { user, password } — extract the user object
+        const u: User = account.user ?? account;
         if (u.verificationStatus === "pending" || u.verificationStatus === "approved" || u.verificationStatus === "rejected") {
           users.push(u);
         }
@@ -50,7 +52,13 @@ export default function AdminScreen() {
   const handleVerificationDecision = async (targetUser: User, decision: VerificationStatus) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const updated: User = { ...targetUser, verificationStatus: decision };
-    await AsyncStorage.setItem(`sello_account_${targetUser.email}`, JSON.stringify(updated));
+    // preserve the password stored alongside the user
+    const stored = await AsyncStorage.getItem(`sello_account_${targetUser.email}`);
+    const existing = stored ? JSON.parse(stored) : {};
+    await AsyncStorage.setItem(
+      `sello_account_${targetUser.email}`,
+      JSON.stringify({ ...existing, user: updated })
+    );
     await loadPendingUsers();
     Alert.alert("Done", `${targetUser.name} is now ${decision}`);
   };
