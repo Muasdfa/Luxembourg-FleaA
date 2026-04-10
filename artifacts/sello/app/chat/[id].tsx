@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Alert,
   FlatList,
@@ -29,7 +29,7 @@ export default function ConversationScreen() {
   const colors = useColors();
   const { t } = useLanguage();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { getConversation, sendMessage, sendOffer, respondToOffer } = useChat();
+  const { getConversation, sendMessage, sendOffer, respondToOffer, markAsRead } = useChat();
   const { user } = useAuth();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -39,6 +39,10 @@ export default function ConversationScreen() {
   const flatRef = useRef<FlatList>(null);
 
   const conv = getConversation(id);
+
+  useEffect(() => {
+    if (id) markAsRead(id);
+  }, [id, markAsRead]);
 
   if (!conv || !user) {
     return (

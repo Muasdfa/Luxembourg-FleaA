@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import {
   apiGetConversations,
@@ -52,11 +53,14 @@ type ChatContextType = {
   respondToOffer: (conversationId: string, messageId: string, status: "accepted" | "declined") => Promise<void>;
   getConversationsForUser: (userId: string) => Conversation[];
   unreadCount: (userId: string) => number;
+  markAsRead: (conversationId: string) => void;
   refreshConversation: (conversationId: string) => Promise<void>;
   deleteConversation: (conversationId: string) => Promise<void>;
 };
 
 const ChatContext = createContext<ChatContextType | undefined>(undefined);
+
+const LAST_READ_KEY = "sello_chat_last_read";
 
 function dbMsgToMessage(m: any): Message {
   return {
@@ -91,7 +95,18 @@ function dbConvToConversation(c: any, messages: Message[] = []): Conversation {
 export function ChatProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const [conversations, setConversations] = useState<Conversation[]>([]);
+  // Map of conversationId -> ISO timestamp of last time user read it
+  const [lastReadMap, setLastReadMap] = useState<Record<string, string>>({});
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // Load persisted last-read timestamps
+  useEffect(() => {
+    AsyncStorage.getItem(LAST_READ_KEY).then((raw) => {
+      if (raw) {
+        try { setLastReadMap(JSON.parse(raw)); } catch {}
+      }
+    });
+  }, []);
 
   const loadMessagesForConversation = useCallback(async (convId: string): Promise<Message[]> => {
     try {
@@ -136,6 +151,15 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       prev.map((c) => c.id === conversationId ? { ...c, messages: msgs } : c)
     );
   }, [loadMessagesForConversation]);
+
+  const markAsRead = useCallback((conversationId: string) => {
+    const now = new Date().toISOString();
+    setLastReadMap((prev) => {
+      const next = { ...prev, [conversationId]: now };
+      AsyncStorage.setItem(LAST_READ_KEY, JSON.stringify(next));
+      return next;
+    });
+  }, []);
 
   const getConversation = useCallback((id: string) =>
     conversations.find((c) => c.id === id), [conversations]);
@@ -228,7 +252,20 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       .sort((a, b) => new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime()),
     [conversations]);
 
-  const unreadCount = useCallback((_userId: string) => 0, []);
+  // Count conversations where the latest message is from someone else
+  // and arrived after the user last read that conversation
+  const unreadCount = useCallback((userId: string) => {
+    const userConvs = getConversationsForUser(userId);
+    return userConvs.reduce((count, conv) => {
+      const lastMsg = conv.messages[conv.messages.length - 1];
+      if (!lastMsg || lastMsg.senderId === userId) return count;
+      const lastRead = lastReadMap[conv.id];
+      if (!lastRead || new Date(lastMsg.createdAt) > new Date(lastRead)) {
+        return count + 1;
+      }
+      return count;
+    }, 0);
+  }, [getConversationsForUser, lastReadMap]);
 
   return (
     <ChatContext.Provider value={{
@@ -240,6 +277,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       respondToOffer,
       getConversationsForUser,
       unreadCount,
+      markAsRead,
       refreshConversation,
       deleteConversation,
     }}>
