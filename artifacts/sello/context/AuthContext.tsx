@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { apiRegister, apiLogin, apiUpdateProfile, apiSubmitVerification } from "@/lib/api";
+import { apiRegister, apiLogin, apiUpdateProfile, apiSubmitVerification, apiGetProfile } from "@/lib/api";
 
 export type VerificationStatus = "none" | "pending" | "approved" | "rejected";
 
@@ -32,6 +32,7 @@ type AuthContextType = {
   deleteAccount: () => Promise<void>;
   updateProfile: (data: Partial<User>) => Promise<void>;
   updateVerificationStatus: (status: VerificationStatus, idImage?: string, selfieImage?: string) => Promise<void>;
+  refreshProfile: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -145,6 +146,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await saveSession(updated);
   };
 
+  const refreshProfile = async () => {
+    if (!user || user.isAdmin) return;
+    try {
+      const { user: raw } = await apiGetProfile(user.id);
+      await saveSession(toUser({ ...user, ...raw }));
+    } catch {
+      // silently fail — keep existing cached data
+    }
+  };
+
   const updateVerificationStatus = async (
     status: VerificationStatus,
     idImage?: string,
@@ -172,7 +183,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, register, logout, deleteAccount, updateProfile, updateVerificationStatus }}>
+    <AuthContext.Provider value={{ user, isLoading, login, register, logout, deleteAccount, updateProfile, updateVerificationStatus, refreshProfile }}>
       {children}
     </AuthContext.Provider>
   );

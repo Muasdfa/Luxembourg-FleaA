@@ -62,6 +62,10 @@ export async function apiSubmitVerification(
   });
 }
 
+export async function apiGetProfile(userId: string) {
+  return request<{ user: any }>(`/auth/profile/${userId}`);
+}
+
 export async function apiGetVerifications() {
   return request<{ users: any[] }>("/admin/verifications");
 }

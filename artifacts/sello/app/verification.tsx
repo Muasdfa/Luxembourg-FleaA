@@ -1,8 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
-import { useRouter } from "expo-router";
-import React, { useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import React, { useCallback, useState } from "react";
 import {
   Alert,
   Image,
@@ -21,7 +21,15 @@ import { useLanguage } from "@/context/LanguageContext";
 export default function VerificationScreen() {
   const colors = useColors();
   const { t } = useLanguage();
-  const { user, updateVerificationStatus } = useAuth();
+  const { user, updateVerificationStatus, refreshProfile } = useAuth();
+
+  // Refresh profile from server every time this screen is opened
+  // so the user sees admin's decision (approved/rejected) immediately
+  useFocusEffect(
+    useCallback(() => {
+      refreshProfile();
+    }, [])
+  );
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const topInset = Platform.OS === "web" ? 67 : insets.top;

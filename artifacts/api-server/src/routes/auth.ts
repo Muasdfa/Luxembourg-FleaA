@@ -69,6 +69,18 @@ router.patch("/auth/profile", async (req, res) => {
   }
 });
 
+// GET /api/auth/profile/:userId — fetch latest profile (used to sync admin decisions)
+router.get("/auth/profile/:userId", async (req, res) => {
+  try {
+    const [user] = await db.select().from(usersTable).where(eq(usersTable.id, req.params.userId)).limit(1);
+    if (!user) return res.status(404).json({ error: "User not found" });
+    const { password: _pw, ...safeUser } = user;
+    return res.json({ user: safeUser });
+  } catch (err) {
+    return res.status(500).json({ error: "Server error" });
+  }
+});
+
 // POST /api/auth/verification — submit verification images
 router.post("/auth/verification", async (req, res) => {
   try {
