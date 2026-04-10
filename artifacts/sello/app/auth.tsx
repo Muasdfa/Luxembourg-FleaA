@@ -33,7 +33,7 @@ export default function AuthScreen() {
   );
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
+  const [phone, setPhone] = useState("+352 ");
   const [password, setPassword] = useState("");
   const [city, setCity] = useState("Luxembourg City");
   const [loading, setLoading] = useState(false);
