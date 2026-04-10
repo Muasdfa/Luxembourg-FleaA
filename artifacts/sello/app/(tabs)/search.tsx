@@ -297,11 +297,13 @@ export default function SearchScreen() {
           columnWrapperStyle={styles.colWrapper}
           renderItem={({ item }) => <ListingCardGrid listing={item} style={{ width: (width - 3) / 2 }} />}
           ListHeaderComponent={
-            <Text style={[styles.resultCount, { color: colors.mutedForeground }]}>
-              {results.length} {results.length === 1 ? "result" : "results"}
-              {selectedCat ? ` in ${CAT_LABELS[selectedCat]}` : ""}
-              {selectedCity ? ` · ${selectedCity}` : " · Luxembourg"}
-            </Text>
+            results.length > 0 ? (
+              <Text style={[styles.resultCount, { color: colors.mutedForeground }]}>
+                {results.length} {results.length === 1 ? "result" : "results"}
+                {selectedCat ? ` in ${CAT_LABELS[selectedCat]}` : ""}
+                {selectedCity ? ` · ${selectedCity}` : " · Luxembourg"}
+              </Text>
+            ) : null
           }
           ListEmptyComponent={
             <View style={styles.emptyBox}>
