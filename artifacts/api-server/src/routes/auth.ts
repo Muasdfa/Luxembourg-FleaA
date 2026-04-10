@@ -58,7 +58,18 @@ router.patch("/auth/profile", async (req, res) => {
   try {
     const { userId, ...updates } = req.body;
     if (!userId) return res.status(400).json({ error: "userId required" });
-    const { password: _pw, id: _id, email: _email, createdAt: _ca, ...safeUpdates } = updates;
+    // Strip fields that must never be overwritten via a generic profile update
+    const {
+      password: _pw,
+      id: _id,
+      email: _email,
+      createdAt: _ca,
+      verificationStatus: _vs,
+      verificationIdImage: _vi,
+      verificationSelfieImage: _vsi,
+      isAdmin: _ia,
+      ...safeUpdates
+    } = updates;
     const [updated] = await db.update(usersTable).set(safeUpdates).where(eq(usersTable.id, userId)).returning();
     if (!updated) return res.status(404).json({ error: "User not found" });
     const { password: __pw, ...safeUser } = updated;

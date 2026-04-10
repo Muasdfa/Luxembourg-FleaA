@@ -147,8 +147,7 @@ export default function AdminScreen() {
               </View>
             </View>
 
-            {(item.verificationIdImage || item.verificationSelfieImage) && (
-              <View style={[styles.photosRow, { borderTopColor: colors.border, backgroundColor: colors.muted + "40" }]}>
+            <View style={[styles.photosRow, { borderTopColor: colors.border, backgroundColor: colors.muted + "40" }]}>
                 {item.verificationIdImage ? (
                   <View style={styles.photoWrap}>
                     <Text style={[styles.photoLabel, { color: colors.mutedForeground }]}>ID Document</Text>
@@ -195,8 +194,7 @@ export default function AdminScreen() {
                     </View>
                   </View>
                 )}
-              </View>
-            )}
+            </View>
 
             {item.verificationStatus === "pending" && (
               <View style={[styles.actions, { borderTopColor: colors.border }]}>
