@@ -1,7 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
+import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
-import React from "react";
+import React, { useState } from "react";
 import {
+  Alert,
   FlatList,
   Platform,
   Pressable,
@@ -29,10 +31,11 @@ export default function ChatScreen() {
   const colors = useColors();
   const { t } = useLanguage();
   const { user } = useAuth();
-  const { getConversationsForUser } = useChat();
+  const { getConversationsForUser, deleteConversation } = useChat();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const topInset = Platform.OS === "web" ? 67 : insets.top;
+  const [editMode, setEditMode] = useState(false);
 
   if (!user) {
     return (
@@ -52,10 +55,36 @@ export default function ChatScreen() {
 
   const conversations = getConversationsForUser(user.id);
 
+  const handleDelete = (id: string, name: string) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Alert.alert(
+      "Delete conversation",
+      `Delete your chat with ${name}? This cannot be undone.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            await deleteConversation(id);
+            if (conversations.length <= 1) setEditMode(false);
+          },
+        },
+      ]
+    );
+  };
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={[styles.header, { backgroundColor: colors.card, borderBottomColor: colors.border, paddingTop: topInset + 8 }]}>
         <Text style={[styles.title, { color: colors.foreground }]}>{t.messages}</Text>
+        {conversations.length > 0 && (
+          <Pressable onPress={() => setEditMode((v) => !v)} hitSlop={12}>
+            <Text style={[styles.editBtn, { color: colors.primary }]}>
+              {editMode ? "Done" : "Edit"}
+            </Text>
+          </Pressable>
+        )}
       </View>
 
       <FlatList
@@ -73,13 +102,26 @@ export default function ChatScreen() {
                 styles.convRow,
                 { borderBottomColor: colors.border, opacity: pressed ? 0.8 : 1 },
               ]}
-              onPress={() => router.push(`/chat/${item.id}` as any)}
+              onPress={() => {
+                if (editMode) return;
+                router.push(`/chat/${item.id}` as any);
+              }}
             >
+              {editMode && (
+                <Pressable
+                  style={[styles.deleteCircle, { backgroundColor: colors.destructive }]}
+                  onPress={() => handleDelete(item.id, other)}
+                >
+                  <Ionicons name="remove" size={18} color="#fff" />
+                </Pressable>
+              )}
+
               <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
                 <Text style={[styles.avatarText, { color: colors.primaryForeground }]}>
                   {other.charAt(0).toUpperCase()}
                 </Text>
               </View>
+
               <View style={styles.convContent}>
                 <View style={styles.convTop}>
                   <Text style={[styles.convName, { color: colors.foreground }]}>{other}</Text>
@@ -96,6 +138,10 @@ export default function ChatScreen() {
                   </Text>
                 )}
               </View>
+
+              {editMode && (
+                <Ionicons name="chevron-forward" size={16} color={colors.mutedForeground} />
+              )}
             </Pressable>
           );
         }}
@@ -120,9 +166,11 @@ const styles = StyleSheet.create({
   authSub: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center" },
   authBtn: { paddingHorizontal: 32, paddingVertical: 14, marginTop: 8 },
   authBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
-  header: { paddingHorizontal: 16, paddingBottom: 12, borderBottomWidth: 1 },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingBottom: 12, borderBottomWidth: 1 },
   title: { fontSize: 24, fontFamily: "Inter_700Bold" },
-  convRow: { flexDirection: "row", padding: 16, borderBottomWidth: 1, gap: 12, alignItems: "center" },
+  editBtn: { fontSize: 16, fontFamily: "Inter_500Medium" },
+  convRow: { flexDirection: "row", paddingVertical: 14, paddingRight: 16, paddingLeft: 12, borderBottomWidth: 1, gap: 12, alignItems: "center" },
+  deleteCircle: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
   avatar: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
   avatarText: { fontSize: 20, fontFamily: "Inter_700Bold" },
   convContent: { flex: 1, gap: 2 },

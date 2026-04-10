@@ -98,6 +98,18 @@ router.post("/chat/conversations/:id/messages", async (req, res) => {
   }
 });
 
+// DELETE /api/chat/conversations/:id
+router.delete("/chat/conversations/:id", async (req, res) => {
+  const { id } = req.params;
+  try {
+    await db.delete(messagesTable).where(eq(messagesTable.conversationId, id));
+    await db.delete(conversationsTable).where(eq(conversationsTable.id, id));
+    return res.json({ ok: true });
+  } catch (e: any) {
+    return res.status(500).json({ error: e.message });
+  }
+});
+
 // PATCH /api/chat/messages/:id — update offer status
 router.patch("/chat/messages/:id", async (req, res) => {
   const { id } = req.params;

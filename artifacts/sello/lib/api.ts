@@ -178,6 +178,10 @@ export async function apiUpdateOfferStatus(messageId: string, offerStatus: "acce
   });
 }
 
+export async function apiDeleteConversation(conversationId: string) {
+  return request<{ ok: boolean }>(`/chat/conversations/${conversationId}`, { method: "DELETE" });
+}
+
 // ── Stripe ───────────────────────────────────────────────────────────────────
 
 export async function apiCreateBoostCheckout(listingId: string, priceKey: "basic" | "standard" | "premium", userId: string) {

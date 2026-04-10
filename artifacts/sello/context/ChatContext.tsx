@@ -5,6 +5,7 @@ import {
   apiGetMessages,
   apiSendMessage,
   apiUpdateOfferStatus,
+  apiDeleteConversation,
 } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 
@@ -52,6 +53,7 @@ type ChatContextType = {
   getConversationsForUser: (userId: string) => Conversation[];
   unreadCount: (userId: string) => number;
   refreshConversation: (conversationId: string) => Promise<void>;
+  deleteConversation: (conversationId: string) => Promise<void>;
 };
 
 const ChatContext = createContext<ChatContextType | undefined>(undefined);
@@ -215,6 +217,11 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     );
   }, []);
 
+  const deleteConversation = useCallback(async (conversationId: string) => {
+    await apiDeleteConversation(conversationId);
+    setConversations((prev) => prev.filter((c) => c.id !== conversationId));
+  }, []);
+
   const getConversationsForUser = useCallback((userId: string) =>
     conversations
       .filter((c) => c.buyerId === userId || c.sellerId === userId)
@@ -234,6 +241,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       getConversationsForUser,
       unreadCount,
       refreshConversation,
+      deleteConversation,
     }}>
       {children}
     </ChatContext.Provider>
