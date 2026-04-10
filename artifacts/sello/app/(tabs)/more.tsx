@@ -16,7 +16,6 @@ import { useAuth } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
 import { useLanguage, Language, LANGUAGES } from "@/context/LanguageContext";
 import { useTheme, ThemeMode } from "@/context/ThemeContext";
-import { useListings } from "@/context/ListingsContext";
 
 type RowProps = {
   icon: keyof typeof Ionicons.glyphMap;
@@ -64,7 +63,6 @@ export default function MoreScreen() {
   const { t, language, setLanguage } = useLanguage();
   const { themeMode, setThemeMode } = useTheme();
   const { user } = useAuth();
-  const { myListings } = useListings();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const topInset = Platform.OS === "web" ? 67 : insets.top;
@@ -79,7 +77,6 @@ export default function MoreScreen() {
   ];
 
   const verStatus = user?.verificationStatus;
-  const userListingCount = user ? myListings(user.id).length : 0;
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -112,8 +109,8 @@ export default function MoreScreen() {
                     </View>
                   )}
                 </View>
-                <Text style={[styles.profileSub, { color: colors.primary }]}>
-                  View my {userListingCount} listing{userListingCount !== 1 ? "s" : ""}
+                <Text style={[styles.profileSub, { color: colors.mutedForeground }]}>
+                  Tap to edit your profile
                 </Text>
               </View>
               <Ionicons name="chevron-forward" size={18} color={colors.mutedForeground} />
