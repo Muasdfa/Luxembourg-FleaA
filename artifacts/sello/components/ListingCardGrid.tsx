@@ -17,10 +17,11 @@ type Props = {
 export function ListingCardGrid({ listing, style }: Props) {
   const colors = useColors();
   const router = useRouter();
-  const { isSaved, toggleSave, getLikes } = useSaved();
+  const { isSaved, toggleSave, getLikes, getViews } = useSaved();
   const hasImage = listing.images && listing.images.length > 0;
   const saved = isSaved(listing.id);
   const likes = getLikes(listing.id, listing.likes ?? 0);
+  const views = getViews(listing.id, listing.views ?? 0);
 
   const handleHeart = (e: any) => {
     e.stopPropagation?.();
@@ -72,10 +73,20 @@ export function ListingCardGrid({ listing, style }: Props) {
         <Text style={[styles.title, { color: colors.mutedForeground }]} numberOfLines={1}>
           {listing.title}
         </Text>
-        {likes > 0 && (
+        {(likes > 0 || views > 0) && (
           <View style={styles.likesRow}>
-            <Ionicons name="heart" size={10} color={colors.mutedForeground} />
-            <Text style={[styles.likesText, { color: colors.mutedForeground }]}>{likes}</Text>
+            {likes > 0 && (
+              <>
+                <Ionicons name="heart" size={10} color={colors.mutedForeground} />
+                <Text style={[styles.likesText, { color: colors.mutedForeground }]}>{likes}</Text>
+              </>
+            )}
+            {views > 0 && (
+              <>
+                <Ionicons name="eye-outline" size={10} color={colors.mutedForeground} />
+                <Text style={[styles.likesText, { color: colors.mutedForeground }]}>{views >= 1000 ? `${(views / 1000).toFixed(1)}k` : views}</Text>
+              </>
+            )}
           </View>
         )}
       </View>
@@ -142,7 +153,7 @@ const styles = StyleSheet.create({
   likesRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 3,
+    gap: 4,
     marginTop: 2,
   },
   likesText: {
