@@ -1,8 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
-import { useFocusEffect, useRouter } from "expo-router";
-import React, { useCallback, useRef, useState } from "react";
+import { useRouter } from "expo-router";
+import React, { useCallback, useState } from "react";
 import {
   Alert,
   Image,
@@ -48,12 +48,9 @@ export default function SellScreen() {
   const [category, setCategory] = useState<Category>("electronics");
   const [condition, setCondition] = useState<Condition>("good");
   const [images, setImages] = useState<string[]>([]);
-  const [location, setLocation] = useState(user?.city ?? "Luxembourg City");
   const [loading, setLoading] = useState(false);
 
-  const pickerOpenedRef = useRef(false);
-
-  const pickImages = useCallback(async (isFirstOpen = false) => {
+  const pickImages = useCallback(async () => {
     if (images.length >= 20) { Alert.alert(t.maxPhotos); return; }
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"] as any,
@@ -63,34 +60,8 @@ export default function SellScreen() {
     if (!result.canceled) {
       const newUris = result.assets.map((a) => a.uri);
       setImages((prev) => [...prev, ...newUris].slice(0, 20));
-    } else if (isFirstOpen) {
-      // User cancelled on first open — go back to home
-      router.back();
     }
-  }, [images, t, router]);
-
-  // Immediately open gallery when this screen is focused
-  useFocusEffect(
-    useCallback(() => {
-      pickerOpenedRef.current = false;
-      const timer = setTimeout(() => {
-        if (!pickerOpenedRef.current) {
-          pickerOpenedRef.current = true;
-          pickImages(true);
-        }
-      }, 300);
-      return () => {
-        clearTimeout(timer);
-        // Reset form when leaving
-        setTitle("");
-        setDescription("");
-        setPrice("");
-        setImages([]);
-        setCategory("electronics");
-        setCondition("good");
-      };
-    }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  );
+  }, [images, t]);
 
   const getCatLabel = (cat: Category): string => {
     const map: Record<Category, string> = {
@@ -127,7 +98,7 @@ export default function SellScreen() {
         category,
         condition,
         images,
-        location: location.trim() || "Luxembourg",
+        location: user.city || "Luxembourg City",
         active: true,
       });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -196,7 +167,7 @@ export default function SellScreen() {
             {images.length < 20 && (
               <Pressable
                 style={[styles.addPhotoBtn, { backgroundColor: colors.muted, borderColor: colors.border }]}
-                onPress={() => pickImages(false)}
+                onPress={() => pickImages()}
               >
                 <Ionicons name="camera-outline" size={26} color={colors.mutedForeground} />
                 <Text style={[styles.addPhotoText, { color: colors.mutedForeground }]}>
@@ -254,18 +225,6 @@ export default function SellScreen() {
               keyboardType="decimal-pad"
             />
           </View>
-        </View>
-
-        {/* Location */}
-        <View style={[styles.inputGroup, { borderColor: colors.border }]}>
-          <Text style={[styles.inputLabel, { color: colors.mutedForeground }]}>LOCATION</Text>
-          <TextInput
-            style={[styles.input, { color: colors.foreground }]}
-            placeholder="Luxembourg City"
-            placeholderTextColor={colors.mutedForeground}
-            value={location}
-            onChangeText={setLocation}
-          />
         </View>
 
         {/* Category */}
