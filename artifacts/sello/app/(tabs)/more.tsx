@@ -122,7 +122,11 @@ export default function MoreScreen() {
                   )}
                 </View>
                 <Text style={[styles.profileEmail, { color: colors.mutedForeground }]}>{user.email}</Text>
-                {user.phone && <Text style={[styles.profilePhone, { color: colors.mutedForeground }]}>{user.phone}</Text>}
+                {(user.city || user.phone) && (
+                  <Text style={[styles.profilePhone, { color: colors.mutedForeground }]}>
+                    {[user.city, user.phone].filter(Boolean).join(" · ")}
+                  </Text>
+                )}
               </View>
               <View style={[styles.editBtn, { backgroundColor: colors.secondary }]}>
                 <Ionicons name="settings-outline" size={16} color={colors.mutedForeground} />

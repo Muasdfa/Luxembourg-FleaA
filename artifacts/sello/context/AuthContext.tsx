@@ -8,6 +8,7 @@ export type User = {
   name: string;
   email: string;
   phone: string;
+  city: string;
   avatar?: string;
   verificationStatus: VerificationStatus;
   isAdmin: boolean;
@@ -23,7 +24,7 @@ type AuthContextType = {
   user: User | null;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<boolean>;
-  register: (name: string, email: string, password: string, phone: string) => Promise<boolean>;
+  register: (name: string, email: string, password: string, phone: string, city?: string) => Promise<boolean>;
   logout: () => void;
   deleteAccount: () => Promise<void>;
   updateProfile: (data: Partial<User>) => Promise<void>;
@@ -37,6 +38,7 @@ const MOCK_ADMIN: User = {
   name: "Admin",
   email: "admin@sello.lu",
   phone: "+352 000 000",
+  city: "Luxembourg City",
   verificationStatus: "approved",
   isAdmin: true,
   createdAt: new Date().toISOString(),
@@ -63,6 +65,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             notifMessages: true,
             notifOffers: true,
             notifNewListings: false,
+            city: "Luxembourg City",
             ...parsed,
           };
           setUser(migrated);
@@ -100,7 +103,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return false;
   };
 
-  const register = async (name: string, email: string, password: string, phone: string): Promise<boolean> => {
+  const register = async (name: string, email: string, password: string, phone: string, city: string = "Luxembourg City"): Promise<boolean> => {
     const key = `sello_account_${email.toLowerCase()}`;
     const existing = await AsyncStorage.getItem(key);
     if (existing) return false;
@@ -110,6 +113,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       name,
       email: email.toLowerCase(),
       phone,
+      city,
       verificationStatus: "none",
       isAdmin: false,
       createdAt: new Date().toISOString(),

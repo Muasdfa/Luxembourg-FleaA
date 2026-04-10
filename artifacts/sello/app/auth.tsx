@@ -3,19 +3,21 @@ import * as Haptics from "expo-haptics";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
-  Alert,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
+  TouchableOpacity,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
+import { LUXEMBOURG_CITIES_SORTED } from "@/constants/cities";
 
 export default function AuthScreen() {
   const colors = useColors();
@@ -31,9 +33,12 @@ export default function AuthScreen() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [city, setCity] = useState("Luxembourg City");
   const [loading, setLoading] = useState(false);
   const [showPass, setShowPass] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [showCityModal, setShowCityModal] = useState(false);
+  const [citySearch, setCitySearch] = useState("");
 
   const validate = () => {
     const e: Record<string, string> = {};
@@ -58,7 +63,7 @@ export default function AuthScreen() {
           router.replace("/(tabs)");
         }
       } else {
-        const ok = await register(name.trim(), email.trim(), password, phone.trim());
+        const ok = await register(name.trim(), email.trim(), password, phone.trim(), city);
         if (!ok) {
           setErrors({ email: "This email is already registered" });
         } else {
@@ -70,14 +75,16 @@ export default function AuthScreen() {
     }
   };
 
-  const inputStyle = (err?: string) => [
+  const filteredCities = LUXEMBOURG_CITIES_SORTED.filter((c) =>
+    c.toLowerCase().includes(citySearch.toLowerCase())
+  );
+
+  const field = (err?: string) => [
     styles.field,
-    {
-      borderColor: err ? colors.destructive : colors.border,
-      backgroundColor: colors.inputBackground,
-      borderRadius: 10,
-    },
+    { borderColor: err ? colors.destructive : colors.border, backgroundColor: colors.muted, borderRadius: 10 },
   ];
+
+  const topPad = Platform.OS === "web" ? 24 : insets.top;
 
   return (
     <KeyboardAvoidingView
@@ -85,42 +92,39 @@ export default function AuthScreen() {
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
       <Pressable
-        style={[styles.closeBtn, { top: (Platform.OS === "web" ? 24 : insets.top) + 8 }]}
-        onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)")}
+        style={[styles.closeBtn, { top: topPad + 8 }]}
+        onPress={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)"))}
       >
-        <Ionicons name="close" size={22} color={colors.foreground} />
+        <Ionicons name="close" size={22} color={colors.text} />
       </Pressable>
 
       <ScrollView
-        contentContainerStyle={[
-          styles.scroll,
-          { paddingTop: (Platform.OS === "web" ? 24 : insets.top) + 60, paddingBottom: insets.bottom + 40 },
-        ]}
+        contentContainerStyle={[styles.scroll, { paddingTop: topPad + 64, paddingBottom: insets.bottom + 40 }]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        {/* Header */}
-        <View style={styles.header}>
-          <View style={[styles.logo, { backgroundColor: colors.primary }]}>
-            <Text style={[styles.logoText, { color: colors.primaryForeground }]}>S</Text>
+        {/* Logo */}
+        <View style={styles.logoArea}>
+          <View style={[styles.logoBox, { backgroundColor: colors.primary }]}>
+            <Text style={[styles.logoLetter, { color: colors.primaryForeground }]}>S</Text>
           </View>
-          <Text style={[styles.appName, { color: colors.foreground }]}>SELLO</Text>
+          <Text style={[styles.appName, { color: colors.text }]}>SELLO</Text>
           <Text style={[styles.tagline, { color: colors.mutedForeground }]}>Luxembourg's Marketplace 🇱🇺</Text>
         </View>
 
         {/* Tab switcher */}
-        <View style={[styles.tabRow, { backgroundColor: colors.secondary, borderRadius: 12 }]}>
+        <View style={[styles.tabRow, { backgroundColor: colors.muted, borderRadius: 12 }]}>
           {(["login", "register"] as const).map((m) => (
             <Pressable
               key={m}
               style={[
                 styles.tab,
-                { borderRadius: 10 },
-                mode === m && { backgroundColor: colors.card, shadowColor: "#000", shadowOpacity: 0.08, shadowRadius: 4, elevation: 2 },
+                { borderRadius: 9 },
+                mode === m && { backgroundColor: colors.card },
               ]}
               onPress={() => { setMode(m); setErrors({}); }}
             >
-              <Text style={[styles.tabText, { color: mode === m ? colors.foreground : colors.mutedForeground }]}>
+              <Text style={[styles.tabText, { color: mode === m ? colors.text : colors.mutedForeground }]}>
                 {m === "login" ? "Log In" : "Sign Up"}
               </Text>
             </Pressable>
@@ -131,14 +135,14 @@ export default function AuthScreen() {
         <View style={styles.form}>
           {mode === "register" && (
             <View>
-              <View style={inputStyle(errors.name)}>
+              <View style={field(errors.name)}>
                 <Ionicons name="person-outline" size={18} color={colors.mutedForeground} />
                 <TextInput
-                  style={[styles.input, { color: colors.foreground }]}
+                  style={[styles.input, { color: colors.text }]}
                   placeholder="Full name"
                   placeholderTextColor={colors.mutedForeground}
                   value={name}
-                  onChangeText={(t) => { setName(t); setErrors((e) => ({ ...e, name: "" })); }}
+                  onChangeText={(v) => { setName(v); setErrors((e) => ({ ...e, name: "" })); }}
                   autoCapitalize="words"
                 />
               </View>
@@ -147,14 +151,14 @@ export default function AuthScreen() {
           )}
 
           <View>
-            <View style={inputStyle(errors.email)}>
+            <View style={field(errors.email)}>
               <Ionicons name="mail-outline" size={18} color={colors.mutedForeground} />
               <TextInput
-                style={[styles.input, { color: colors.foreground }]}
+                style={[styles.input, { color: colors.text }]}
                 placeholder="Email address"
                 placeholderTextColor={colors.mutedForeground}
                 value={email}
-                onChangeText={(t) => { setEmail(t); setErrors((e) => ({ ...e, email: "" })); }}
+                onChangeText={(v) => { setEmail(v); setErrors((e) => ({ ...e, email: "" })); }}
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -165,14 +169,14 @@ export default function AuthScreen() {
 
           {mode === "register" && (
             <View>
-              <View style={inputStyle(errors.phone)}>
+              <View style={field(errors.phone)}>
                 <Ionicons name="call-outline" size={18} color={colors.mutedForeground} />
                 <TextInput
-                  style={[styles.input, { color: colors.foreground }]}
-                  placeholder="+352 ..."
+                  style={[styles.input, { color: colors.text }]}
+                  placeholder="+352 …"
                   placeholderTextColor={colors.mutedForeground}
                   value={phone}
-                  onChangeText={(t) => { setPhone(t); setErrors((e) => ({ ...e, phone: "" })); }}
+                  onChangeText={(v) => { setPhone(v); setErrors((e) => ({ ...e, phone: "" })); }}
                   keyboardType="phone-pad"
                 />
               </View>
@@ -180,23 +184,31 @@ export default function AuthScreen() {
             </View>
           )}
 
+          {/* City picker – only on register */}
+          {mode === "register" && (
+            <Pressable
+              style={[styles.cityPicker, { backgroundColor: colors.muted, borderColor: colors.border }]}
+              onPress={() => setShowCityModal(true)}
+            >
+              <Ionicons name="location-outline" size={18} color={colors.mutedForeground} />
+              <Text style={[styles.cityText, { color: colors.text }]}>{city}</Text>
+              <Ionicons name="chevron-down" size={15} color={colors.mutedForeground} />
+            </Pressable>
+          )}
+
           <View>
-            <View style={inputStyle(errors.password)}>
+            <View style={field(errors.password)}>
               <Ionicons name="lock-closed-outline" size={18} color={colors.mutedForeground} />
               <TextInput
-                style={[styles.input, { color: colors.foreground }]}
+                style={[styles.input, { color: colors.text }]}
                 placeholder={mode === "register" ? "Password (min. 6 chars)" : "Password"}
                 placeholderTextColor={colors.mutedForeground}
                 value={password}
-                onChangeText={(t) => { setPassword(t); setErrors((e) => ({ ...e, password: "" })); }}
+                onChangeText={(v) => { setPassword(v); setErrors((e) => ({ ...e, password: "" })); }}
                 secureTextEntry={!showPass}
               />
               <Pressable onPress={() => setShowPass(!showPass)} hitSlop={8}>
-                <Ionicons
-                  name={showPass ? "eye-off-outline" : "eye-outline"}
-                  size={18}
-                  color={colors.mutedForeground}
-                />
+                <Ionicons name={showPass ? "eye-off-outline" : "eye-outline"} size={18} color={colors.mutedForeground} />
               </Pressable>
             </View>
             {!!errors.password && <Text style={[styles.errText, { color: colors.destructive }]}>{errors.password}</Text>}
@@ -211,7 +223,7 @@ export default function AuthScreen() {
             disabled={loading}
           >
             <Text style={[styles.submitText, { color: colors.primaryForeground }]}>
-              {loading ? "Please wait..." : mode === "login" ? "Log In" : "Create Account"}
+              {loading ? "Please wait…" : mode === "login" ? "Log In" : "Create Account"}
             </Text>
           </Pressable>
 
@@ -222,7 +234,7 @@ export default function AuthScreen() {
           )}
 
           {mode === "login" && (
-            <View style={[styles.demo, { backgroundColor: colors.secondary, borderRadius: 10 }]}>
+            <View style={[styles.demo, { backgroundColor: colors.muted, borderRadius: 10 }]}>
               <Ionicons name="information-circle-outline" size={14} color={colors.mutedForeground} />
               <Text style={[styles.demoText, { color: colors.mutedForeground }]}>
                 Demo admin: admin@sello.lu — any password
@@ -242,6 +254,45 @@ export default function AuthScreen() {
           </View>
         </View>
       </ScrollView>
+
+      {/* City picker modal */}
+      <Modal visible={showCityModal} animationType="slide" presentationStyle="pageSheet">
+        <View style={[styles.modal, { backgroundColor: colors.background }]}>
+          <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
+            <Text style={[styles.modalTitle, { color: colors.text }]}>Where do you live?</Text>
+            <Pressable onPress={() => { setShowCityModal(false); setCitySearch(""); }}>
+              <Ionicons name="close" size={24} color={colors.text} />
+            </Pressable>
+          </View>
+          <View style={[styles.citySearchBox, { backgroundColor: colors.muted, margin: 16, borderRadius: 10 }]}>
+            <Ionicons name="search-outline" size={16} color={colors.mutedForeground} />
+            <TextInput
+              style={[styles.citySearchInput, { color: colors.text }]}
+              placeholder="Search cities…"
+              placeholderTextColor={colors.mutedForeground}
+              value={citySearch}
+              onChangeText={setCitySearch}
+              autoFocus
+            />
+          </View>
+          <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 50 }}>
+            {filteredCities.map((c) => (
+              <TouchableOpacity
+                key={c}
+                style={[styles.cityItem, { borderBottomColor: colors.border }]}
+                onPress={() => { setCity(c); setShowCityModal(false); setCitySearch(""); }}
+              >
+                <Ionicons
+                  name={city === c ? "radio-button-on" : "radio-button-off"}
+                  size={20}
+                  color={city === c ? colors.primary : colors.mutedForeground}
+                />
+                <Text style={[styles.cityName, { color: colors.text }]}>{c}</Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </View>
+      </Modal>
     </KeyboardAvoidingView>
   );
 }
@@ -250,25 +301,55 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   closeBtn: { position: "absolute", left: 16, zIndex: 10, width: 36, height: 36, alignItems: "center", justifyContent: "center" },
   scroll: { paddingHorizontal: 24, gap: 20 },
-  header: { alignItems: "center", gap: 6 },
-  logo: { width: 68, height: 68, borderRadius: 20, alignItems: "center", justifyContent: "center" },
-  logoText: { fontSize: 36, fontFamily: "Inter_700Bold" },
-  appName: { fontSize: 28, fontFamily: "Inter_700Bold", letterSpacing: 3 },
+  logoArea: { alignItems: "center", gap: 6, marginBottom: 4 },
+  logoBox: { width: 66, height: 66, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  logoLetter: { fontSize: 34, fontFamily: "Inter_700Bold" },
+  appName: { fontSize: 26, fontFamily: "Inter_700Bold", letterSpacing: 3 },
   tagline: { fontSize: 13, fontFamily: "Inter_400Regular" },
-  tabRow: { flexDirection: "row", padding: 4, gap: 0 },
+  tabRow: { flexDirection: "row", padding: 4 },
   tab: { flex: 1, paddingVertical: 10, alignItems: "center" },
   tabText: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
   form: { gap: 10 },
-  field: { flexDirection: "row", alignItems: "center", borderWidth: 1.5, paddingHorizontal: 14, paddingVertical: 13, gap: 10 },
+  field: { flexDirection: "row", alignItems: "center", borderWidth: 1, paddingHorizontal: 14, paddingVertical: 13, gap: 10 },
   input: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular" },
   errText: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 4, marginLeft: 4 },
+  cityPicker: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+  },
+  cityText: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular" },
   submitBtn: { paddingVertical: 16, alignItems: "center", marginTop: 4 },
   submitText: { fontSize: 16, fontFamily: "Inter_600SemiBold" },
   forgotRow: { alignItems: "flex-end" },
   forgotText: { fontSize: 13, fontFamily: "Inter_400Regular" },
   demo: { flexDirection: "row", alignItems: "center", gap: 6, padding: 10 },
-  demoText: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  demoText: { fontSize: 12, fontFamily: "Inter_400Regular", flex: 1 },
   switchRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingTop: 4 },
   switchText: { fontSize: 14, fontFamily: "Inter_400Regular" },
   switchLink: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
+  modal: { flex: 1 },
+  modalHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  modalTitle: { fontSize: 18, fontFamily: "Inter_700Bold" },
+  citySearchBox: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 13, paddingVertical: 10 },
+  citySearchInput: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular" },
+  cityItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 13,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  cityName: { fontSize: 15, fontFamily: "Inter_400Regular" },
 });

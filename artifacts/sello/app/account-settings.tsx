@@ -4,19 +4,22 @@ import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
   Alert,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
+  TouchableOpacity,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
+import { LUXEMBOURG_CITIES_SORTED } from "@/constants/cities";
 
-type Section = "main" | "edit-name" | "edit-email" | "edit-phone" | "change-password";
+type Section = "main" | "edit-name" | "edit-email" | "edit-phone" | "change-password" | "edit-city";
 
 export default function AccountSettingsScreen() {
   const colors = useColors();
@@ -31,6 +34,8 @@ export default function AccountSettingsScreen() {
   const [newPass, setNewPass] = useState("");
   const [confirmPass, setConfirmPass] = useState("");
   const [saving, setSaving] = useState(false);
+  const [showCityModal, setShowCityModal] = useState(false);
+  const [citySearch, setCitySearch] = useState("");
 
   if (!user) {
     router.replace("/auth");
@@ -48,6 +53,7 @@ export default function AccountSettingsScreen() {
     if (section === "edit-name") await updateProfile({ name: value });
     if (section === "edit-email") await updateProfile({ email: value.toLowerCase() });
     if (section === "edit-phone") await updateProfile({ phone: value });
+    if (section === "edit-city") await updateProfile({ city: value });
     if (section === "change-password") {
       if (newPass.length < 6) {
         Alert.alert("Error", "Password must be at least 6 characters.");
@@ -99,6 +105,7 @@ export default function AccountSettingsScreen() {
       "edit-email": "Change Email",
       "edit-phone": "Change Phone",
       "change-password": "Change Password",
+      "edit-city": "Change City",
     };
     return (
       <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -183,6 +190,7 @@ export default function AccountSettingsScreen() {
           <Row icon="person-outline" label="Name" value={user.name} onPress={() => openEdit("edit-name", user.name)} colors={colors} />
           <Row icon="mail-outline" label="Email" value={user.email} onPress={() => openEdit("edit-email", user.email)} colors={colors} />
           <Row icon="call-outline" label="Phone" value={user.phone} onPress={() => openEdit("edit-phone", user.phone)} colors={colors} />
+          <Row icon="location-outline" label="City" value={user.city || "Luxembourg City"} onPress={() => setShowCityModal(true)} colors={colors} />
         </View>
 
         {/* Security */}
@@ -223,6 +231,51 @@ export default function AccountSettingsScreen() {
           </Text>
         </View>
       </ScrollView>
+
+      {/* City picker modal */}
+      <Modal visible={showCityModal} animationType="slide" presentationStyle="pageSheet">
+        <View style={[styles.modal, { backgroundColor: colors.background }]}>
+          <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
+            <Text style={[styles.modalTitle, { color: colors.foreground }]}>Select Your City</Text>
+            <Pressable onPress={() => { setShowCityModal(false); setCitySearch(""); }}>
+              <Ionicons name="close" size={24} color={colors.foreground} />
+            </Pressable>
+          </View>
+          <View style={[styles.citySearchBox, { backgroundColor: colors.muted, margin: 16, borderRadius: 10 }]}>
+            <Ionicons name="search-outline" size={16} color={colors.mutedForeground} />
+            <TextInput
+              style={[styles.citySearchInput, { color: colors.foreground }]}
+              placeholder="Search cities…"
+              placeholderTextColor={colors.mutedForeground}
+              value={citySearch}
+              onChangeText={setCitySearch}
+              autoFocus
+            />
+          </View>
+          <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 50 }}>
+            {LUXEMBOURG_CITIES_SORTED.filter((c) =>
+              c.toLowerCase().includes(citySearch.toLowerCase())
+            ).map((c) => (
+              <TouchableOpacity
+                key={c}
+                style={[styles.cityItem, { borderBottomColor: colors.border }]}
+                onPress={async () => {
+                  await updateProfile({ city: c });
+                  setShowCityModal(false);
+                  setCitySearch("");
+                }}
+              >
+                <Ionicons
+                  name={(user.city || "Luxembourg City") === c ? "radio-button-on" : "radio-button-off"}
+                  size={20}
+                  color={(user.city || "Luxembourg City") === c ? colors.primary : colors.mutedForeground}
+                />
+                <Text style={[styles.cityName, { color: colors.foreground }]}>{c}</Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -264,4 +317,24 @@ const styles = StyleSheet.create({
   input: { borderWidth: 1, paddingHorizontal: 14, paddingVertical: 14, fontSize: 16, fontFamily: "Inter_400Regular" },
   deleteWarning: { flexDirection: "row", alignItems: "flex-start", gap: 8, padding: 12, margin: 16, borderWidth: 1 },
   deleteWarningText: { flex: 1, fontSize: 12, fontFamily: "Inter_400Regular", lineHeight: 17 },
+  modal: { flex: 1 },
+  modalHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  modalTitle: { fontSize: 18, fontFamily: "Inter_700Bold" },
+  citySearchBox: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 13, paddingVertical: 10 },
+  citySearchInput: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular" },
+  cityItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 13,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  cityName: { fontSize: 15, fontFamily: "Inter_400Regular" },
 });

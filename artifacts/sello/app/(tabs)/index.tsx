@@ -10,34 +10,34 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ListingCard } from "@/components/ListingCard";
-import { CategoryChip } from "@/components/CategoryChip";
+import { ListingCardGrid } from "@/components/ListingCardGrid";
 import { useAuth } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
 import { useLanguage } from "@/context/LanguageContext";
 import { Category, useListings } from "@/context/ListingsContext";
 
-const CATEGORY_ICONS: Record<string, string> = {
-  electronics: "phone-portrait-outline",
-  clothing: "shirt-outline",
-  furniture: "bed-outline",
-  vehicles: "car-outline",
-  sports: "bicycle-outline",
-  books: "book-outline",
-  toys: "game-controller-outline",
-  garden: "flower-outline",
-  jewelry: "diamond-outline",
-  art: "color-palette-outline",
-  music: "musical-notes-outline",
-  baby_kids: "baby-outline",
-  health_beauty: "heart-outline",
-  pets: "paw-outline",
-  other: "ellipsis-horizontal-outline",
-};
+const CATEGORIES: { key: Category | null; label: string; icon: string }[] = [
+  { key: null, label: "All", icon: "apps-outline" },
+  { key: "electronics", label: "Electronics", icon: "phone-portrait-outline" },
+  { key: "clothing", label: "Clothing", icon: "shirt-outline" },
+  { key: "furniture", label: "Furniture", icon: "bed-outline" },
+  { key: "vehicles", label: "Vehicles", icon: "car-outline" },
+  { key: "sports", label: "Sports", icon: "bicycle-outline" },
+  { key: "books", label: "Books", icon: "book-outline" },
+  { key: "toys", label: "Toys", icon: "game-controller-outline" },
+  { key: "garden", label: "Garden", icon: "leaf-outline" },
+  { key: "jewelry", label: "Jewelry", icon: "diamond-outline" },
+  { key: "art", label: "Art", icon: "color-palette-outline" },
+  { key: "music", label: "Music", icon: "musical-notes-outline" },
+  { key: "baby_kids", label: "Baby & Kids", icon: "happy-outline" },
+  { key: "health_beauty", label: "Beauty", icon: "heart-outline" },
+  { key: "pets", label: "Pets", icon: "paw-outline" },
+  { key: "other", label: "Other", icon: "ellipsis-horizontal-outline" },
+];
 
 export default function HomeScreen() {
   const colors = useColors();
@@ -48,9 +48,8 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const [refreshing, setRefreshing] = useState(false);
   const [selectedCat, setSelectedCat] = useState<Category | null>(null);
-  const [searchQuery, setSearchQuery] = useState("");
 
-  const topInset = Platform.OS === "web" ? 67 : insets.top;
+  const topInset = Platform.OS === "web" ? 0 : insets.top;
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -59,37 +58,11 @@ export default function HomeScreen() {
   };
 
   const activeListings = listings.filter((l) => l.active);
-  const featured = activeListings.slice(0, 6);
+  const boostedListings = activeListings.filter((l) => l.boosted);
+  const featured = boostedListings.length > 0 ? boostedListings : activeListings.slice(0, 6);
   const filtered = selectedCat
     ? activeListings.filter((l) => l.category === selectedCat)
     : activeListings;
-
-  const categories: Category[] = [
-    "electronics","clothing","furniture","vehicles","sports",
-    "books","toys","garden","jewelry","art","music",
-    "baby_kids","health_beauty","pets","other",
-  ];
-
-  const getCatLabel = (cat: Category): string => {
-    const map: Record<Category, string> = {
-      electronics: t.catElectronics,
-      clothing: t.catClothing,
-      furniture: t.catFurniture,
-      vehicles: t.catVehicles,
-      sports: t.catSports,
-      books: t.catBooks,
-      toys: t.catToys,
-      garden: t.catGarden,
-      jewelry: t.catJewelry,
-      art: t.catArt,
-      music: t.catMusic,
-      baby_kids: t.catBabyKids,
-      health_beauty: t.catHealthBeauty,
-      pets: t.catPets,
-      other: t.catOther,
-    };
-    return map[cat];
-  };
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -100,21 +73,16 @@ export default function HomeScreen() {
           {
             backgroundColor: colors.card,
             borderBottomColor: colors.border,
-            paddingTop: topInset + 8,
+            paddingTop: topInset + 12,
           },
         ]}
       >
-        <View style={styles.headerTop}>
-          <View>
-            <Text style={[styles.appName, { color: colors.primary }]}>SELLO</Text>
-            <Text style={[styles.location, { color: colors.mutedForeground }]}>
-              <Ionicons name="location" size={12} color={colors.primary} /> Luxembourg
-            </Text>
-          </View>
-          <View style={styles.headerActions}>
+        <View style={styles.headerRow}>
+          <Text style={[styles.appName, { color: colors.text }]}>SELLO</Text>
+          <View style={styles.headerRight}>
             {user ? (
               <Pressable
-                style={[styles.avatarBtn, { backgroundColor: colors.primary }]}
+                style={[styles.avatar, { backgroundColor: colors.primary }]}
                 onPress={() => router.push("/(tabs)/more")}
               >
                 <Text style={[styles.avatarText, { color: colors.primaryForeground }]}>
@@ -123,10 +91,10 @@ export default function HomeScreen() {
               </Pressable>
             ) : (
               <Pressable
-                style={[styles.loginBtn, { backgroundColor: colors.primary, borderRadius: 20 }]}
+                style={[styles.loginBtn, { borderColor: colors.border }]}
                 onPress={() => router.push("/auth?mode=login")}
               >
-                <Text style={[styles.loginText, { color: colors.primaryForeground }]}>Log In</Text>
+                <Text style={[styles.loginText, { color: colors.text }]}>Log in</Text>
               </Pressable>
             )}
           </View>
@@ -134,48 +102,71 @@ export default function HomeScreen() {
 
         {/* Search bar */}
         <Pressable
-          style={[styles.searchBar, { backgroundColor: colors.muted, borderRadius: colors.radius }]}
+          style={[styles.searchBar, { backgroundColor: colors.muted }]}
           onPress={() => router.push("/(tabs)/search")}
         >
-          <Ionicons name="search-outline" size={18} color={colors.mutedForeground} />
-          <Text style={[styles.searchPlaceholder, { color: colors.mutedForeground }]}>
-            {t.searchPlaceholder}
+          <Ionicons name="search-outline" size={17} color={colors.mutedForeground} />
+          <Text style={[styles.searchText, { color: colors.mutedForeground }]}>
+            Search in Luxembourg…
           </Text>
         </Pressable>
+
+        {/* Categories row */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.catsRow}
+        >
+          {CATEGORIES.map((c) => {
+            const active = selectedCat === c.key;
+            return (
+              <Pressable
+                key={String(c.key)}
+                style={[
+                  styles.catChip,
+                  {
+                    backgroundColor: active ? colors.text : colors.muted,
+                  },
+                ]}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setSelectedCat(c.key);
+                }}
+              >
+                <Ionicons
+                  name={c.icon as any}
+                  size={13}
+                  color={active ? colors.background : colors.mutedForeground}
+                />
+                <Text
+                  style={[
+                    styles.catLabel,
+                    { color: active ? colors.background : colors.text },
+                  ]}
+                >
+                  {c.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
       </View>
 
       <ScrollView
         style={styles.scroll}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
+        }
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: Platform.OS === "web" ? 100 : 100 }}
+        contentContainerStyle={{ paddingBottom: 110 }}
       >
-        {/* Categories */}
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{t.categories}</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.catScroll}>
-            <CategoryChip label={t.allCategories} selected={!selectedCat} onPress={() => setSelectedCat(null)} />
-            {categories.map((cat) => (
-              <CategoryChip
-                key={cat}
-                label={getCatLabel(cat)}
-                selected={selectedCat === cat}
-                onPress={() => {
-                  Haptics.selectionAsync();
-                  setSelectedCat(selectedCat === cat ? null : cat);
-                }}
-              />
-            ))}
-          </ScrollView>
-        </View>
-
-        {/* Featured */}
-        {!selectedCat && (
+        {/* Featured / Boosted */}
+        {!selectedCat && featured.length > 0 && (
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
-              <Text style={[styles.sectionTitle, { color: colors.foreground }]}>{t.featured}</Text>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>Featured</Text>
               <Pressable onPress={() => router.push("/(tabs)/search")}>
-                <Text style={[styles.viewAll, { color: colors.primary }]}>{t.viewAll}</Text>
+                <Text style={[styles.seeAll, { color: colors.primary }]}>See all</Text>
               </Pressable>
             </View>
             <FlatList
@@ -183,56 +174,40 @@ export default function HomeScreen() {
               keyExtractor={(i) => i.id}
               horizontal
               showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ paddingLeft: 16, paddingRight: 4 }}
+              contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}
               renderItem={({ item }) => <ListingCard listing={item} />}
-              ListEmptyComponent={
-                <Text style={[styles.empty, { color: colors.mutedForeground }]}>{t.noListings}</Text>
-              }
-              scrollEnabled={featured.length > 0}
+              scrollEnabled
             />
           </View>
         )}
 
-        {/* All Listings / Filtered */}
+        {/* All / Filtered */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
-              {selectedCat ? getCatLabel(selectedCat) : t.recentListings}
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>
+              {selectedCat
+                ? CATEGORIES.find((c) => c.key === selectedCat)?.label ?? "Listings"
+                : "Recent listings"}
             </Text>
             <Text style={[styles.count, { color: colors.mutedForeground }]}>
               {filtered.length}
             </Text>
           </View>
 
-          <View style={styles.grid}>
-            {filtered.length === 0 ? (
-              <Text style={[styles.empty, { color: colors.mutedForeground }]}>{t.noListings}</Text>
-            ) : (
-              filtered.map((listing) => (
-                <Pressable
-                  key={listing.id}
-                  style={({ pressed }) => [
-                    styles.gridCard,
-                    { backgroundColor: colors.card, borderColor: colors.border, borderRadius: colors.radius, opacity: pressed ? 0.9 : 1 },
-                  ]}
-                  onPress={() => router.push(`/listing/${listing.id}` as any)}
-                >
-                  <View style={[styles.gridImageBox, { backgroundColor: colors.muted }]}>
-                    <Ionicons name="image-outline" size={28} color={colors.mutedForeground} />
-                  </View>
-                  <View style={styles.gridContent}>
-                    <Text style={[styles.gridTitle, { color: colors.foreground }]} numberOfLines={2}>
-                      {listing.title}
-                    </Text>
-                    <Text style={[styles.gridPrice, { color: colors.primary }]}>€{listing.price}</Text>
-                    <Text style={[styles.gridLoc, { color: colors.mutedForeground }]} numberOfLines={1}>
-                      {listing.location}
-                    </Text>
-                  </View>
-                </Pressable>
-              ))
-            )}
-          </View>
+          {filtered.length === 0 ? (
+            <View style={styles.emptyBox}>
+              <Ionicons name="search-outline" size={40} color={colors.mutedForeground} />
+              <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>No listings yet</Text>
+            </View>
+          ) : (
+            <View style={styles.grid}>
+              {filtered.map((item) => (
+                <View key={item.id} style={styles.gridItem}>
+                  <ListingCardGrid listing={item} />
+                </View>
+              ))}
+            </View>
+          )}
         </View>
       </ScrollView>
     </View>
@@ -242,37 +217,52 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   header: {
-    borderBottomWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 16,
-    paddingBottom: 12,
-    gap: 12,
+    paddingBottom: 10,
+    gap: 10,
   },
-  headerTop: {
+  headerRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
   },
-  appName: { fontSize: 24, fontFamily: "Inter_700Bold", letterSpacing: 1.5 },
-  location: { fontSize: 12, fontFamily: "Inter_400Regular" },
-  headerActions: { flexDirection: "row", alignItems: "center", gap: 8 },
-  avatarBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+  appName: { fontSize: 22, fontFamily: "Inter_700Bold", letterSpacing: 1.2 },
+  headerRight: { flexDirection: "row", alignItems: "center", gap: 10 },
+  avatar: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     alignItems: "center",
     justifyContent: "center",
   },
-  avatarText: { fontSize: 16, fontFamily: "Inter_700Bold" },
-  loginBtn: { borderWidth: 1, paddingHorizontal: 12, paddingVertical: 6 },
-  loginText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  avatarText: { fontSize: 15, fontFamily: "Inter_700Bold" },
+  loginBtn: {
+    borderWidth: 1,
+    borderRadius: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+  },
+  loginText: { fontSize: 13, fontFamily: "Inter_500Medium" },
   searchBar: {
     flexDirection: "row",
     alignItems: "center",
+    gap: 8,
+    borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 11,
-    gap: 8,
   },
-  searchPlaceholder: { fontSize: 14, fontFamily: "Inter_400Regular", flex: 1 },
+  searchText: { fontSize: 14, fontFamily: "Inter_400Regular", flex: 1 },
+  catsRow: { paddingRight: 16, gap: 7 },
+  catChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    borderRadius: 20,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+  },
+  catLabel: { fontSize: 12, fontFamily: "Inter_500Medium" },
   scroll: { flex: 1 },
   section: { marginTop: 20 },
   sectionHeader: {
@@ -283,28 +273,19 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   sectionTitle: { fontSize: 17, fontFamily: "Inter_700Bold" },
-  viewAll: { fontSize: 13, fontFamily: "Inter_500Medium" },
+  seeAll: { fontSize: 13, fontFamily: "Inter_500Medium" },
   count: { fontSize: 13, fontFamily: "Inter_400Regular" },
-  catScroll: { paddingLeft: 16 },
-  empty: { fontSize: 14, fontFamily: "Inter_400Regular", paddingHorizontal: 16 },
   grid: {
     flexDirection: "row",
     flexWrap: "wrap",
     paddingHorizontal: 12,
-    gap: 8,
   },
-  gridCard: {
-    width: "47%",
-    borderWidth: 1,
-    overflow: "hidden",
-  },
-  gridImageBox: {
-    height: 120,
+  gridItem: { width: "50%", padding: 3 },
+  emptyBox: {
     alignItems: "center",
     justifyContent: "center",
+    paddingVertical: 50,
+    gap: 10,
   },
-  gridContent: { padding: 10, gap: 3 },
-  gridTitle: { fontSize: 13, fontFamily: "Inter_600SemiBold", lineHeight: 17 },
-  gridPrice: { fontSize: 15, fontFamily: "Inter_700Bold" },
-  gridLoc: { fontSize: 11, fontFamily: "Inter_400Regular" },
+  emptyText: { fontSize: 15, fontFamily: "Inter_400Regular" },
 });
