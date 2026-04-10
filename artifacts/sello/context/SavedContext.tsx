@@ -44,11 +44,10 @@ export function SavedProvider({ children }: { children: React.ReactNode }) {
   const patchStats = async (id: string, patch: Partial<{ likes: number; views: number }>) => {
     const raw = await AsyncStorage.getItem(STATS_KEY);
     const current: Stats = raw ? JSON.parse(raw) : {};
-    current[id] = {
-      likes: current[id]?.likes ?? 0,
-      views: current[id]?.views ?? 0,
-      ...patch,
-    };
+    // Only keep existing tracked fields — never initialise a field to 0
+    // so that getLikes/getViews can fall back to the listing's real base value
+    const existing = current[id] ?? {};
+    current[id] = { ...existing, ...patch };
     await AsyncStorage.setItem(STATS_KEY, JSON.stringify(current));
     setStats(prev => ({ ...prev, [id]: current[id] }));
   };

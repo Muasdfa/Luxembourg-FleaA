@@ -80,8 +80,25 @@ export async function apiUpdateVerification(userId: string, status: "approved" |
 // ── Listings ────────────────────────────────────────────────────────────────
 
 async function uriToBase64(uri: string): Promise<string> {
-  if (uri.startsWith("data:") || uri.startsWith("http")) return uri;
-  if (Platform.OS === "web") return uri;
+  if (uri.startsWith("data:")) return uri;
+  if (uri.startsWith("http") && !uri.startsWith("blob:")) return uri;
+
+  if (Platform.OS === "web") {
+    // blob: URIs from the image picker are session-specific — convert to base64
+    try {
+      const response = await fetch(uri);
+      const blob = await response.blob();
+      return await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result as string);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    } catch {
+      return uri;
+    }
+  }
+
   try {
     const b64 = await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 });
     return `data:image/jpeg;base64,${b64}`;
