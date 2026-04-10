@@ -1,9 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
+import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import React from "react";
 import { Dimensions, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { useColors } from "@/hooks/useColors";
 import { Listing } from "@/context/ListingsContext";
+import { useSaved } from "@/context/SavedContext";
 
 const CARD_WIDTH = (Dimensions.get("window").width - 40) / 2;
 
@@ -15,7 +17,16 @@ type Props = {
 export function ListingCardGrid({ listing, style }: Props) {
   const colors = useColors();
   const router = useRouter();
+  const { isSaved, toggleSave, getLikes } = useSaved();
   const hasImage = listing.images && listing.images.length > 0;
+  const saved = isSaved(listing.id);
+  const likes = getLikes(listing.id, listing.likes ?? 0);
+
+  const handleHeart = (e: any) => {
+    e.stopPropagation?.();
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    toggleSave(listing.id, listing.likes ?? 0);
+  };
 
   return (
     <Pressable
@@ -31,11 +42,26 @@ export function ListingCardGrid({ listing, style }: Props) {
             <Ionicons name="image-outline" size={30} color={colors.mutedForeground} />
           </View>
         )}
+
+        {/* Boost badge */}
         {listing.boosted && (
           <View style={[styles.boostBadge, { backgroundColor: colors.boost }]}>
             <Text style={styles.boostText}>⚡</Text>
           </View>
         )}
+
+        {/* Heart button */}
+        <Pressable
+          style={[styles.heartBtn, { backgroundColor: "rgba(0,0,0,0.28)" }]}
+          onPress={handleHeart}
+          hitSlop={8}
+        >
+          <Ionicons
+            name={saved ? "heart" : "heart-outline"}
+            size={16}
+            color={saved ? "#FF4060" : "#fff"}
+          />
+        </Pressable>
       </View>
 
       {/* Info */}
@@ -46,6 +72,12 @@ export function ListingCardGrid({ listing, style }: Props) {
         <Text style={[styles.title, { color: colors.mutedForeground }]} numberOfLines={1}>
           {listing.title}
         </Text>
+        {likes > 0 && (
+          <View style={styles.likesRow}>
+            <Ionicons name="heart" size={10} color={colors.mutedForeground} />
+            <Text style={[styles.likesText, { color: colors.mutedForeground }]}>{likes}</Text>
+          </View>
+        )}
       </View>
     </Pressable>
   );
@@ -73,7 +105,7 @@ const styles = StyleSheet.create({
   boostBadge: {
     position: "absolute",
     top: 6,
-    right: 6,
+    left: 6,
     borderRadius: 5,
     paddingHorizontal: 4,
     paddingVertical: 2,
@@ -82,9 +114,19 @@ const styles = StyleSheet.create({
     fontSize: 10,
     color: "#fff",
   },
+  heartBtn: {
+    position: "absolute",
+    top: 6,
+    right: 6,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   info: {
     paddingTop: 6,
-    paddingHorizontal: 8,
+    paddingHorizontal: 4,
     paddingBottom: 10,
     gap: 2,
   },
@@ -96,5 +138,15 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: "Inter_400Regular",
     lineHeight: 16,
+  },
+  likesRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    marginTop: 2,
+  },
+  likesText: {
+    fontSize: 11,
+    fontFamily: "Inter_400Regular",
   },
 });

@@ -16,6 +16,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { ChatProvider } from "@/context/ChatContext";
+import { SavedProvider } from "@/context/SavedContext";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { ListingsProvider } from "@/context/ListingsContext";
 import { ThemeProvider } from "@/context/ThemeContext";
@@ -67,6 +68,7 @@ function RootLayoutNav() {
       <Stack.Screen name="invite" options={{ headerShown: false }} />
       <Stack.Screen name="account-settings" options={{ headerShown: false }} />
       <Stack.Screen name="my-listings" options={{ headerShown: false }} />
+      <Stack.Screen name="saved" options={{ headerShown: false }} />
       <Stack.Screen name="privacy" options={{ headerShown: false }} />
       <Stack.Screen name="terms" options={{ headerShown: false }} />
       <Stack.Screen name="seller/[id]" options={{ headerShown: false }} />
@@ -99,9 +101,11 @@ export default function RootLayout() {
               <AuthProvider>
                 <ListingsProvider>
                   <ChatProvider>
-                    <GestureHandlerRootView style={{ flex: 1 }}>
-                      <RootLayoutNav />
-                    </GestureHandlerRootView>
+                    <SavedProvider>
+                      <GestureHandlerRootView style={{ flex: 1 }}>
+                        <RootLayoutNav />
+                      </GestureHandlerRootView>
+                    </SavedProvider>
                   </ChatProvider>
                 </ListingsProvider>
               </AuthProvider>

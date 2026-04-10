@@ -91,6 +91,8 @@ export type Listing = {
   updatedAt: string;
   active: boolean;
   boosted?: boolean;
+  likes?: number;
+  views?: number;
 };
 
 type ListingsContextType = {
@@ -127,6 +129,8 @@ const SEED_LISTINGS: Listing[] = [
     updatedAt: new Date(Date.now() - 3600000).toISOString(),
     active: true,
     boosted: true,
+    likes: 143,
+    views: 1892,
   },
   {
     id: "seed_2",
@@ -147,6 +151,8 @@ const SEED_LISTINGS: Listing[] = [
     createdAt: new Date(Date.now() - 7200000).toISOString(),
     updatedAt: new Date(Date.now() - 7200000).toISOString(),
     active: true,
+    likes: 67,
+    views: 843,
   },
   {
     id: "seed_3",
@@ -167,6 +173,8 @@ const SEED_LISTINGS: Listing[] = [
     createdAt: new Date(Date.now() - 10800000).toISOString(),
     updatedAt: new Date(Date.now() - 10800000).toISOString(),
     active: true,
+    likes: 34,
+    views: 412,
   },
   {
     id: "seed_4",
@@ -187,6 +195,8 @@ const SEED_LISTINGS: Listing[] = [
     createdAt: new Date(Date.now() - 14400000).toISOString(),
     updatedAt: new Date(Date.now() - 14400000).toISOString(),
     active: true,
+    likes: 89,
+    views: 1247,
   },
   {
     id: "seed_5",
@@ -208,6 +218,8 @@ const SEED_LISTINGS: Listing[] = [
     updatedAt: new Date(Date.now() - 18000000).toISOString(),
     active: true,
     boosted: true,
+    likes: 201,
+    views: 2714,
   },
   {
     id: "seed_6",
@@ -228,6 +240,8 @@ const SEED_LISTINGS: Listing[] = [
     createdAt: new Date(Date.now() - 21600000).toISOString(),
     updatedAt: new Date(Date.now() - 21600000).toISOString(),
     active: true,
+    likes: 28,
+    views: 379,
   },
   {
     id: "seed_7",
@@ -248,6 +262,8 @@ const SEED_LISTINGS: Listing[] = [
     createdAt: new Date(Date.now() - 25200000).toISOString(),
     updatedAt: new Date(Date.now() - 25200000).toISOString(),
     active: true,
+    likes: 55,
+    views: 692,
   },
   {
     id: "seed_8",
@@ -268,6 +284,8 @@ const SEED_LISTINGS: Listing[] = [
     createdAt: new Date(Date.now() - 28800000).toISOString(),
     updatedAt: new Date(Date.now() - 28800000).toISOString(),
     active: true,
+    likes: 112,
+    views: 1503,
   },
   {
     id: "seed_9",
@@ -288,6 +306,8 @@ const SEED_LISTINGS: Listing[] = [
     createdAt: new Date(Date.now() - 32400000).toISOString(),
     updatedAt: new Date(Date.now() - 32400000).toISOString(),
     active: true,
+    likes: 76,
+    views: 988,
   },
   {
     id: "seed_10",
@@ -309,6 +329,8 @@ const SEED_LISTINGS: Listing[] = [
     updatedAt: new Date(Date.now() - 36000000).toISOString(),
     active: true,
     boosted: true,
+    likes: 187,
+    views: 2341,
   },
   {
     id: "seed_11",
@@ -329,6 +351,8 @@ const SEED_LISTINGS: Listing[] = [
     createdAt: new Date(Date.now() - 43200000).toISOString(),
     updatedAt: new Date(Date.now() - 43200000).toISOString(),
     active: true,
+    likes: 41,
+    views: 527,
   },
   {
     id: "seed_12",
@@ -349,6 +373,8 @@ const SEED_LISTINGS: Listing[] = [
     createdAt: new Date(Date.now() - 50400000).toISOString(),
     updatedAt: new Date(Date.now() - 50400000).toISOString(),
     active: true,
+    likes: 59,
+    views: 731,
   },
   {
     id: "seed_13",
@@ -369,6 +395,8 @@ const SEED_LISTINGS: Listing[] = [
     createdAt: new Date(Date.now() - 57600000).toISOString(),
     updatedAt: new Date(Date.now() - 57600000).toISOString(),
     active: true,
+    likes: 23,
+    views: 304,
   },
   {
     id: "seed_14",
@@ -389,6 +417,8 @@ const SEED_LISTINGS: Listing[] = [
     createdAt: new Date(Date.now() - 64800000).toISOString(),
     updatedAt: new Date(Date.now() - 64800000).toISOString(),
     active: true,
+    likes: 18,
+    views: 251,
   },
   {
     id: "seed_15",
@@ -409,6 +439,8 @@ const SEED_LISTINGS: Listing[] = [
     createdAt: new Date(Date.now() - 72000000).toISOString(),
     updatedAt: new Date(Date.now() - 72000000).toISOString(),
     active: true,
+    likes: 98,
+    views: 1376,
   },
 ];
 

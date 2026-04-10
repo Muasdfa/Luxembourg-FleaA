@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Alert,
   Dimensions,
@@ -20,6 +20,7 @@ import { useChat } from "@/context/ChatContext";
 import { useColors } from "@/hooks/useColors";
 import { useLanguage } from "@/context/LanguageContext";
 import { useListings } from "@/context/ListingsContext";
+import { useSaved } from "@/context/SavedContext";
 
 const { width } = Dimensions.get("window");
 
@@ -84,11 +85,17 @@ export default function ListingDetailScreen() {
   const { getListing } = useListings();
   const { user } = useAuth();
   const { getOrCreateConversation } = useChat();
+  const { isSaved, toggleSave, getLikes, getViews, incrementViews } = useSaved();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [imgIndex, setImgIndex] = useState(0);
 
   const listing = getListing(id);
+
+  useEffect(() => {
+    if (listing) incrementViews(listing.id, listing.views ?? 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listing?.id]);
 
   if (!listing) {
     return (
@@ -99,6 +106,15 @@ export default function ListingDetailScreen() {
   }
 
   const isOwnListing = user?.id === listing.sellerId;
+  const saved = isSaved(listing.id);
+  const likeCount = getLikes(listing.id, listing.likes ?? 0);
+  const viewCount = getViews(listing.id, listing.views ?? 0);
+
+  const handleSave = () => {
+    if (!user) { router.push("/auth"); return; }
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    toggleSave(listing.id, listing.likes ?? 0);
+  };
 
   const handleContact = async () => {
     if (!user) { router.push("/auth"); return; }
@@ -129,6 +145,16 @@ export default function ListingDetailScreen() {
       >
         <Ionicons name="arrow-back" size={22} color={colors.foreground} />
       </Pressable>
+
+      {/* Save heart button */}
+      {!isOwnListing && (
+        <Pressable
+          style={[styles.heartBtn, { top: insets.top + 8, backgroundColor: colors.card }]}
+          onPress={handleSave}
+        >
+          <Ionicons name={saved ? "heart" : "heart-outline"} size={22} color={saved ? "#FF4060" : colors.foreground} />
+        </Pressable>
+      )}
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120 }}>
         {/* Image carousel */}
@@ -255,9 +281,19 @@ export default function ListingDetailScreen() {
 
           <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
-          <Text style={[styles.date, { color: colors.mutedForeground }]}>
-            Posted {timeAgo(listing.createdAt)}
-          </Text>
+          <View style={styles.statsRow}>
+            <View style={styles.statItem}>
+              <Ionicons name="heart" size={14} color={colors.mutedForeground} />
+              <Text style={[styles.statText, { color: colors.mutedForeground }]}>{likeCount.toLocaleString()} likes</Text>
+            </View>
+            <View style={styles.statItem}>
+              <Ionicons name="eye-outline" size={14} color={colors.mutedForeground} />
+              <Text style={[styles.statText, { color: colors.mutedForeground }]}>{viewCount.toLocaleString()} views</Text>
+            </View>
+            <Text style={[styles.date, { color: colors.mutedForeground }]}>
+              Posted {timeAgo(listing.createdAt)}
+            </Text>
+          </View>
         </View>
       </ScrollView>
 
@@ -310,6 +346,10 @@ const styles = StyleSheet.create({
   notFound: { flex: 1, alignItems: "center", justifyContent: "center" },
   notFoundText: { fontSize: 16, fontFamily: "Inter_400Regular" },
   backBtn: { position: "absolute", left: 16, zIndex: 10, width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", shadowColor: "#000", shadowOpacity: 0.15, shadowRadius: 4, shadowOffset: { width: 0, height: 2 } },
+  heartBtn: { position: "absolute", right: 16, zIndex: 10, width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", shadowColor: "#000", shadowOpacity: 0.15, shadowRadius: 4, shadowOffset: { width: 0, height: 2 } },
+  statsRow: { flexDirection: "row", alignItems: "center", gap: 12, flexWrap: "wrap" },
+  statItem: { flexDirection: "row", alignItems: "center", gap: 4 },
+  statText: { fontSize: 12, fontFamily: "Inter_400Regular" },
   imageArea: { height: 420, backgroundColor: "#eee" },
   noImage: { height: 420, alignItems: "center", justifyContent: "center" },
   dots: { position: "absolute", bottom: 12, left: 0, right: 0, flexDirection: "row", justifyContent: "center", gap: 6 },

@@ -158,7 +158,7 @@ export default function MoreScreen() {
               <Row
                 icon="heart-outline"
                 label="Saved"
-                onPress={() => {}}
+                onPress={() => router.push("/saved" as any)}
               />
               <Row
                 icon="people-outline"
