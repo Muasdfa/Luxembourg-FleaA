@@ -20,7 +20,7 @@ import { ListingCardGrid } from "@/components/ListingCardGrid";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { useAuth } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
-import { useListings, SEED_SELLERS } from "@/context/ListingsContext";
+import { useListings } from "@/context/ListingsContext";
 
 export type Review = {
   id: string;
@@ -69,14 +69,12 @@ export default function SellerProfileScreen() {
 
   const topInset = Platform.OS === "web" ? 0 : insets.top;
 
-  // Get seller data from seed sellers or from listed listings
-  const seedSeller = SEED_SELLERS[id];
   const sellerListings = listings.filter((l) => l.sellerId === id && l.active);
   const firstListing = sellerListings[0];
-  const sellerName = seedSeller?.name ?? firstListing?.sellerName ?? "Seller";
-  const sellerVerified = seedSeller?.verified ?? firstListing?.sellerVerified ?? false;
-  const sellerCity = seedSeller?.city ?? firstListing?.location ?? "Luxembourg";
-  const joinedAt = seedSeller?.joinedAt ?? firstListing?.createdAt ?? new Date().toISOString();
+  const sellerName = firstListing?.sellerName ?? "Seller";
+  const sellerVerified = firstListing?.sellerVerified ?? false;
+  const sellerCity = firstListing?.location ?? "Luxembourg";
+  const joinedAt = firstListing?.createdAt ?? new Date().toISOString();
 
   useEffect(() => {
     loadReviews();
@@ -84,15 +82,8 @@ export default function SellerProfileScreen() {
 
   const loadReviews = async () => {
     try {
-      // Seed reviews for demo sellers
-      if (id.startsWith("user_seed_") && seedSeller?.seedReviews) {
-        const stored = await AsyncStorage.getItem(`sello_reviews_${id}`);
-        const userReviews: Review[] = stored ? JSON.parse(stored) : [];
-        setReviews([...seedSeller.seedReviews, ...userReviews]);
-      } else {
-        const stored = await AsyncStorage.getItem(`sello_reviews_${id}`);
-        setReviews(stored ? JSON.parse(stored) : []);
-      }
+      const stored = await AsyncStorage.getItem(`sello_reviews_${id}`);
+      setReviews(stored ? JSON.parse(stored) : []);
     } catch {
       setReviews([]);
     }
@@ -121,7 +112,7 @@ export default function SellerProfileScreen() {
         reviewerId: user.id,
         date: new Date().toISOString(),
       };
-      // Only save user reviews to storage (seed reviews are in SEED_SELLERS)
+      // Save reviews to local storage
       const stored = await AsyncStorage.getItem(`sello_reviews_${id}`);
       const userReviews: Review[] = stored ? JSON.parse(stored) : [];
       const updated = [...userReviews, newReview];

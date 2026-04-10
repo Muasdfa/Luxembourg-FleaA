@@ -65,10 +65,6 @@ export default function BoostScreen() {
   const handlePay = async () => {
     if (!user) { router.push("/auth"); return; }
     if (!listing) { Alert.alert("Error", "Listing not found"); return; }
-    if (listing.id.startsWith("seed_")) {
-      Alert.alert("Demo listing", "You can only boost your own listings.");
-      return;
-    }
     setPaying(true);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     try {

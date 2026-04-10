@@ -87,7 +87,7 @@ SELLO is a full-featured mobile marketplace app exclusively for Luxembourg, buil
 - **Welcome page** — 3-slide onboarding with Create Account / Log In / Browse options
 - **Cross-device auth** — PostgreSQL-backed user accounts accessible from any device
 - **Shared listings DB** — All user listings persist cross-device via PostgreSQL
-- **Seed listings** — 15 demo listings shown as fallback content (ID prefix "seed_")
+- **Live listings only** — All listings are real user-created entries stored in PostgreSQL
 - **Boost Listing** — Stripe Checkout for €2.99/€4.99/€7.99 boosts; webhook marks listing as boosted in DB
 - **Likes/Views** — Heart button on cards, view count incremented on detail open
 - **Saved listings** — Save any listing from detail screen; view in More > Saved
@@ -101,7 +101,6 @@ SELLO is a full-featured mobile marketplace app exclusively for Luxembourg, buil
 - **15 categories**: Electronics, Clothing, Furniture, Vehicles, Sports, Books, Toys & Games, Garden, Jewelry, Art, Music, Baby & Kids, Health & Beauty, Pets, Other
 
 ## Dev Notes
-- Seed listings: IDs start with "seed_" — local only, not sent to DB, cannot be boosted/updated/deleted
 - Admin mock: `admin@sello.lu` bypasses DB check (MOCK_ADMIN in AuthContext)
 - Stripe: Sandbox mode; test card 4242 4242 4242 4242 works for boost checkout
 - Webhook: `/api/stripe/webhook` — needs `STRIPE_WEBHOOK_SECRET` env var for production
