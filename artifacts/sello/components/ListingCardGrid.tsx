@@ -99,13 +99,20 @@ export function ListingCardGrid({ listing, style }: Props) {
           <Text style={[styles.price, { color: colors.primary }]} numberOfLines={1}>
             €{listing.price.toLocaleString()}
           </Text>
-          {dealScore && (
-            <View style={styles.dealChip}>
-              <View style={[styles.dealDot, { backgroundColor: dealScore.label === "Great Deal" ? "#10B981" : "rgba(255,255,255,0.2)" }]} />
-              <View style={[styles.dealDot, { backgroundColor: dealScore.label === "Fair Price" ? "#F59E0B" : "rgba(255,255,255,0.2)" }]} />
-              <View style={[styles.dealDot, { backgroundColor: dealScore.label === "Overpriced" ? "#EF4444" : "rgba(255,255,255,0.2)" }]} />
-            </View>
-          )}
+          {dealScore && (() => {
+            const isGreat = dealScore.label === "Great Deal";
+            const isFair  = dealScore.label === "Fair Price";
+            const isOver  = dealScore.label === "Overpriced";
+            const DIM = "rgba(255,255,255,0.18)";
+            return (
+              <View style={styles.dealChip}>
+                <View style={[styles.dealBar, { backgroundColor: isGreat ? "#10B981" : isFair ? "#10B981" : isOver ? "#EF4444" : DIM }]} />
+                <View style={[styles.dealBar, { backgroundColor: isGreat ? "#10B981" : isFair ? "#10B981" : DIM }]} />
+                <View style={[styles.dealBar, { backgroundColor: isGreat ? "#10B981" : isFair ? "#F59E0B" : DIM }]} />
+                <View style={[styles.dealBar, { backgroundColor: isGreat ? "#10B981" : DIM }]} />
+              </View>
+            );
+          })()}
         </View>
 
         {/* Bottom row: seller name left | stats right */}
@@ -178,8 +185,8 @@ const styles = StyleSheet.create({
     color: "#fff",
   },
   priceRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  dealChip: { flexDirection: "row", gap: 3, alignItems: "center", backgroundColor: "rgba(0,0,0,0.65)", paddingHorizontal: 6, paddingVertical: 4, borderRadius: 12 },
-  dealDot: { width: 6, height: 6, borderRadius: 3 },
+  dealChip: { flexDirection: "row", gap: 2, alignItems: "center", backgroundColor: "rgba(0,0,0,0.65)", paddingHorizontal: 6, paddingVertical: 5, borderRadius: 10 },
+  dealBar: { width: 5, height: 8, borderRadius: 2 },
   scamBadge: {
     position: "absolute",
     bottom: 6,

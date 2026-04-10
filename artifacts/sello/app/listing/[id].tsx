@@ -224,15 +224,17 @@ export default function ListingDetailScreen() {
             const isGreat = deal?.label === "Great Deal";
             const isFair = deal?.label === "Fair Price";
             const isOver = deal?.label === "Overpriced";
+            const DIM = "rgba(255,255,255,0.18)";
             return (
               <View style={styles.priceRow}>
                 <Text style={[styles.price, { color: colors.primary }]}>€{listing.price.toLocaleString()}</Text>
                 {deal && (
                   <View style={styles.dealBadge}>
-                    <View style={styles.dealDots}>
-                      <View style={[styles.dealDot, { backgroundColor: isGreat ? "#10B981" : "rgba(255,255,255,0.2)" }]} />
-                      <View style={[styles.dealDot, { backgroundColor: isFair ? "#F59E0B" : "rgba(255,255,255,0.2)" }]} />
-                      <View style={[styles.dealDot, { backgroundColor: isOver ? "#EF4444" : "rgba(255,255,255,0.2)" }]} />
+                    <View style={styles.dealBars}>
+                      <View style={[styles.dealBar, { backgroundColor: isGreat ? "#10B981" : isFair ? "#10B981" : isOver ? "#EF4444" : DIM }]} />
+                      <View style={[styles.dealBar, { backgroundColor: isGreat ? "#10B981" : isFair ? "#10B981" : DIM }]} />
+                      <View style={[styles.dealBar, { backgroundColor: isGreat ? "#10B981" : isFair ? "#F59E0B" : DIM }]} />
+                      <View style={[styles.dealBar, { backgroundColor: isGreat ? "#10B981" : DIM }]} />
                     </View>
                     <Text style={styles.dealLabel}>{deal.label}</Text>
                   </View>
@@ -433,10 +435,10 @@ const styles = StyleSheet.create({
   condText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
   priceRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   price: { fontSize: 28, fontFamily: "Inter_700Bold" },
-  dealBadge: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20, backgroundColor: "rgba(0,0,0,0.72)" },
-  dealDots: { flexDirection: "row", gap: 3, alignItems: "center" },
-  dealDot: { width: 7, height: 7, borderRadius: 3.5 },
-  dealLabel: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#fff" },
+  dealBadge: { flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 20, backgroundColor: "rgba(0,0,0,0.72)" },
+  dealBars: { flexDirection: "row", gap: 3, alignItems: "center" },
+  dealBar: { width: 7, height: 11, borderRadius: 2.5 },
+  dealLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#fff" },
   cashNote: { flexDirection: "row", alignItems: "center", gap: 8, padding: 12, borderWidth: 1 },
   cashText: { flex: 1, fontSize: 13, fontFamily: "Inter_500Medium" },
   divider: { height: 1 },
