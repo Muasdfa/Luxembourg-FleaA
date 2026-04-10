@@ -4,6 +4,7 @@ import React, { useRef, useState } from "react";
 import {
   Dimensions,
   FlatList,
+  Image,
   Platform,
   Pressable,
   StyleSheet,
@@ -165,7 +166,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingBottom: 8,
   },
-  brand: { fontSize: 22, fontFamily: "Inter_700Bold", letterSpacing: 2 },
+  logoImg: { width: 96, height: 38, resizeMode: "contain" },
   flagRow: { flexDirection: "row", alignItems: "center", gap: 5 },
   flag: { fontSize: 16 },
   flagText: { fontSize: 12, fontFamily: "Inter_400Regular" },
