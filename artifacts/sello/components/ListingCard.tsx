@@ -37,8 +37,8 @@ export function ListingCard({ listing }: Props) {
         )}
       </View>
       <View style={styles.info}>
-        <Text style={[styles.price, { color: colors.text }]}>€{listing.price.toLocaleString()}</Text>
-        <Text style={[styles.title, { color: colors.text }]} numberOfLines={2}>{listing.title}</Text>
+        <Text style={[styles.price, { color: colors.foreground }]}>€{listing.price.toLocaleString()}</Text>
+        <Text style={[styles.title, { color: colors.foreground }]} numberOfLines={2}>{listing.title}</Text>
         <View style={styles.meta}>
           <Ionicons name="location-outline" size={11} color={colors.mutedForeground} />
           <Text style={[styles.metaText, { color: colors.mutedForeground }]} numberOfLines={1}>

@@ -23,7 +23,7 @@ import { Category, useListings } from "@/context/ListingsContext";
 import { LUXEMBOURG_CITIES_SORTED } from "@/constants/cities";
 
 const { width } = Dimensions.get("window");
-const CARD_SIZE = (width - 3 * 12) / 2;
+const CARD_SIZE = (width - 2) / 2;
 
 const CATEGORIES: Category[] = [
   "electronics", "clothing", "furniture", "vehicles", "sports",
@@ -295,7 +295,7 @@ export default function SearchScreen() {
           numColumns={2}
           contentContainerStyle={styles.list}
           columnWrapperStyle={styles.colWrapper}
-          renderItem={({ item }) => <ListingCardGrid listing={item} />}
+          renderItem={({ item }) => <ListingCardGrid listing={item} style={{ width: (width - 3) / 2 }} />}
           ListHeaderComponent={
             <Text style={[styles.resultCount, { color: colors.mutedForeground }]}>
               {results.length} {results.length === 1 ? "result" : "results"}
@@ -329,21 +329,20 @@ export default function SearchScreen() {
               style={({ pressed }) => [
                 styles.catCard,
                 {
-                  backgroundColor: colors.card,
-                  borderColor: colors.border,
+                  backgroundColor: CAT_COLORS[cat] + "14",
                   opacity: pressed ? 0.85 : 1,
                   width: CARD_SIZE,
                 },
               ]}
               onPress={() => handleCategoryPress(cat)}
             >
-              <View style={[styles.catEmojiBg, { backgroundColor: CAT_COLORS[cat] + "18" }]}>
-                <Text style={styles.catEmoji}>{CAT_EMOJI[cat]}</Text>
+              <View style={styles.catCardInner}>
+                <Text style={[styles.catLabel, { color: colors.foreground }]}>{CAT_LABELS[cat]}</Text>
+                <Text style={[styles.catCount, { color: colors.mutedForeground }]}>
+                  {searchListings("", cat, undefined).length} items
+                </Text>
               </View>
-              <Text style={[styles.catLabel, { color: colors.foreground }]}>{CAT_LABELS[cat]}</Text>
-              <Text style={[styles.catCount, { color: colors.mutedForeground }]}>
-                {searchListings("", cat, undefined).length} items
-              </Text>
+              <Text style={styles.catEmoji}>{CAT_EMOJI[cat]}</Text>
             </Pressable>
           )}
         />
@@ -483,35 +482,36 @@ const styles = StyleSheet.create({
   clearText: { fontSize: 13, fontFamily: "Inter_500Medium" },
 
   // Category grid
-  categoryList: { padding: 12, paddingBottom: 110 },
-  categoryRow: { gap: 12, marginBottom: 12 },
+  categoryList: { paddingBottom: 110 },
+  categoryRow: { gap: 2, marginBottom: 2 },
   browseTitle: {
     fontSize: 11,
     fontFamily: "Inter_600SemiBold",
     letterSpacing: 0.8,
-    marginBottom: 12,
+    paddingHorizontal: 14,
+    paddingTop: 14,
+    paddingBottom: 10,
   },
   catCard: {
-    borderRadius: 16,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: 16,
-    alignItems: "flex-start",
-    gap: 10,
-  },
-  catEmojiBg: {
-    width: 52,
-    height: 52,
-    borderRadius: 14,
+    borderRadius: 0,
+    height: 78,
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
+    justifyContent: "space-between",
+    paddingLeft: 16,
+    paddingRight: 10,
+    overflow: "hidden",
   },
-  catEmoji: { fontSize: 26 },
+  catCardInner: {
+    gap: 3,
+  },
+  catEmoji: { fontSize: 38, opacity: 0.9 },
   catLabel: { fontSize: 15, fontFamily: "Inter_700Bold" },
   catCount: { fontSize: 12, fontFamily: "Inter_400Regular" },
 
   // Results list
-  list: { padding: 10, paddingBottom: 110 },
-  colWrapper: { gap: 6, marginBottom: 6 },
+  list: { paddingBottom: 110 },
+  colWrapper: { gap: 3, marginBottom: 3 },
   resultCount: {
     fontSize: 13,
     fontFamily: "Inter_400Regular",

@@ -1,53 +1,51 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Dimensions, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { useColors } from "@/hooks/useColors";
 import { Listing } from "@/context/ListingsContext";
 
+const CARD_WIDTH = (Dimensions.get("window").width - 3) / 2;
+
 type Props = {
   listing: Listing;
+  style?: any;
 };
 
-export function ListingCardGrid({ listing }: Props) {
+export function ListingCardGrid({ listing, style }: Props) {
   const colors = useColors();
   const router = useRouter();
   const hasImage = listing.images && listing.images.length > 0;
 
   return (
     <Pressable
-      style={({ pressed }) => [
-        styles.card,
-        { opacity: pressed ? 0.93 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] },
-      ]}
+      style={({ pressed }) => [styles.card, { opacity: pressed ? 0.92 : 1, width: CARD_WIDTH }, style]}
       onPress={() => router.push(`/listing/${listing.id}` as any)}
     >
+      {/* Image — portrait 3:4 ratio like Vinted */}
       <View style={[styles.imageWrap, { backgroundColor: colors.muted }]}>
         {hasImage ? (
           <Image source={{ uri: listing.images[0] }} style={styles.image} resizeMode="cover" />
         ) : (
           <View style={styles.noImage}>
-            <Ionicons name="image-outline" size={28} color={colors.mutedForeground} />
+            <Ionicons name="image-outline" size={30} color={colors.mutedForeground} />
           </View>
         )}
         {listing.boosted && (
           <View style={[styles.boostBadge, { backgroundColor: colors.boost }]}>
-            <Text style={[styles.boostText, { color: colors.boostForeground }]}>⚡</Text>
+            <Text style={styles.boostText}>⚡</Text>
           </View>
         )}
       </View>
+
+      {/* Info */}
       <View style={styles.info}>
-        <Text style={[styles.price, { color: colors.text }]}>€{listing.price.toLocaleString()}</Text>
-        <Text style={[styles.title, { color: colors.text }]} numberOfLines={2}>{listing.title}</Text>
-        <View style={styles.meta}>
-          <Ionicons name="location-outline" size={10} color={colors.mutedForeground} />
-          <Text style={[styles.metaText, { color: colors.mutedForeground }]} numberOfLines={1}>
-            {listing.location}
-          </Text>
-          {listing.sellerVerified && (
-            <View style={[styles.verifiedDot, { backgroundColor: colors.verified }]} />
-          )}
-        </View>
+        <Text style={[styles.price, { color: colors.foreground }]} numberOfLines={1}>
+          €{listing.price.toLocaleString()}
+        </Text>
+        <Text style={[styles.title, { color: colors.mutedForeground }]} numberOfLines={1}>
+          {listing.title}
+        </Text>
       </View>
     </Pressable>
   );
@@ -55,15 +53,12 @@ export function ListingCardGrid({ listing }: Props) {
 
 const styles = StyleSheet.create({
   card: {
-    flex: 1,
-    margin: 3,
+    marginBottom: 0,
   },
   imageWrap: {
     width: "100%",
-    aspectRatio: 1,
-    borderRadius: 10,
+    aspectRatio: 3 / 4,
     overflow: "hidden",
-    position: "relative",
   },
   image: {
     width: "100%",
@@ -76,19 +71,20 @@ const styles = StyleSheet.create({
   },
   boostBadge: {
     position: "absolute",
-    top: 5,
-    right: 5,
-    borderRadius: 6,
-    paddingHorizontal: 5,
+    top: 6,
+    right: 6,
+    borderRadius: 5,
+    paddingHorizontal: 4,
     paddingVertical: 2,
   },
   boostText: {
     fontSize: 10,
-    fontFamily: "Inter_700Bold",
+    color: "#fff",
   },
   info: {
-    paddingTop: 5,
-    paddingHorizontal: 2,
+    paddingTop: 6,
+    paddingHorizontal: 8,
+    paddingBottom: 10,
     gap: 2,
   },
   price: {
@@ -99,20 +95,5 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: "Inter_400Regular",
     lineHeight: 16,
-  },
-  meta: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 2,
-  },
-  metaText: {
-    fontSize: 10,
-    fontFamily: "Inter_400Regular",
-    flex: 1,
-  },
-  verifiedDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
   },
 });
