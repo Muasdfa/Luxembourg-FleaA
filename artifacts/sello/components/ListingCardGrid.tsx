@@ -9,6 +9,18 @@ import { useSaved } from "@/context/SavedContext";
 
 const CARD_WIDTH = (Dimensions.get("window").width - 40) / 2;
 
+function timeAgo(dateStr: string): string {
+  const diff = Date.now() - new Date(dateStr).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "now";
+  if (mins < 60) return `${mins}m`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h`;
+  const days = Math.floor(hrs / 24);
+  if (days < 7) return `${days}d`;
+  return `${Math.floor(days / 7)}w`;
+}
+
 type Props = {
   listing: Listing;
   style?: any;
@@ -29,12 +41,14 @@ export function ListingCardGrid({ listing, style }: Props) {
     toggleSave(listing.id, listing.likes ?? 0);
   };
 
+  const fmtCount = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
+
   return (
     <Pressable
       style={({ pressed }) => [styles.card, { opacity: pressed ? 0.92 : 1, width: CARD_WIDTH }, style]}
       onPress={() => router.push(`/listing/${listing.id}` as any)}
     >
-      {/* Image — portrait 3:4 ratio like Vinted */}
+      {/* Image */}
       <View style={[styles.imageWrap, { backgroundColor: colors.muted }]}>
         {hasImage ? (
           <Image source={{ uri: listing.images[0] }} style={styles.image} resizeMode="cover" />
@@ -44,14 +58,12 @@ export function ListingCardGrid({ listing, style }: Props) {
           </View>
         )}
 
-        {/* Boost badge */}
         {listing.boosted && (
           <View style={[styles.boostBadge, { backgroundColor: colors.boost }]}>
             <Text style={styles.boostText}>⚡</Text>
           </View>
         )}
 
-        {/* Heart button */}
         <Pressable
           style={[styles.heartBtn, { backgroundColor: "rgba(0,0,0,0.28)" }]}
           onPress={handleHeart}
@@ -67,28 +79,47 @@ export function ListingCardGrid({ listing, style }: Props) {
 
       {/* Info */}
       <View style={styles.info}>
-        <Text style={[styles.price, { color: colors.foreground }]} numberOfLines={1}>
-          €{listing.price.toLocaleString()}
-        </Text>
-        <Text style={[styles.title, { color: colors.mutedForeground }]} numberOfLines={1}>
+        {/* Title — bigger, bold */}
+        <Text style={[styles.title, { color: colors.foreground }]} numberOfLines={2}>
           {listing.title}
         </Text>
-        {(likes > 0 || views > 0) && (
-          <View style={styles.likesRow}>
-            {likes > 0 && (
-              <>
-                <Ionicons name="heart" size={10} color={colors.mutedForeground} />
-                <Text style={[styles.likesText, { color: colors.mutedForeground }]}>{likes}</Text>
-              </>
-            )}
-            {views > 0 && (
-              <>
-                <Ionicons name="eye-outline" size={10} color={colors.mutedForeground} />
-                <Text style={[styles.likesText, { color: colors.mutedForeground }]}>{views >= 1000 ? `${(views / 1000).toFixed(1)}k` : views}</Text>
-              </>
-            )}
+
+        {/* Price — green */}
+        <Text style={[styles.price, { color: colors.primary }]} numberOfLines={1}>
+          €{listing.price.toLocaleString()}
+        </Text>
+
+        {/* Bottom row: seller name left | stats right */}
+        <View style={styles.bottomRow}>
+          <View style={styles.sellerRow}>
+            <View style={[styles.sellerDot, { backgroundColor: colors.primary + "55" }]}>
+              <Text style={[styles.sellerInitial, { color: colors.primary }]}>
+                {(listing.sellerName ?? "?").charAt(0).toUpperCase()}
+              </Text>
+            </View>
+            <Text style={[styles.sellerName, { color: colors.mutedForeground }]} numberOfLines={1}>
+              {listing.sellerName ?? "Seller"}
+            </Text>
           </View>
-        )}
+
+          <View style={styles.statsRow}>
+            {views > 0 && (
+              <View style={styles.stat}>
+                <Ionicons name="eye-outline" size={10} color={colors.mutedForeground} />
+                <Text style={[styles.statText, { color: colors.mutedForeground }]}>{fmtCount(views)}</Text>
+              </View>
+            )}
+            {likes > 0 && (
+              <View style={styles.stat}>
+                <Ionicons name="heart" size={10} color="#FF4060" />
+                <Text style={[styles.statText, { color: colors.mutedForeground }]}>{fmtCount(likes)}</Text>
+              </View>
+            )}
+            <Text style={[styles.timeText, { color: colors.mutedForeground }]}>
+              {timeAgo(listing.createdAt)}
+            </Text>
+          </View>
+        </View>
       </View>
     </Pressable>
   );
@@ -138,28 +169,68 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   info: {
-    paddingTop: 6,
-    paddingHorizontal: 4,
+    paddingTop: 7,
+    paddingHorizontal: 2,
     paddingBottom: 10,
-    gap: 2,
-  },
-  price: {
-    fontSize: 14,
-    fontFamily: "Inter_700Bold",
+    gap: 3,
   },
   title: {
-    fontSize: 12,
-    fontFamily: "Inter_400Regular",
-    lineHeight: 16,
+    fontSize: 14,
+    fontFamily: "Inter_600SemiBold",
+    lineHeight: 19,
   },
-  likesRow: {
+  price: {
+    fontSize: 15,
+    fontFamily: "Inter_700Bold",
+  },
+  bottomRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: 2,
+    gap: 4,
+  },
+  sellerRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    marginTop: 2,
+    flex: 1,
+    minWidth: 0,
   },
-  likesText: {
+  sellerDot: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+  sellerInitial: {
+    fontSize: 9,
+    fontFamily: "Inter_700Bold",
+  },
+  sellerName: {
     fontSize: 11,
+    fontFamily: "Inter_400Regular",
+    flex: 1,
+  },
+  statsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    flexShrink: 0,
+  },
+  stat: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+  },
+  statText: {
+    fontSize: 10,
+    fontFamily: "Inter_400Regular",
+  },
+  timeText: {
+    fontSize: 10,
     fontFamily: "Inter_400Regular",
   },
 });
