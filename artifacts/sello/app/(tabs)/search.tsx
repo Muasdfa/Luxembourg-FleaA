@@ -23,7 +23,7 @@ import { Category, useListings } from "@/context/ListingsContext";
 import { LUXEMBOURG_CITIES_SORTED } from "@/constants/cities";
 
 const { width } = Dimensions.get("window");
-const CARD_SIZE = (width - 2) / 2;
+const CARD_SIZE = (width - 40) / 2; // 16px padding each side + 8px gap
 
 const CATEGORIES: Category[] = [
   "electronics", "clothing", "furniture", "vehicles", "sports",
@@ -328,20 +328,14 @@ export default function SearchScreen() {
             <Pressable
               style={({ pressed }) => [
                 styles.catCard,
-                {
-                  backgroundColor: CAT_COLORS[cat] + "14",
-                  opacity: pressed ? 0.85 : 1,
-                  width: CARD_SIZE,
-                },
+                { backgroundColor: colors.muted, opacity: pressed ? 0.75 : 1, width: CARD_SIZE },
               ]}
               onPress={() => handleCategoryPress(cat)}
             >
-              <View style={styles.catCardInner}>
-                <Text style={[styles.catLabel, { color: colors.foreground }]}>{CAT_LABELS[cat]}</Text>
-                <Text style={[styles.catCount, { color: colors.mutedForeground }]}>
-                  {searchListings("", cat, undefined).length} items
-                </Text>
-              </View>
+              <Text style={[styles.catLabel, { color: colors.foreground }]}>{CAT_LABELS[cat]}</Text>
+              <Text style={[styles.catCount, { color: colors.mutedForeground }]}>
+                {searchListings("", cat, undefined).length} items
+              </Text>
               <Text style={styles.catEmoji}>{CAT_EMOJI[cat]}</Text>
             </Pressable>
           )}
