@@ -5,7 +5,7 @@ import { Dimensions, Image, Pressable, StyleSheet, Text, View } from "react-nati
 import { useColors } from "@/hooks/useColors";
 import { Listing } from "@/context/ListingsContext";
 
-const CARD_WIDTH = (Dimensions.get("window").width - 3) / 2;
+const CARD_WIDTH = (Dimensions.get("window").width - 32) / 2;
 
 type Props = {
   listing: Listing;
@@ -59,6 +59,7 @@ const styles = StyleSheet.create({
     width: "100%",
     aspectRatio: 3 / 4,
     overflow: "hidden",
+    borderRadius: 12,
   },
   image: {
     width: "100%",

@@ -41,6 +41,36 @@ const CATS: { key: Category | null; label: string }[] = [
   { key: "other", label: "Other" },
 ];
 
+const BANNERS = [
+  {
+    id: "boost",
+    emoji: "⚡",
+    title: "Boost Your Listing",
+    subtitle: "Reach 10× more buyers for just €2.99",
+    bg: "#7C3AED",
+    cta: "Boost Now",
+    route: "/my-listings",
+  },
+  {
+    id: "verify",
+    emoji: "🛡️",
+    title: "Get Verified",
+    subtitle: "Build trust with buyers and sell faster",
+    bg: "#059669",
+    cta: "Verify Now",
+    route: "/verification",
+  },
+  {
+    id: "invite",
+    emoji: "🎁",
+    title: "Invite Friends",
+    subtitle: "Earn free boosts for every friend you refer",
+    bg: "#D97706",
+    cta: "Invite Now",
+    route: "/invite",
+  },
+];
+
 export default function HomeScreen() {
   const colors = useColors();
   const { t } = useLanguage();
@@ -59,7 +89,6 @@ export default function HomeScreen() {
   };
 
   const activeListings = listings.filter((l) => l.active);
-  // Boosted float to top, then newest
   const sorted = [
     ...activeListings.filter((l) => l.boosted),
     ...activeListings.filter((l) => !l.boosted).sort(
@@ -68,43 +97,60 @@ export default function HomeScreen() {
   ];
   const filtered = selectedCat ? sorted.filter((l) => l.category === selectedCat) : sorted;
 
-  // Pair items into rows of 2 for ScrollView rendering
   const rows: (typeof filtered)[] = [];
   for (let i = 0; i < filtered.length; i += 2) {
     rows.push(filtered.slice(i, i + 2));
   }
 
+  const userCity = user?.city || "Luxembourg City";
+
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       {/* ── Header ── */}
       <View style={[styles.header, { paddingTop: topInset + 10, backgroundColor: colors.background }]}>
+
+        {/* Top bar: location left, logo center, avatar right */}
         <View style={styles.topBar}>
+          <Pressable style={styles.locationRow} onPress={() => {}}>
+            <Ionicons name="location-sharp" size={14} color={colors.primary} />
+            <View>
+              <Text style={[styles.locationLabel, { color: colors.mutedForeground }]}>Your Location</Text>
+              <Text style={[styles.locationCity, { color: colors.foreground }]} numberOfLines={1}>
+                {userCity}
+              </Text>
+            </View>
+          </Pressable>
+
           <Image source={require("@/assets/images/logo.png")} style={styles.logoImg} resizeMode="contain" />
-          <View style={styles.topRight}>
+
+          {user ? (
             <Pressable
-              style={[styles.iconBtn, { backgroundColor: colors.muted }]}
-              onPress={() => router.push("/(tabs)/search")}
+              style={[styles.avatarBtn, { backgroundColor: colors.primary }]}
+              onPress={() => router.push("/(tabs)/more")}
             >
-              <Ionicons name="search-outline" size={18} color={colors.foreground} />
+              <Text style={[styles.avatarText, { color: colors.primaryForeground }]}>
+                {user.name.charAt(0).toUpperCase()}
+              </Text>
             </Pressable>
-            {user ? (
-              <Pressable
-                style={[styles.avatarBtn, { backgroundColor: colors.primary }]}
-                onPress={() => router.push("/(tabs)/more")}
-              >
-                <Text style={[styles.avatarText, { color: colors.primaryForeground }]}>
-                  {user.name.charAt(0).toUpperCase()}
-                </Text>
-              </Pressable>
-            ) : (
-              <Pressable onPress={() => router.push("/auth?mode=login")}>
-                <Text style={[styles.loginLink, { color: colors.primary }]}>Log in</Text>
-              </Pressable>
-            )}
-          </View>
+          ) : (
+            <Pressable onPress={() => router.push("/auth?mode=login")}>
+              <Text style={[styles.loginLink, { color: colors.primary }]}>Log in</Text>
+            </Pressable>
+          )}
         </View>
 
-        {/* Category scroll — Vinted underline style */}
+        {/* Search bar */}
+        <Pressable
+          style={[styles.searchBar, { backgroundColor: colors.muted, borderColor: colors.border }]}
+          onPress={() => router.push("/(tabs)/search")}
+        >
+          <Ionicons name="search-outline" size={16} color={colors.mutedForeground} />
+          <Text style={[styles.searchPlaceholder, { color: colors.mutedForeground }]}>
+            Search in Luxembourg…
+          </Text>
+        </Pressable>
+
+        {/* Category scroll */}
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -132,7 +178,7 @@ export default function HomeScreen() {
         </ScrollView>
       </View>
 
-      {/* ── Grid ── */}
+      {/* ── Main scroll ── */}
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.gridContent}
@@ -140,6 +186,38 @@ export default function HomeScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
         }
       >
+        {/* Promo banners */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.bannerRow}
+          style={styles.bannerScroll}
+          decelerationRate="fast"
+          snapToInterval={width - 48}
+          snapToAlignment="start"
+        >
+          {BANNERS.map((b) => (
+            <Pressable
+              key={b.id}
+              style={[styles.bannerCard, { backgroundColor: b.bg }]}
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                router.push(b.route as any);
+              }}
+            >
+              <Text style={styles.bannerEmoji}>{b.emoji}</Text>
+              <View style={styles.bannerText}>
+                <Text style={styles.bannerTitle}>{b.title}</Text>
+                <Text style={styles.bannerSubtitle}>{b.subtitle}</Text>
+              </View>
+              <View style={styles.bannerCta}>
+                <Text style={styles.bannerCtaText}>{b.cta}</Text>
+              </View>
+            </Pressable>
+          ))}
+        </ScrollView>
+
+        {/* Listings grid */}
         {filtered.length === 0 ? (
           <View style={styles.emptyState}>
             <Text style={{ fontSize: 40 }}>🛍️</Text>
@@ -154,8 +232,7 @@ export default function HomeScreen() {
               {row.map((item) => (
                 <ListingCardGrid key={item.id} listing={item} />
               ))}
-              {/* Fill empty cell if odd number */}
-              {row.length === 1 && <View style={{ width: (width - 3) / 2 }} />}
+              {row.length === 1 && <View style={{ width: (width - 32) / 2 }} />}
             </View>
           ))
         )}
@@ -168,9 +245,7 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
 
   // Header
-  header: {
-    paddingBottom: 0,
-  },
+  header: { paddingBottom: 0 },
   topBar: {
     flexDirection: "row",
     alignItems: "center",
@@ -178,30 +253,51 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 10,
   },
-  logoImg: { width: 80, height: 32 },
-  topRight: {
+  locationRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: 4,
+    flex: 1,
   },
-  iconBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
+  locationLabel: {
+    fontSize: 10,
+    fontFamily: "Inter_400Regular",
   },
+  locationCity: {
+    fontSize: 13,
+    fontFamily: "Inter_600SemiBold",
+    maxWidth: 110,
+  },
+  logoImg: { width: 72, height: 28 },
   avatarBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     alignItems: "center",
     justifyContent: "center",
   },
-  avatarText: { fontSize: 14, fontFamily: "Inter_700Bold" },
-  loginLink: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
+  avatarText: { fontSize: 13, fontFamily: "Inter_700Bold" },
+  loginLink: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
 
-  // Categories — underline style
+  // Search bar
+  searchBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginHorizontal: 16,
+    marginBottom: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  searchPlaceholder: {
+    fontSize: 14,
+    fontFamily: "Inter_400Regular",
+    flex: 1,
+  },
+
+  // Categories
   catScroll: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "#E5E7EB" },
   catRow: { paddingHorizontal: 12, gap: 0 },
   catBtn: {
@@ -220,20 +316,39 @@ const styles = StyleSheet.create({
     borderRadius: 1,
   },
 
+  // Promo banners
+  bannerScroll: { marginBottom: 12 },
+  bannerRow: { paddingHorizontal: 16, gap: 10, paddingVertical: 12 },
+  bannerCard: {
+    width: width - 48,
+    borderRadius: 16,
+    padding: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  bannerEmoji: { fontSize: 28 },
+  bannerText: { flex: 1, gap: 2 },
+  bannerTitle: { fontSize: 15, fontFamily: "Inter_700Bold", color: "#fff" },
+  bannerSubtitle: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.85)" },
+  bannerCta: {
+    backgroundColor: "rgba(255,255,255,0.25)",
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  bannerCtaText: { fontSize: 12, fontFamily: "Inter_700Bold", color: "#fff" },
+
   // Grid
-  gridContent: { paddingBottom: 110 },
+  gridContent: { paddingHorizontal: 12, paddingBottom: 110, gap: 0 },
   row: {
     flexDirection: "row",
-    gap: 3,
-    marginBottom: 3,
+    gap: 8,
+    marginBottom: 8,
   },
 
   // Empty
-  emptyState: {
-    alignItems: "center",
-    paddingTop: 100,
-    gap: 10,
-  },
+  emptyState: { alignItems: "center", paddingTop: 80, gap: 10 },
   emptyTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold" },
   emptySubtitle: { fontSize: 14, fontFamily: "Inter_400Regular" },
 });
