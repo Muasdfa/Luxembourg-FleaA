@@ -10,7 +10,7 @@ import {
 } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 
-export type MessageType = "text" | "offer";
+export type MessageType = "text" | "offer" | "image";
 
 export type Message = {
   id: string;
@@ -20,6 +20,7 @@ export type Message = {
   type: MessageType;
   offerAmount?: number;
   offerStatus?: "pending" | "accepted" | "declined";
+  imageUrl?: string;
   createdAt: string;
 };
 
@@ -49,6 +50,7 @@ type ChatContextType = {
     sellerName: string
   ) => Promise<Conversation>;
   sendMessage: (conversationId: string, senderId: string, senderName: string, text: string) => Promise<void>;
+  sendImage: (conversationId: string, senderId: string, senderName: string, imageUrl: string) => Promise<void>;
   sendOffer: (conversationId: string, senderId: string, senderName: string, amount: number) => Promise<void>;
   respondToOffer: (conversationId: string, messageId: string, status: "accepted" | "declined") => Promise<void>;
   getConversationsForUser: (userId: string) => Conversation[];
@@ -72,6 +74,7 @@ function dbMsgToMessage(m: any): Message {
     type: (m.type ?? "text") as MessageType,
     offerAmount: m.offerAmount ?? m.offer_amount ?? undefined,
     offerStatus: (m.offerStatus ?? m.offer_status) as Message["offerStatus"] ?? undefined,
+    imageUrl: m.imageUrl ?? m.image_url ?? undefined,
     createdAt: typeof m.createdAt === "string" ? m.createdAt : new Date(m.createdAt).toISOString(),
   };
 }
@@ -204,6 +207,22 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     );
   }, []);
 
+  const sendImage = useCallback(async (
+    conversationId: string, senderId: string, senderName: string, imageUrl: string
+  ) => {
+    const { message: sent } = await apiSendMessage(conversationId, {
+      senderId, senderName, text: "📷 Photo", type: "image", imageUrl,
+    });
+    const msg = dbMsgToMessage(sent);
+    setConversations((prev) =>
+      prev.map((c) =>
+        c.id === conversationId
+          ? { ...c, messages: [...c.messages, msg], lastMessageAt: msg.createdAt }
+          : c
+      )
+    );
+  }, []);
+
   const sendOffer = useCallback(async (
     conversationId: string, senderId: string, senderName: string, amount: number
   ) => {
@@ -278,6 +297,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       getConversation,
       getOrCreateConversation,
       sendMessage,
+      sendImage,
       sendOffer,
       respondToOffer,
       getConversationsForUser,

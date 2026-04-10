@@ -1,10 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import * as ImagePicker from "expo-image-picker";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Alert,
   FlatList,
+  Image,
   Keyboard,
   Modal,
   Platform,
@@ -14,12 +16,15 @@ import {
   TextInput,
   View,
   KeyboardAvoidingView,
+  Dimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/context/AuthContext";
 import { useChat, Message } from "@/context/ChatContext";
 import { useColors } from "@/hooks/useColors";
 import { useLanguage } from "@/context/LanguageContext";
+
+const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get("window");
 
 function timeStr(dateStr: string) {
   return new Date(dateStr).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -29,13 +34,15 @@ export default function ConversationScreen() {
   const colors = useColors();
   const { t } = useLanguage();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { getConversation, sendMessage, sendOffer, respondToOffer, markAsRead } = useChat();
+  const { getConversation, sendMessage, sendImage, sendOffer, respondToOffer, markAsRead } = useChat();
   const { user } = useAuth();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [text, setText] = useState("");
   const [offerModal, setOfferModal] = useState(false);
   const [offerAmount, setOfferAmount] = useState("");
+  const [lightboxUri, setLightboxUri] = useState<string | null>(null);
+  const [sendingImage, setSendingImage] = useState(false);
   const flatRef = useRef<FlatList>(null);
 
   const conv = getConversation(id);
@@ -60,6 +67,27 @@ export default function ConversationScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     await sendMessage(conv.id, user.id, user.name, text.trim());
     setText("");
+  };
+
+  const handlePickImage = async () => {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"] as any,
+      allowsMultipleSelection: false,
+      quality: 0.6,
+      base64: true,
+    });
+    if (result.canceled || !result.assets[0]) return;
+    const asset = result.assets[0];
+    const uri = asset.base64
+      ? `data:image/jpeg;base64,${asset.base64}`
+      : asset.uri;
+    setSendingImage(true);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    try {
+      await sendImage(conv.id, user.id, user.name, uri);
+    } finally {
+      setSendingImage(false);
+    }
   };
 
   const handleSendOffer = async () => {
@@ -114,6 +142,31 @@ export default function ConversationScreen() {
             )}
             <Text style={[styles.msgTime, { color: colors.mutedForeground, textAlign: "right" }]}>{timeStr(item.createdAt)}</Text>
           </View>
+        </View>
+      );
+    }
+
+    if (item.type === "image" && item.imageUrl) {
+      return (
+        <View style={[styles.msgWrapper, isMe ? styles.myWrapper : styles.theirWrapper]}>
+          <Pressable
+            onPress={() => setLightboxUri(item.imageUrl!)}
+            style={[
+              styles.imageBubble,
+              isMe
+                ? { borderRadius: 18, borderBottomRightRadius: 4 }
+                : { borderRadius: 18, borderBottomLeftRadius: 4 },
+            ]}
+          >
+            <Image
+              source={{ uri: item.imageUrl }}
+              style={styles.chatImage}
+              resizeMode="cover"
+            />
+            <View style={[styles.imageTimeRow, { backgroundColor: "rgba(0,0,0,0.35)" }]}>
+              <Text style={styles.imageTime}>{timeStr(item.createdAt)}</Text>
+            </View>
+          </Pressable>
         </View>
       );
     }
@@ -188,11 +241,21 @@ export default function ConversationScreen() {
 
         {/* Input Bar */}
         <View style={[styles.inputBar, { backgroundColor: colors.card, borderTopColor: colors.border, paddingBottom: insets.bottom + 8 }]}>
+          {/* Offer button */}
           <Pressable
-            style={[styles.offerTrigger, { backgroundColor: colors.secondary, borderRadius: colors.radius }]}
+            style={[styles.iconBtn, { backgroundColor: colors.secondary, borderRadius: colors.radius }]}
             onPress={() => setOfferModal(true)}
           >
             <Ionicons name="pricetag-outline" size={20} color={colors.primary} />
+          </Pressable>
+
+          {/* Image picker button */}
+          <Pressable
+            style={[styles.iconBtn, { backgroundColor: colors.secondary, borderRadius: colors.radius, opacity: sendingImage ? 0.5 : 1 }]}
+            onPress={handlePickImage}
+            disabled={sendingImage}
+          >
+            <Ionicons name={sendingImage ? "hourglass-outline" : "image-outline"} size={20} color={colors.primary} />
           </Pressable>
 
           <TextInput
@@ -250,6 +313,29 @@ export default function ConversationScreen() {
           </View>
         </View>
       </Modal>
+
+      {/* Image Lightbox */}
+      <Modal
+        visible={!!lightboxUri}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setLightboxUri(null)}
+      >
+        <Pressable style={styles.lightboxBackdrop} onPress={() => setLightboxUri(null)}>
+          <View style={styles.lightboxContainer}>
+            {lightboxUri && (
+              <Image
+                source={{ uri: lightboxUri }}
+                style={styles.lightboxImage}
+                resizeMode="contain"
+              />
+            )}
+            <Pressable style={styles.lightboxClose} onPress={() => setLightboxUri(null)}>
+              <Ionicons name="close-circle" size={34} color="#fff" />
+            </Pressable>
+          </View>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
@@ -273,6 +359,22 @@ const styles = StyleSheet.create({
   bubble: { maxWidth: "75%", paddingHorizontal: 14, paddingVertical: 10, gap: 4 },
   msgText: { fontSize: 15, fontFamily: "Inter_400Regular" },
   msgTime: { fontSize: 10, fontFamily: "Inter_400Regular" },
+
+  // Image bubble
+  imageBubble: { overflow: "hidden", maxWidth: "72%" },
+  chatImage: { width: 220, height: 220 },
+  imageTimeRow: {
+    position: "absolute",
+    bottom: 0,
+    right: 0,
+    left: 0,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    alignItems: "flex-end",
+  },
+  imageTime: { fontSize: 10, fontFamily: "Inter_400Regular", color: "#fff" },
+
+  // Offer
   offerCard: { maxWidth: "80%", borderWidth: 2, overflow: "hidden" },
   offerHeader: { flexDirection: "row", alignItems: "center", gap: 6, padding: 10 },
   offerLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
@@ -281,12 +383,17 @@ const styles = StyleSheet.create({
   offerStatusText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
   offerActions: { flexDirection: "row", gap: 8, padding: 12, paddingTop: 4 },
   offerBtn: { flex: 1, paddingVertical: 8, alignItems: "center" },
+
+  // Input bar
   inputBar: { flexDirection: "row", alignItems: "flex-end", paddingHorizontal: 12, paddingTop: 10, borderTopWidth: 1, gap: 8 },
-  offerTrigger: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
+  iconBtn: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
   textInput: { flex: 1, paddingHorizontal: 14, paddingVertical: 10, fontSize: 15, maxHeight: 100, fontFamily: "Inter_400Regular" },
   sendBtn: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
+
   empty: { flex: 1, alignItems: "center", paddingTop: 60 },
   emptyText: { fontSize: 14, fontFamily: "Inter_400Regular" },
+
+  // Offer modal
   modal: { flex: 1 },
   modalHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: 16, borderBottomWidth: 1 },
   modalTitle: { fontSize: 17, fontFamily: "Inter_700Bold" },
@@ -299,4 +406,19 @@ const styles = StyleSheet.create({
   sendOfferText: { fontSize: 16, fontFamily: "Inter_700Bold" },
   cashNote: { flexDirection: "row", alignItems: "center", gap: 8, padding: 12 },
   cashNoteText: { flex: 1, fontSize: 13, fontFamily: "Inter_400Regular" },
+
+  // Lightbox
+  lightboxBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.92)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  lightboxContainer: { width: SCREEN_W, height: SCREEN_H, alignItems: "center", justifyContent: "center" },
+  lightboxImage: { width: SCREEN_W, height: SCREEN_H * 0.8 },
+  lightboxClose: {
+    position: "absolute",
+    top: 54,
+    right: 20,
+  },
 });

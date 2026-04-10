@@ -72,18 +72,19 @@ router.get("/chat/conversations/:id/messages", async (req, res) => {
 // POST /api/chat/conversations/:id/messages
 router.post("/chat/conversations/:id/messages", async (req, res) => {
   const { id } = req.params;
-  const { senderId, senderName, text, type, offerAmount } = req.body;
-  if (!senderId || !text) return res.status(400).json({ error: "Missing fields" });
+  const { senderId, senderName, text, type, offerAmount, imageUrl } = req.body;
+  if (!senderId || (!text && !imageUrl)) return res.status(400).json({ error: "Missing fields" });
   try {
     const msg = {
       id: `${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
       conversationId: id,
       senderId,
       senderName: senderName ?? "",
-      text,
+      text: text ?? "",
       type: type ?? "text",
       offerAmount: offerAmount ?? null,
       offerStatus: type === "offer" ? "pending" : null,
+      imageUrl: imageUrl ?? null,
       createdAt: new Date(),
     };
     await db.insert(messagesTable).values(msg);

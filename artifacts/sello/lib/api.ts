@@ -163,7 +163,7 @@ export async function apiGetMessages(conversationId: string) {
 }
 
 export async function apiSendMessage(conversationId: string, payload: {
-  senderId: string; senderName: string; text: string; type?: string; offerAmount?: number;
+  senderId: string; senderName: string; text: string; type?: string; offerAmount?: number; imageUrl?: string;
 }) {
   return request<{ message: any }>(`/chat/conversations/${conversationId}/messages`, {
     method: "POST",

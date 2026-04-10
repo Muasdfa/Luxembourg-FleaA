@@ -22,6 +22,7 @@ export const messagesTable = pgTable("sello_messages", {
   type: text("type").notNull().default("text"),
   offerAmount: integer("offer_amount"),
   offerStatus: text("offer_status"),
+  imageUrl: text("image_url"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
