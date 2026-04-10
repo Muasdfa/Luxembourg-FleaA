@@ -136,8 +136,11 @@ export default function ListingDetailScreen() {
 
           <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
-          {/* Seller */}
-          <View style={styles.sellerRow}>
+          {/* Seller — tappable */}
+          <Pressable
+            style={({ pressed }) => [styles.sellerRow, { opacity: pressed ? 0.75 : 1, backgroundColor: colors.muted, borderRadius: 12, padding: 12 }]}
+            onPress={() => router.push(`/seller/${listing.sellerId}` as any)}
+          >
             <View style={[styles.sellerAvatar, { backgroundColor: colors.primary }]}>
               <Text style={[styles.sellerAvatarText, { color: colors.primaryForeground }]}>
                 {listing.sellerName.charAt(0).toUpperCase()}
@@ -149,10 +152,11 @@ export default function ListingDetailScreen() {
                 {listing.sellerVerified && <VerifiedBadge size="sm" />}
               </View>
               <Text style={[styles.sellerMeta, { color: colors.mutedForeground }]}>
-                <Ionicons name="location-outline" size={12} color={colors.mutedForeground} /> {listing.location}
+                View seller profile & reviews
               </Text>
             </View>
-          </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.mutedForeground} />
+          </Pressable>
 
           <View style={[styles.divider, { backgroundColor: colors.border }]} />
 

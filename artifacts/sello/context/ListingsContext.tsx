@@ -1,5 +1,60 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import type { Review } from "@/app/seller/[id]";
+
+export type SeedSeller = {
+  id: string;
+  name: string;
+  verified: boolean;
+  city: string;
+  joinedAt: string;
+  seedReviews: Review[];
+};
+
+export const SEED_SELLERS: Record<string, SeedSeller> = {
+  user_seed_1: { id: "user_seed_1", name: "Marie D.", verified: true, city: "Luxembourg City", joinedAt: "2022-03-10", seedReviews: [
+    { id: "sr1_1", rating: 5, comment: "Super fast reply, item exactly as described.", reviewerName: "Thomas K.", reviewerId: "user_seed_2", date: "2024-11-02" },
+    { id: "sr1_2", rating: 5, comment: "Very trustworthy seller, would buy again!", reviewerName: "Sophie M.", reviewerId: "user_seed_3", date: "2024-09-14" },
+    { id: "sr1_3", rating: 4, comment: "Item in good shape, smooth transaction.", reviewerName: "Luca B.", reviewerId: "user_seed_4", date: "2024-07-20" },
+  ]},
+  user_seed_2: { id: "user_seed_2", name: "Thomas K.", verified: false, city: "Esch-sur-Alzette", joinedAt: "2023-01-22", seedReviews: [
+    { id: "sr2_1", rating: 4, comment: "Friendly and punctual.", reviewerName: "Marie D.", reviewerId: "user_seed_1", date: "2024-10-05" },
+  ]},
+  user_seed_3: { id: "user_seed_3", name: "Sophie M.", verified: true, city: "Differdange", joinedAt: "2021-08-05", seedReviews: [
+    { id: "sr3_1", rating: 5, comment: "Best seller I've dealt with on SELLO. Item perfect.", reviewerName: "Marie D.", reviewerId: "user_seed_1", date: "2024-12-01" },
+    { id: "sr3_2", rating: 5, comment: "Great communication, fast pickup.", reviewerName: "Emma W.", reviewerId: "user_seed_5", date: "2024-10-22" },
+  ]},
+  user_seed_4: { id: "user_seed_4", name: "Luca B.", verified: false, city: "Diekirch", joinedAt: "2023-05-17", seedReviews: [
+    { id: "sr4_1", rating: 3, comment: "Item was okay but not quite as described.", reviewerName: "Sophie M.", reviewerId: "user_seed_3", date: "2024-08-11" },
+  ]},
+  user_seed_5: { id: "user_seed_5", name: "Emma W.", verified: true, city: "Bertrange", joinedAt: "2022-11-30", seedReviews: [
+    { id: "sr5_1", rating: 5, comment: "Perfect transaction, console worked flawlessly.", reviewerName: "Thomas K.", reviewerId: "user_seed_2", date: "2024-09-08" },
+    { id: "sr5_2", rating: 5, comment: "Very honest and helpful.", reviewerName: "Luca B.", reviewerId: "user_seed_4", date: "2024-07-29" },
+  ]},
+  user_seed_6: { id: "user_seed_6", name: "Jan P.", verified: true, city: "Strassen", joinedAt: "2020-06-12", seedReviews: [
+    { id: "sr6_1", rating: 5, comment: "Books arrived in perfect condition.", reviewerName: "Emma W.", reviewerId: "user_seed_5", date: "2024-11-18" },
+    { id: "sr6_2", rating: 4, comment: "Nice seller, very communicative.", reviewerName: "Nina R.", reviewerId: "user_seed_9", date: "2024-08-03" },
+    { id: "sr6_3", rating: 5, comment: "A pleasure to deal with!", reviewerName: "Peter H.", reviewerId: "user_seed_10", date: "2024-05-22" },
+  ]},
+  user_seed_7: { id: "user_seed_7", name: "Chloé F.", verified: false, city: "Mamer", joinedAt: "2023-09-01", seedReviews: [] },
+  user_seed_8: { id: "user_seed_8", name: "Alex G.", verified: true, city: "Hesperange", joinedAt: "2022-04-14", seedReviews: [
+    { id: "sr8_1", rating: 5, comment: "Guitar was exactly as shown, great condition.", reviewerName: "Jan P.", reviewerId: "user_seed_6", date: "2024-10-15" },
+  ]},
+  user_seed_9: { id: "user_seed_9", name: "Nina R.", verified: false, city: "Walferdange", joinedAt: "2023-07-20", seedReviews: [] },
+  user_seed_10: { id: "user_seed_10", name: "Peter H.", verified: true, city: "Luxembourg City", joinedAt: "2021-02-28", seedReviews: [
+    { id: "sr10_1", rating: 5, comment: "MacBook was mint. Would absolutely buy from him again.", reviewerName: "Chloé F.", reviewerId: "user_seed_7", date: "2024-12-10" },
+    { id: "sr10_2", rating: 5, comment: "Prompt, professional, and honest.", reviewerName: "Laura S.", reviewerId: "user_seed_11", date: "2024-11-05" },
+  ]},
+  user_seed_11: { id: "user_seed_11", name: "Laura S.", verified: false, city: "Bettembourg", joinedAt: "2023-03-11", seedReviews: [] },
+  user_seed_12: { id: "user_seed_12", name: "Marco V.", verified: true, city: "Dudelange", joinedAt: "2022-07-25", seedReviews: [
+    { id: "sr12_1", rating: 4, comment: "Table was solid, took a while to arrange pickup.", reviewerName: "Alex G.", reviewerId: "user_seed_8", date: "2024-09-30" },
+  ]},
+  user_seed_13: { id: "user_seed_13", name: "Isabelle T.", verified: false, city: "Echternach", joinedAt: "2023-12-01", seedReviews: [] },
+  user_seed_14: { id: "user_seed_14", name: "Kevin M.", verified: false, city: "Kayl", joinedAt: "2024-01-15", seedReviews: [] },
+  user_seed_15: { id: "user_seed_15", name: "Diane N.", verified: true, city: "Ettelbruck", joinedAt: "2022-09-19", seedReviews: [
+    { id: "sr15_1", rating: 5, comment: "Camera body was in perfect shape. Highly recommend!", reviewerName: "Marco V.", reviewerId: "user_seed_12", date: "2024-10-28" },
+  ]},
+};
 
 export type Category =
   | "electronics"

@@ -14,6 +14,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import { useListings } from "@/context/ListingsContext";
+import { useAuth } from "@/context/AuthContext";
 
 const BOOST_PLANS = [
   {
@@ -51,7 +52,8 @@ export default function BoostScreen() {
   const insets = useSafeAreaInsets();
   const topInset = Platform.OS === "web" ? 67 : insets.top;
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { getListing } = useListings();
+  const { getListing, updateListing } = useListings();
+  const { user } = useAuth();
   const listing = getListing(id);
   const [selected, setSelected] = useState("7day");
   const [paying, setPaying] = useState(false);
@@ -59,15 +61,19 @@ export default function BoostScreen() {
   const selectedPlan = BOOST_PLANS.find((p) => p.id === selected)!;
 
   const handlePay = async () => {
+    if (!user) { router.push("/auth"); return; }
     setPaying(true);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    // Simulate payment processing
     await new Promise((r) => setTimeout(r, 1500));
+    // Mark the listing as boosted in storage
+    if (listing) {
+      await updateListing(listing.id, { boosted: true });
+    }
     setPaying(false);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     Alert.alert(
       "Listing Boosted! 🚀",
-      `Your listing "${listing?.title}" is now boosted for ${selectedPlan.label}. More buyers will see it!`,
+      `"${listing?.title}" is now featured at the top of search results for ${selectedPlan.label}. Buyers will see it first!`,
       [{ text: "Great!", onPress: () => router.back() }]
     );
   };
