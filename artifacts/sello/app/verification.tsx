@@ -78,7 +78,7 @@ export default function VerificationScreen() {
     }
     setSubmitting(true);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    await updateVerificationStatus("pending");
+    await updateVerificationStatus("pending", idImage ?? undefined, selfieImage ?? undefined);
     setSubmitting(false);
     Alert.alert("", t.verificationSubmitted, [
       { text: "OK", onPress: () => router.back() },

@@ -6,6 +6,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   Alert,
   FlatList,
+  Image,
   Platform,
   Pressable,
   StyleSheet,
@@ -137,6 +138,47 @@ export default function AdminScreen() {
               </View>
             </View>
 
+            {(item.verificationIdImage || item.verificationSelfieImage) && (
+              <View style={[styles.photosRow, { borderTopColor: colors.border, backgroundColor: colors.muted + "40" }]}>
+                {item.verificationIdImage ? (
+                  <View style={styles.photoWrap}>
+                    <Text style={[styles.photoLabel, { color: colors.mutedForeground }]}>ID Document</Text>
+                    <Image
+                      source={{ uri: item.verificationIdImage }}
+                      style={[styles.photoImg, { borderColor: colors.border }]}
+                      resizeMode="cover"
+                    />
+                  </View>
+                ) : (
+                  <View style={styles.photoWrap}>
+                    <Text style={[styles.photoLabel, { color: colors.mutedForeground }]}>ID Document</Text>
+                    <View style={[styles.photoMissing, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+                      <Ionicons name="image-outline" size={24} color={colors.mutedForeground} />
+                      <Text style={[styles.photoMissingText, { color: colors.mutedForeground }]}>Not provided</Text>
+                    </View>
+                  </View>
+                )}
+                {item.verificationSelfieImage ? (
+                  <View style={styles.photoWrap}>
+                    <Text style={[styles.photoLabel, { color: colors.mutedForeground }]}>Selfie</Text>
+                    <Image
+                      source={{ uri: item.verificationSelfieImage }}
+                      style={[styles.photoImg, { borderColor: colors.border }]}
+                      resizeMode="cover"
+                    />
+                  </View>
+                ) : (
+                  <View style={styles.photoWrap}>
+                    <Text style={[styles.photoLabel, { color: colors.mutedForeground }]}>Selfie</Text>
+                    <View style={[styles.photoMissing, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+                      <Ionicons name="person-outline" size={24} color={colors.mutedForeground} />
+                      <Text style={[styles.photoMissingText, { color: colors.mutedForeground }]}>Not provided</Text>
+                    </View>
+                  </View>
+                )}
+              </View>
+            )}
+
             {item.verificationStatus === "pending" && (
               <View style={[styles.actions, { borderTopColor: colors.border }]}>
                 <Pressable
@@ -212,6 +254,12 @@ const styles = StyleSheet.create({
   phone: { fontSize: 12, fontFamily: "Inter_400Regular" },
   statusBadge: { paddingHorizontal: 8, paddingVertical: 4 },
   statusText: { fontSize: 11, fontFamily: "Inter_600SemiBold", textTransform: "capitalize" },
+  photosRow: { flexDirection: "row", gap: 12, padding: 14, borderTopWidth: 1 },
+  photoWrap: { flex: 1, gap: 6 },
+  photoLabel: { fontSize: 11, fontFamily: "Inter_600SemiBold", textTransform: "uppercase", letterSpacing: 0.5 },
+  photoImg: { width: "100%", aspectRatio: 4 / 3, borderRadius: 10, borderWidth: 1 },
+  photoMissing: { width: "100%", aspectRatio: 4 / 3, borderRadius: 10, borderWidth: 1, alignItems: "center", justifyContent: "center", gap: 4 },
+  photoMissingText: { fontSize: 11, fontFamily: "Inter_400Regular" },
   actions: { flexDirection: "row", gap: 8, padding: 12, borderTopWidth: 1 },
   actionBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 10, gap: 6 },
   actionText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },

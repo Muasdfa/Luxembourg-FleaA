@@ -11,6 +11,8 @@ export type User = {
   city: string;
   avatar?: string;
   verificationStatus: VerificationStatus;
+  verificationIdImage?: string;
+  verificationSelfieImage?: string;
   isAdmin: boolean;
   createdAt: string;
   notifPush: boolean;
@@ -28,7 +30,7 @@ type AuthContextType = {
   logout: () => void;
   deleteAccount: () => Promise<void>;
   updateProfile: (data: Partial<User>) => Promise<void>;
-  updateVerificationStatus: (status: VerificationStatus) => Promise<void>;
+  updateVerificationStatus: (status: VerificationStatus, idImage?: string, selfieImage?: string) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -155,9 +157,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const updateVerificationStatus = async (status: VerificationStatus) => {
+  const updateVerificationStatus = async (status: VerificationStatus, idImage?: string, selfieImage?: string) => {
     if (!user) return;
-    await updateProfile({ verificationStatus: status });
+    await updateProfile({
+      verificationStatus: status,
+      ...(idImage !== undefined && { verificationIdImage: idImage }),
+      ...(selfieImage !== undefined && { verificationSelfieImage: selfieImage }),
+    });
   };
 
   return (

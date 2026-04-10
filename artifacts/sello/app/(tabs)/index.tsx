@@ -328,7 +328,6 @@ const styles = StyleSheet.create({
 
   // Banners
   bannerWrap: {
-    marginHorizontal: 16,
     marginBottom: 16,
     borderRadius: 20,
     overflow: "hidden",
