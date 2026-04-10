@@ -13,6 +13,8 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   return json as T;
 }
 
+// ── Auth ────────────────────────────────────────────────────────────────────
+
 export async function apiRegister(payload: {
   id: string; name: string; email: string; password: string;
   phone: string; city?: string; avatar?: string;
@@ -68,5 +70,62 @@ export async function apiUpdateVerification(userId: string, status: "approved" |
   return request<{ user: any }>(`/admin/verifications/${userId}`, {
     method: "PATCH",
     body: JSON.stringify({ status }),
+  });
+}
+
+// ── Listings ────────────────────────────────────────────────────────────────
+
+async function uriToBase64(uri: string): Promise<string> {
+  if (uri.startsWith("data:") || uri.startsWith("http")) return uri;
+  if (Platform.OS === "web") return uri;
+  try {
+    const b64 = await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 });
+    return `data:image/jpeg;base64,${b64}`;
+  } catch {
+    return uri;
+  }
+}
+
+export async function apiGetListings() {
+  return request<{ listings: any[] }>("/listings");
+}
+
+export async function apiCreateListing(listing: any) {
+  const images: string[] = await Promise.all(
+    (listing.images ?? []).map((uri: string) => uriToBase64(uri))
+  );
+  return request<{ listing: any }>("/listings", {
+    method: "POST",
+    body: JSON.stringify({ ...listing, images }),
+  });
+}
+
+export async function apiUpdateListing(id: string, data: Partial<any>) {
+  const images = data.images
+    ? await Promise.all(data.images.map((uri: string) => uriToBase64(uri)))
+    : undefined;
+  return request<{ listing: any }>(`/listings/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(images !== undefined ? { ...data, images } : data),
+  });
+}
+
+export async function apiDeleteListing(id: string) {
+  return request<{ success: boolean }>(`/listings/${id}`, { method: "DELETE" });
+}
+
+export async function apiBoostListing(id: string, days: number) {
+  return request<{ listing: any }>(`/listings/${id}/boost`, {
+    method: "PATCH",
+    body: JSON.stringify({ days }),
+  });
+}
+
+// ── Stripe ───────────────────────────────────────────────────────────────────
+
+export async function apiCreateBoostCheckout(listingId: string, priceKey: "basic" | "standard" | "premium", userId: string) {
+  return request<{ url: string }>("/stripe/boost-checkout", {
+    method: "POST",
+    body: JSON.stringify({ listingId, priceKey, userId }),
   });
 }

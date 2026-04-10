@@ -1,5 +1,5 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { apiGetListings, apiCreateListing, apiUpdateListing, apiDeleteListing } from "@/lib/api";
 import type { Review } from "@/app/seller/[id]";
 
 export type SeedSeller = {
@@ -445,13 +445,22 @@ const SEED_LISTINGS: Listing[] = [
 ];
 
 export function ListingsProvider({ children }: { children: React.ReactNode }) {
-  const [listings, setListings] = useState<Listing[]>(SEED_LISTINGS);
+  const [dbListings, setDbListings] = useState<Listing[]>([]);
+
+  const mergedListings = (): Listing[] => {
+    const dbIds = new Set(dbListings.map((l) => l.id));
+    const seedsNotInDb = SEED_LISTINGS.filter((s) => !dbIds.has(s.id));
+    return [...dbListings, ...seedsNotInDb];
+  };
+
+  const listings = mergedListings();
 
   const refreshListings = useCallback(async () => {
-    const stored = await AsyncStorage.getItem("sello_listings");
-    if (stored) {
-      const parsed: Listing[] = JSON.parse(stored);
-      setListings([...SEED_LISTINGS, ...parsed]);
+    try {
+      const { listings: remote } = await apiGetListings();
+      setDbListings(remote as Listing[]);
+    } catch {
+      // API unavailable — keep seed listings only
     }
   }, []);
 
@@ -459,39 +468,26 @@ export function ListingsProvider({ children }: { children: React.ReactNode }) {
     refreshListings();
   }, [refreshListings]);
 
-  const saveUserListings = async (userListings: Listing[]) => {
-    await AsyncStorage.setItem("sello_listings", JSON.stringify(userListings));
-  };
-
-  const getUserListings = () => {
-    return listings.filter((l) => !l.id.startsWith("seed_"));
-  };
-
   const addListing = async (listing: Omit<Listing, "id" | "createdAt" | "updatedAt">): Promise<Listing> => {
-    const newListing: Listing = {
-      ...listing,
-      id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-    const userListings = [...getUserListings(), newListing];
-    await saveUserListings(userListings);
-    setListings([...SEED_LISTINGS, ...userListings]);
-    return newListing;
+    const id = `${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    const payload = { ...listing, id };
+    const { listing: created } = await apiCreateListing(payload);
+    setDbListings((prev) => [created as Listing, ...prev]);
+    return created as Listing;
   };
 
   const updateListing = async (id: string, data: Partial<Listing>) => {
-    const userListings = getUserListings().map((l) =>
-      l.id === id ? { ...l, ...data, updatedAt: new Date().toISOString() } : l
+    if (id.startsWith("seed_")) return;
+    await apiUpdateListing(id, data);
+    setDbListings((prev) =>
+      prev.map((l) => l.id === id ? { ...l, ...data, updatedAt: new Date().toISOString() } : l)
     );
-    await saveUserListings(userListings);
-    setListings([...SEED_LISTINGS, ...userListings]);
   };
 
   const deleteListing = async (id: string) => {
-    const userListings = getUserListings().filter((l) => l.id !== id);
-    await saveUserListings(userListings);
-    setListings([...SEED_LISTINGS, ...userListings]);
+    if (id.startsWith("seed_")) return;
+    await apiDeleteListing(id);
+    setDbListings((prev) => prev.filter((l) => l.id !== id));
   };
 
   const getListing = (id: string) => listings.find((l) => l.id === id);
