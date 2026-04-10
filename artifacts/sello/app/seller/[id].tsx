@@ -1,6 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
@@ -21,6 +20,7 @@ import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { useAuth } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
 import { useListings } from "@/context/ListingsContext";
+import { apiGetReviews, apiCreateReview } from "@/lib/api";
 
 export type Review = {
   id: string;
@@ -82,8 +82,15 @@ export default function SellerProfileScreen() {
 
   const loadReviews = async () => {
     try {
-      const stored = await AsyncStorage.getItem(`sello_reviews_${id}`);
-      setReviews(stored ? JSON.parse(stored) : []);
+      const { reviews: rows } = await apiGetReviews(id);
+      setReviews(rows.map((r: any) => ({
+        id: r.id,
+        rating: r.rating,
+        comment: r.comment ?? "",
+        reviewerName: r.reviewerName ?? r.reviewer_name,
+        reviewerId: r.reviewerId ?? r.reviewer_id,
+        date: typeof r.createdAt === "string" ? r.createdAt : new Date(r.createdAt).toISOString(),
+      })));
     } catch {
       setReviews([]);
     }
@@ -104,19 +111,14 @@ export default function SellerProfileScreen() {
     setSubmitting(true);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     try {
-      const newReview: Review = {
-        id: Date.now().toString(),
+      await apiCreateReview({
+        id: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        sellerId: id,
+        reviewerId: user.id,
+        reviewerName: user.name,
         rating: newRating,
         comment: newComment.trim(),
-        reviewerName: user.name,
-        reviewerId: user.id,
-        date: new Date().toISOString(),
-      };
-      // Save reviews to local storage
-      const stored = await AsyncStorage.getItem(`sello_reviews_${id}`);
-      const userReviews: Review[] = stored ? JSON.parse(stored) : [];
-      const updated = [...userReviews, newReview];
-      await AsyncStorage.setItem(`sello_reviews_${id}`, JSON.stringify(updated));
+      });
       await loadReviews();
       setShowReviewModal(false);
       setNewComment("");

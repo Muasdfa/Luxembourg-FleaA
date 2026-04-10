@@ -182,6 +182,26 @@ export async function apiDeleteConversation(conversationId: string) {
   return request<{ ok: boolean }>(`/chat/conversations/${conversationId}`, { method: "DELETE" });
 }
 
+// ── Reviews ──────────────────────────────────────────────────────────────────
+
+export async function apiGetReviews(sellerId: string) {
+  return request<{ reviews: any[] }>(`/reviews/${sellerId}`);
+}
+
+export async function apiCreateReview(payload: {
+  id: string;
+  sellerId: string;
+  reviewerId: string;
+  reviewerName: string;
+  rating: number;
+  comment: string;
+}) {
+  return request<{ review: any }>("/reviews", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
 // ── Stripe ───────────────────────────────────────────────────────────────────
 
 export async function apiCreateBoostCheckout(listingId: string, priceKey: "basic" | "standard" | "premium", userId: string) {

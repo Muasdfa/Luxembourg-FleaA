@@ -5,6 +5,7 @@ import adminRouter from "./admin";
 import listingsRouter from "./listings";
 import stripeRouter from "./stripe";
 import chatRouter from "./chat";
+import reviewsRouter from "./reviews";
 
 const router: IRouter = Router();
 
@@ -14,5 +15,6 @@ router.use(adminRouter);
 router.use(listingsRouter);
 router.use(stripeRouter);
 router.use(chatRouter);
+router.use(reviewsRouter);
 
 export default router;
