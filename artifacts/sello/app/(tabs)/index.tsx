@@ -1,7 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Dimensions,
@@ -123,16 +122,8 @@ export default function HomeScreen() {
     setRefreshing(false);
   };
 
-  const [viewedCats, setViewedCats] = useState<string[]>([]);
-
-  useEffect(() => {
-    AsyncStorage.getItem("sello_viewed_cats").then((raw) => {
-      if (raw) try { setViewedCats(JSON.parse(raw)); } catch {}
-    });
-  }, []);
-
   const activeListings = listings.filter((l) => l.active);
-  const sorted = [
+  const displayListings = [
     ...activeListings.filter((l) => l.boosted),
     ...activeListings.filter((l) => !l.boosted).sort(
       (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
@@ -140,12 +131,6 @@ export default function HomeScreen() {
   ];
 
   const userCity = user?.city || "Luxembourg City";
-
-  // Show personalized listings if the user has browsed categories,
-  // otherwise show everything (boosted first, then newest).
-  const displayListings = viewedCats.length > 0
-    ? sorted.filter((l) => viewedCats.includes(l.category) && l.sellerId !== user?.id)
-    : sorted;
 
   const rows: (typeof displayListings)[] = [];
   for (let i = 0; i < displayListings.length; i += 2) {
