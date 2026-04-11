@@ -34,6 +34,7 @@ export type Translations = {
   no: string;
   // Auth
   login: string;
+  loginShort: string;
   register: string;
   logout: string;
   email: string;
@@ -43,6 +44,7 @@ export type Translations = {
   forgotPassword: string;
   createAccount: string;
   alreadyHaveAccount: string;
+  alreadyHaveAccountLogIn: string;
   dontHaveAccount: string;
   // Home
   featured: string;
@@ -51,15 +53,32 @@ export type Translations = {
   viewAll: string;
   nearYou: string;
   noListings: string;
+  beFirstToSell: string;
   // Search
   searchPlaceholder: string;
+  searchInLuxembourg: string;
   filters: string;
   allCategories: string;
   sortBy: string;
+  sortByLabel: string;
   newest: string;
+  sortNewest: string;
+  sortPriceUp: string;
+  sortPriceDown: string;
   priceAsc: string;
   priceDesc: string;
+  priceRangeLabel: string;
+  priceAny: string;
+  priceUnder50: string;
+  cityLabel: string;
+  selectCity: string;
+  allCitiesInLuxembourg: string;
+  clearAll: string;
+  clearAllFilters: string;
   noResults: string;
+  result: string;
+  results: string;
+  tryDifferentKeywords: string;
   // Sell
   newListing: string;
   listingTitle: string;
@@ -101,20 +120,36 @@ export type Translations = {
   meetInPerson: string;
   // Profile / More
   profile: string;
+  tapToEditProfile: string;
   settings: string;
   language: string;
   theme: string;
+  appearance: string;
+  dark: string;
+  light: string;
+  systemDefault: string;
   darkMode: string;
   lightMode: string;
   notifications: string;
   privacyPolicy: string;
   termsOfService: string;
+  helpSupport: string;
+  savedItems: string;
+  inviteFriends: string;
+  freeBoosts: string;
+  boostListing: string;
+  adminPanel: string;
+  joinSello: string;
+  joinSelloSub: string;
   verification: string;
   verifiedBadge: string;
   notVerified: string;
   pendingVerification: string;
   getVerified: string;
   verificationRequired: string;
+  youAreVerified: string;
+  underReview: string;
+  verifyToGetBadge: string;
   // Verification
   verificationTitle: string;
   verificationDesc: string;
@@ -167,6 +202,7 @@ const translations: Record<Language, Translations> = {
     yes: "Yes",
     no: "No",
     login: "Login",
+    loginShort: "Log in",
     register: "Register",
     logout: "Logout",
     email: "Email",
@@ -176,6 +212,7 @@ const translations: Record<Language, Translations> = {
     forgotPassword: "Forgot Password?",
     createAccount: "Create Account",
     alreadyHaveAccount: "Already have an account?",
+    alreadyHaveAccountLogIn: "Already have an account? Log In",
     dontHaveAccount: "Don't have an account?",
     featured: "Featured",
     recentListings: "Recent Listings",
@@ -183,14 +220,31 @@ const translations: Record<Language, Translations> = {
     viewAll: "View All",
     nearYou: "Near You",
     noListings: "No listings yet",
+    beFirstToSell: "Be the first to sell something!",
     searchPlaceholder: "Search for anything...",
+    searchInLuxembourg: "Search in Luxembourg…",
     filters: "Filters",
     allCategories: "All Categories",
     sortBy: "Sort by",
+    sortByLabel: "SORT BY",
     newest: "Newest",
+    sortNewest: "Newest",
+    sortPriceUp: "Price ↑",
+    sortPriceDown: "Price ↓",
     priceAsc: "Price: Low to High",
     priceDesc: "Price: High to Low",
+    priceRangeLabel: "PRICE RANGE",
+    priceAny: "Any",
+    priceUnder50: "Under €50",
+    cityLabel: "CITY",
+    selectCity: "Select City",
+    allCitiesInLuxembourg: "All cities in Luxembourg",
+    clearAll: "Clear all",
+    clearAllFilters: "Clear all filters",
     noResults: "No results found",
+    result: "result",
+    results: "results",
+    tryDifferentKeywords: "Try different keywords or remove some filters",
     newListing: "New Listing",
     listingTitle: "Title",
     listingDescription: "Description",
@@ -228,20 +282,36 @@ const translations: Record<Language, Translations> = {
     cashOnly: "Cash only",
     meetInPerson: "Meet in person to exchange",
     profile: "Profile",
+    tapToEditProfile: "Tap to edit your profile",
     settings: "Settings",
     language: "Language",
     theme: "Theme",
+    appearance: "Appearance",
+    dark: "Dark",
+    light: "Light",
+    systemDefault: "System Default",
     darkMode: "Dark Mode",
     lightMode: "Light Mode",
     notifications: "Notifications",
     privacyPolicy: "Privacy Policy",
     termsOfService: "Terms of Service",
+    helpSupport: "Help & Support",
+    savedItems: "Saved",
+    inviteFriends: "Invite Friends",
+    freeBoosts: "Free Boosts",
+    boostListing: "Boost a Listing",
+    adminPanel: "Admin Panel",
+    joinSello: "Join SELLO",
+    joinSelloSub: "Create an account to sell items, save favourites, and chat with buyers.",
     verification: "Verification",
     verifiedBadge: "Verified Seller",
     notVerified: "Not Verified",
     pendingVerification: "Verification Pending",
     getVerified: "Get Verified",
     verificationRequired: "Verification Required",
+    youAreVerified: "You are verified ✓",
+    underReview: "Under review…",
+    verifyToGetBadge: "Verify to get the verified badge",
     verificationTitle: "Seller Verification",
     verificationDesc: "Upload your ID and a selfie to become a verified seller on SELLO. Only Luxembourg residents can be verified.",
     uploadID: "Upload ID Document",
@@ -289,6 +359,7 @@ const translations: Record<Language, Translations> = {
     yes: "Oui",
     no: "Non",
     login: "Connexion",
+    loginShort: "Se connecter",
     register: "S'inscrire",
     logout: "Déconnexion",
     email: "Email",
@@ -298,6 +369,7 @@ const translations: Record<Language, Translations> = {
     forgotPassword: "Mot de passe oublié?",
     createAccount: "Créer un compte",
     alreadyHaveAccount: "Vous avez déjà un compte?",
+    alreadyHaveAccountLogIn: "Vous avez déjà un compte? Se connecter",
     dontHaveAccount: "Pas encore de compte?",
     featured: "En vedette",
     recentListings: "Annonces récentes",
@@ -305,14 +377,31 @@ const translations: Record<Language, Translations> = {
     viewAll: "Voir tout",
     nearYou: "Près de vous",
     noListings: "Aucune annonce",
+    beFirstToSell: "Soyez le premier à vendre quelque chose!",
     searchPlaceholder: "Rechercher quelque chose...",
+    searchInLuxembourg: "Rechercher au Luxembourg…",
     filters: "Filtres",
     allCategories: "Toutes les catégories",
     sortBy: "Trier par",
+    sortByLabel: "TRIER PAR",
     newest: "Plus récent",
+    sortNewest: "Plus récent",
+    sortPriceUp: "Prix ↑",
+    sortPriceDown: "Prix ↓",
     priceAsc: "Prix: croissant",
     priceDesc: "Prix: décroissant",
+    priceRangeLabel: "FOURCHETTE DE PRIX",
+    priceAny: "Tous",
+    priceUnder50: "Moins de €50",
+    cityLabel: "VILLE",
+    selectCity: "Choisir une ville",
+    allCitiesInLuxembourg: "Toutes les villes du Luxembourg",
+    clearAll: "Tout effacer",
+    clearAllFilters: "Effacer tous les filtres",
     noResults: "Aucun résultat",
+    result: "résultat",
+    results: "résultats",
+    tryDifferentKeywords: "Essayez d'autres mots-clés ou supprimez des filtres",
     newListing: "Nouvelle annonce",
     listingTitle: "Titre",
     listingDescription: "Description",
@@ -350,20 +439,36 @@ const translations: Record<Language, Translations> = {
     cashOnly: "Espèces uniquement",
     meetInPerson: "Rencontre en personne pour l'échange",
     profile: "Profil",
+    tapToEditProfile: "Appuyer pour modifier le profil",
     settings: "Paramètres",
     language: "Langue",
     theme: "Thème",
+    appearance: "Apparence",
+    dark: "Sombre",
+    light: "Clair",
+    systemDefault: "Par défaut",
     darkMode: "Mode sombre",
     lightMode: "Mode clair",
     notifications: "Notifications",
     privacyPolicy: "Politique de confidentialité",
     termsOfService: "Conditions d'utilisation",
+    helpSupport: "Aide & Support",
+    savedItems: "Favoris",
+    inviteFriends: "Inviter des amis",
+    freeBoosts: "Boosts gratuits",
+    boostListing: "Booster une annonce",
+    adminPanel: "Panneau admin",
+    joinSello: "Rejoindre SELLO",
+    joinSelloSub: "Créez un compte pour vendre des articles, sauvegarder des favoris et discuter avec les acheteurs.",
     verification: "Vérification",
     verifiedBadge: "Vendeur vérifié",
     notVerified: "Non vérifié",
     pendingVerification: "Vérification en attente",
     getVerified: "Se faire vérifier",
     verificationRequired: "Vérification requise",
+    youAreVerified: "Vous êtes vérifié ✓",
+    underReview: "En cours d'examen…",
+    verifyToGetBadge: "Vérifiez-vous pour obtenir le badge",
     verificationTitle: "Vérification du vendeur",
     verificationDesc: "Téléchargez votre pièce d'identité et un selfie pour devenir un vendeur vérifié sur SELLO. Réservé aux résidents du Luxembourg.",
     uploadID: "Télécharger une pièce d'identité",
@@ -411,6 +516,7 @@ const translations: Record<Language, Translations> = {
     yes: "Ja",
     no: "Nein",
     login: "Anmelden",
+    loginShort: "Anmelden",
     register: "Registrieren",
     logout: "Abmelden",
     email: "E-Mail",
@@ -420,6 +526,7 @@ const translations: Record<Language, Translations> = {
     forgotPassword: "Passwort vergessen?",
     createAccount: "Konto erstellen",
     alreadyHaveAccount: "Haben Sie bereits ein Konto?",
+    alreadyHaveAccountLogIn: "Bereits ein Konto? Anmelden",
     dontHaveAccount: "Kein Konto?",
     featured: "Empfohlen",
     recentListings: "Neueste Anzeigen",
@@ -427,14 +534,31 @@ const translations: Record<Language, Translations> = {
     viewAll: "Alle anzeigen",
     nearYou: "In Ihrer Nähe",
     noListings: "Keine Anzeigen",
+    beFirstToSell: "Sei der Erste, der etwas verkauft!",
     searchPlaceholder: "Suche nach allem...",
+    searchInLuxembourg: "In Luxemburg suchen…",
     filters: "Filter",
     allCategories: "Alle Kategorien",
     sortBy: "Sortieren nach",
+    sortByLabel: "SORTIEREN NACH",
     newest: "Neueste",
+    sortNewest: "Neueste",
+    sortPriceUp: "Preis ↑",
+    sortPriceDown: "Preis ↓",
     priceAsc: "Preis: aufsteigend",
     priceDesc: "Preis: absteigend",
+    priceRangeLabel: "PREISBEREICH",
+    priceAny: "Alle",
+    priceUnder50: "Unter €50",
+    cityLabel: "STADT",
+    selectCity: "Stadt auswählen",
+    allCitiesInLuxembourg: "Alle Städte in Luxemburg",
+    clearAll: "Alles löschen",
+    clearAllFilters: "Alle Filter löschen",
     noResults: "Keine Ergebnisse",
+    result: "Ergebnis",
+    results: "Ergebnisse",
+    tryDifferentKeywords: "Versuchen Sie andere Stichwörter oder entfernen Sie Filter",
     newListing: "Neue Anzeige",
     listingTitle: "Titel",
     listingDescription: "Beschreibung",
@@ -472,20 +596,36 @@ const translations: Record<Language, Translations> = {
     cashOnly: "Nur Barzahlung",
     meetInPerson: "Persönlich treffen zum Tausch",
     profile: "Profil",
+    tapToEditProfile: "Tippen um Profil zu bearbeiten",
     settings: "Einstellungen",
     language: "Sprache",
     theme: "Design",
+    appearance: "Erscheinungsbild",
+    dark: "Dunkel",
+    light: "Hell",
+    systemDefault: "Systemstandard",
     darkMode: "Dunkelmodus",
     lightMode: "Hellmodus",
     notifications: "Benachrichtigungen",
     privacyPolicy: "Datenschutzrichtlinie",
     termsOfService: "Nutzungsbedingungen",
+    helpSupport: "Hilfe & Support",
+    savedItems: "Gespeichert",
+    inviteFriends: "Freunde einladen",
+    freeBoosts: "Gratis Boosts",
+    boostListing: "Anzeige boosten",
+    adminPanel: "Admin-Panel",
+    joinSello: "SELLO beitreten",
+    joinSelloSub: "Erstellen Sie ein Konto, um Artikel zu verkaufen, Favoriten zu speichern und mit Käufern zu chatten.",
     verification: "Verifizierung",
     verifiedBadge: "Verifizierter Verkäufer",
     notVerified: "Nicht verifiziert",
     pendingVerification: "Verifizierung ausstehend",
     getVerified: "Verifiziert werden",
     verificationRequired: "Verifizierung erforderlich",
+    youAreVerified: "Sie sind verifiziert ✓",
+    underReview: "Wird geprüft…",
+    verifyToGetBadge: "Verifizieren Sie sich für das verifizierte Abzeichen",
     verificationTitle: "Verkäuferverifizierung",
     verificationDesc: "Laden Sie Ihren Ausweis und ein Selfie hoch, um ein verifizierter Verkäufer bei SELLO zu werden. Nur für Luxemburger Einwohner.",
     uploadID: "Ausweis hochladen",
@@ -533,6 +673,7 @@ const translations: Record<Language, Translations> = {
     yes: "Jo",
     no: "Nee",
     login: "Umellen",
+    loginShort: "Umellen",
     register: "Registréieren",
     logout: "Ofmellen",
     email: "E-Mail",
@@ -540,23 +681,41 @@ const translations: Record<Language, Translations> = {
     name: "Numm",
     phone: "Telefon",
     forgotPassword: "Passwuert vergiess?",
-    createAccount: "Konto erstellen",
-    alreadyHaveAccount: "Hutt Dir schon e Konto?",
+    createAccount: "Konto uleeën",
+    alreadyHaveAccount: "Hutt Dir schonn e Konto?",
+    alreadyHaveAccountLogIn: "Hutt Dir schonn e Konto? Umellen",
     dontHaveAccount: "Keen Konto?",
-    featured: "Empfohlen",
+    featured: "Recommandéiert",
     recentListings: "Nei Annoncen",
     categories: "Kategorien",
     viewAll: "Alles gesinn",
-    nearYou: "Niert Iech",
-    noListings: "Keng Annoncen",
+    nearYou: "No Iech",
+    noListings: "Keng Annoncen nach",
+    beFirstToSell: "Sidd déi Éischt déi eppes verkafen!",
     searchPlaceholder: "Sicht no eppes...",
+    searchInLuxembourg: "Sicht a Lëtzebuerg…",
     filters: "Filter",
     allCategories: "All Kategorien",
     sortBy: "Sortéieren no",
-    newest: "Neusten",
-    priceAsc: "Präis: opsteigend",
-    priceDesc: "Präis: ofsteigend",
+    sortByLabel: "SORTÉIEREN",
+    newest: "Neist",
+    sortNewest: "Neist",
+    sortPriceUp: "Präis ↑",
+    sortPriceDown: "Präis ↓",
+    priceAsc: "Präis: opsteiend",
+    priceDesc: "Präis: ofsteiend",
+    priceRangeLabel: "PRÄISBERÄICH",
+    priceAny: "All",
+    priceUnder50: "Ënner €50",
+    cityLabel: "GEMENG",
+    selectCity: "Gemeng wielen",
+    allCitiesInLuxembourg: "All Gemengen a Lëtzebuerg",
+    clearAll: "Alles läschen",
+    clearAllFilters: "All Filter läschen",
     noResults: "Keng Resultater",
+    result: "Resultat",
+    results: "Resultater",
+    tryDifferentKeywords: "Probéiert aner Schlësselwieder oder läscht e puer Filter",
     newListing: "Nei Annonce",
     listingTitle: "Titel",
     listingDescription: "Beschreiwung",
@@ -577,8 +736,8 @@ const translations: Record<Language, Translations> = {
     conditionNew: "Nei",
     conditionLikeNew: "Wéi nei",
     conditionGood: "Gutt",
-    conditionFair: "Akzeptabel",
-    conditionPoor: "Schlecht",
+    conditionFair: "Acceptabel",
+    conditionPoor: "Mies",
     messages: "Messagen",
     noMessages: "Keng Messagen",
     typeMessage: "Message schreiwen...",
@@ -589,25 +748,41 @@ const translations: Record<Language, Translations> = {
     offerReceived: "Offer kritt",
     offerAccepted: "Offer ugeholl",
     offerDeclined: "Offer refuséiert",
-    acceptOffer: "Unhellen",
+    acceptOffer: "Akzeptéieren",
     declineOffer: "Refuséieren",
     cashOnly: "Nëmmen Baargeld",
     meetInPerson: "Perséinlech treffe fir ze tauschen",
     profile: "Profil",
+    tapToEditProfile: "Dréckt fir Ären Profil ze änneren",
     settings: "Astellungen",
     language: "Sprooch",
     theme: "Thema",
+    appearance: "Aussinn",
+    dark: "Donkel",
+    light: "Hell",
+    systemDefault: "Systemvirstell",
     darkMode: "Donkelmoodus",
     lightMode: "Hellmoodus",
     notifications: "Notifikatiounen",
     privacyPolicy: "Dateschutzpolitik",
     termsOfService: "Notzungsbedingungen",
+    helpSupport: "Hëllef & Support",
+    savedItems: "Gespäichert",
+    inviteFriends: "Frënn invitéieren",
+    freeBoosts: "Gratis Boosts",
+    boostListing: "Annonce boosten",
+    adminPanel: "Admin-Panel",
+    joinSello: "SELLO bäitrieden",
+    joinSelloSub: "Mellt Iech un fir Artikelen ze verkafen, Favoriten ze späicheren a mat Keefer ze schreiwen.",
     verification: "Verifizéierung",
     verifiedBadge: "Verifizéierte Verkeefer",
     notVerified: "Net verifizéiert",
     pendingVerification: "Verifizéierung aussteend",
     getVerified: "Verifizéiert ginn",
     verificationRequired: "Verifizéierung néideg",
+    youAreVerified: "Dir sidd verifizéiert ✓",
+    underReview: "Gëtt iwwerpréift…",
+    verifyToGetBadge: "Verifizéiert Iech fir de Verifizéierungsbadge ze kréien",
     verificationTitle: "Verkeefer Verifizéierung",
     verificationDesc: "Lued Ären Ausweis an e Selfie erop fir e verifizéierte Verkeefer op SELLO ze ginn. Nëmme fir Lëtzebuerger Awunner.",
     uploadID: "Ausweis eroplueden",

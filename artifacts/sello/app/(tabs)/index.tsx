@@ -178,7 +178,7 @@ export default function HomeScreen() {
               </Pressable>
             ) : (
               <Pressable onPress={() => router.push("/auth?mode=login")}>
-                <Text style={[styles.loginLink, { color: colors.primary }]}>Log in</Text>
+                <Text style={[styles.loginLink, { color: colors.primary }]}>{t.loginShort}</Text>
               </Pressable>
             )}
           </View>
@@ -260,9 +260,9 @@ export default function HomeScreen() {
         {displayListings.length === 0 ? (
           <View style={styles.emptyState}>
             <Text style={{ fontSize: 40 }}>🛍️</Text>
-            <Text style={[styles.emptyTitle, { color: colors.foreground }]}>No listings yet</Text>
+            <Text style={[styles.emptyTitle, { color: colors.foreground }]}>{t.noListings}</Text>
             <Text style={[styles.emptySubtitle, { color: colors.mutedForeground }]}>
-              Be the first to sell something!
+              {t.beFirstToSell}
             </Text>
           </View>
         ) : (

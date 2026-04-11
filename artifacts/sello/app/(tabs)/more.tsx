@@ -79,9 +79,9 @@ export default function MoreScreen() {
   const [themeModal, setThemeModal] = useState(false);
 
   const THEME_OPTIONS: { mode: ThemeMode; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
-    { mode: "light", label: "Light", icon: "sunny-outline" },
-    { mode: "dark", label: "Dark", icon: "moon-outline" },
-    { mode: "system", label: "System Default", icon: "phone-portrait-outline" },
+    { mode: "light", label: t.light, icon: "sunny-outline" },
+    { mode: "dark", label: t.dark, icon: "moon-outline" },
+    { mode: "system", label: t.systemDefault, icon: "phone-portrait-outline" },
   ];
 
   const verStatus = user?.verificationStatus;
@@ -89,7 +89,7 @@ export default function MoreScreen() {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={[styles.header, { backgroundColor: colors.background, paddingTop: topInset + 8 }]}>
-        <Text style={[styles.headerTitle, { color: colors.foreground }]}>Profile</Text>
+        <Text style={[styles.headerTitle, { color: colors.foreground }]}>{t.profile}</Text>
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120 }}>
@@ -122,7 +122,7 @@ export default function MoreScreen() {
                   )}
                 </View>
                 <Text style={[styles.profileSub, { color: colors.mutedForeground }]}>
-                  Tap to edit your profile
+                  {t.tapToEditProfile}
                 </Text>
               </View>
               <Ionicons name="chevron-forward" size={18} color={colors.mutedForeground} />
@@ -141,13 +141,13 @@ export default function MoreScreen() {
                 />
               </View>
               <View style={styles.verInfo}>
-                <Text style={[styles.verTitle, { color: colors.foreground }]}>Verification</Text>
+                <Text style={[styles.verTitle, { color: colors.foreground }]}>{t.verification}</Text>
                 <Text style={[styles.verSub, { color: colors.mutedForeground }]}>
                   {verStatus === "approved"
-                    ? "You are verified ✓"
+                    ? t.youAreVerified
                     : verStatus === "pending"
-                    ? "Under review…"
-                    : "Verify to get the verified badge"}
+                    ? t.underReview
+                    : t.verifyToGetBadge}
                 </Text>
               </View>
               <Ionicons name="chevron-forward" size={16} color={colors.mutedForeground} />
@@ -159,29 +159,29 @@ export default function MoreScreen() {
             <View style={[styles.rowGroup, { backgroundColor: colors.card, borderColor: colors.border }]}>
               <Row
                 icon="bag-handle-outline"
-                label="My Listings"
+                label={t.myListings}
                 onPress={() => router.push("/my-listings" as any)}
               />
               <Row
                 icon="heart-outline"
-                label="Saved"
+                label={t.savedItems}
                 onPress={() => router.push("/saved" as any)}
               />
               <Row
                 icon="people-outline"
-                label="Invite Friends"
-                badge="Free Boosts"
+                label={t.inviteFriends}
+                badge={t.freeBoosts}
                 onPress={() => router.push("/invite")}
               />
               <Row
                 icon="rocket-outline"
-                label="Boost a Listing"
+                label={t.boostListing}
                 onPress={() => router.push("/my-listings" as any)}
               />
               {user.isAdmin && (
                 <Row
                   icon="shield-half-outline"
-                  label="Admin Panel"
+                  label={t.adminPanel}
                   onPress={() => router.push("/admin")}
                   noBorder
                 />
@@ -196,18 +196,18 @@ export default function MoreScreen() {
             <View style={[styles.authIconWrap, { backgroundColor: colors.primary + "15" }]}>
               <Ionicons name="person-outline" size={36} color={colors.primary} />
             </View>
-            <Text style={[styles.authTitle, { color: colors.foreground }]}>Join SELLO</Text>
+            <Text style={[styles.authTitle, { color: colors.foreground }]}>{t.joinSello}</Text>
             <Text style={[styles.authSub, { color: colors.mutedForeground }]}>
-              Create an account to sell items, save favourites, and chat with buyers.
+              {t.joinSelloSub}
             </Text>
             <Pressable
               style={[styles.authBtn, { backgroundColor: colors.primary }]}
               onPress={() => router.push("/auth?mode=register")}
             >
-              <Text style={[styles.authBtnText, { color: colors.primaryForeground }]}>Create Account</Text>
+              <Text style={[styles.authBtnText, { color: colors.primaryForeground }]}>{t.createAccount}</Text>
             </Pressable>
             <Pressable onPress={() => router.push("/auth?mode=login")}>
-              <Text style={[styles.loginLink, { color: colors.primary }]}>Already have an account? Log In</Text>
+              <Text style={[styles.loginLink, { color: colors.primary }]}>{t.alreadyHaveAccountLogIn}</Text>
             </Pressable>
           </View>
         )}
@@ -216,14 +216,14 @@ export default function MoreScreen() {
         <View style={[styles.rowGroup, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <Row
             icon="language-outline"
-            label="Language"
+            label={t.language}
             value={LANGUAGES.find((l) => l.code === language)?.name}
             onPress={() => setLangModal(true)}
           />
           <Row
             icon="moon-outline"
-            label="Appearance"
-            value={themeMode === "dark" ? "Dark" : themeMode === "light" ? "Light" : "System"}
+            label={t.appearance}
+            value={themeMode === "dark" ? t.dark : themeMode === "light" ? t.light : t.systemDefault}
             onPress={() => setThemeModal(true)}
             noBorder
           />
@@ -235,7 +235,7 @@ export default function MoreScreen() {
         <View style={[styles.rowGroup, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <Row
             icon="help-circle-outline"
-            label="Help & Support"
+            label={t.helpSupport}
             badge="FAQ + AI"
             onPress={() => router.push("/support" as any)}
             noBorder
@@ -246,8 +246,8 @@ export default function MoreScreen() {
 
         {/* Legal */}
         <View style={[styles.rowGroup, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <Row icon="document-text-outline" label="Privacy Policy" onPress={() => router.push("/privacy")} />
-          <Row icon="newspaper-outline" label="Terms of Service" onPress={() => router.push("/terms")} noBorder />
+          <Row icon="document-text-outline" label={t.privacyPolicy} onPress={() => router.push("/privacy")} />
+          <Row icon="newspaper-outline" label={t.termsOfService} onPress={() => router.push("/terms")} noBorder />
         </View>
 
         <View style={styles.footer}>
@@ -261,7 +261,7 @@ export default function MoreScreen() {
         <View style={[styles.modal, { backgroundColor: colors.background }]}>
           <View style={[styles.modalHeader, { borderBottomColor: colors.border, backgroundColor: colors.card }]}>
             <View style={{ width: 40 }} />
-            <Text style={[styles.modalTitle, { color: colors.foreground }]}>Language</Text>
+            <Text style={[styles.modalTitle, { color: colors.foreground }]}>{t.language}</Text>
             <Pressable onPress={() => setLangModal(false)} style={styles.modalClose}>
               <Ionicons name="close" size={22} color={colors.foreground} />
             </Pressable>
@@ -287,7 +287,7 @@ export default function MoreScreen() {
         <View style={[styles.modal, { backgroundColor: colors.background }]}>
           <View style={[styles.modalHeader, { borderBottomColor: colors.border, backgroundColor: colors.card }]}>
             <View style={{ width: 40 }} />
-            <Text style={[styles.modalTitle, { color: colors.foreground }]}>Appearance</Text>
+            <Text style={[styles.modalTitle, { color: colors.foreground }]}>{t.appearance}</Text>
             <Pressable onPress={() => setThemeModal(false)} style={styles.modalClose}>
               <Ionicons name="close" size={22} color={colors.foreground} />
             </Pressable>

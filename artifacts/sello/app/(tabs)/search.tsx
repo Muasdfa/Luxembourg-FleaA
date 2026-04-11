@@ -18,7 +18,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ListingCardGrid } from "@/components/ListingCardGrid";
 import { useColors } from "@/hooks/useColors";
-import { useLanguage } from "@/context/LanguageContext";
+import { useLanguage, Translations } from "@/context/LanguageContext";
 import { Category, useListings } from "@/context/ListingsContext";
 import { LUXEMBOURG_CITIES_SORTED } from "@/constants/cities";
 
@@ -31,23 +31,35 @@ const CATEGORIES: Category[] = [
   "baby_kids", "health_beauty", "pets", "other",
 ];
 
-const CAT_LABELS: Record<Category, string> = {
-  electronics: "Electronics",
-  clothing: "Clothing",
-  furniture: "Furniture",
-  vehicles: "Vehicles",
-  sports: "Sports",
-  books: "Books",
-  toys: "Toys & Games",
-  garden: "Garden",
-  jewelry: "Jewelry",
-  art: "Art",
-  music: "Music",
-  baby_kids: "Baby & Kids",
-  health_beauty: "Health & Beauty",
-  pets: "Pets",
-  other: "Other",
-};
+function getCatLabels(t: Translations): Record<Category, string> {
+  return {
+    electronics: t.catElectronics,
+    clothing: t.catClothing,
+    furniture: t.catFurniture,
+    vehicles: t.catVehicles,
+    sports: t.catSports,
+    books: t.catBooks,
+    toys: t.catToys,
+    garden: t.catGarden,
+    jewelry: t.catJewelry,
+    art: t.catArt,
+    music: t.catMusic,
+    baby_kids: t.catBabyKids,
+    health_beauty: t.catHealthBeauty,
+    pets: t.catPets,
+    other: t.catOther,
+  };
+}
+
+function getPriceRanges(t: Translations) {
+  return [
+    { id: "any" as const, label: t.priceAny },
+    { id: "0_50" as const, label: t.priceUnder50 },
+    { id: "50_200" as const, label: "€50 – €200" },
+    { id: "200_500" as const, label: "€200 – €500" },
+    { id: "500_plus" as const, label: "€500+" },
+  ];
+}
 
 const CAT_EMOJI: Record<Category, string> = {
   electronics: "📱",
@@ -88,13 +100,6 @@ const CAT_COLORS: Record<Category, string> = {
 type SortOption = "newest" | "price_asc" | "price_desc";
 type PriceRange = "any" | "0_50" | "50_200" | "200_500" | "500_plus";
 
-const PRICE_RANGES: { id: PriceRange; label: string }[] = [
-  { id: "any", label: "Any" },
-  { id: "0_50", label: "Under €50" },
-  { id: "50_200", label: "€50 – €200" },
-  { id: "200_500", label: "€200 – €500" },
-  { id: "500_plus", label: "€500+" },
-];
 
 export default function SearchScreen() {
   const colors = useColors();
@@ -103,6 +108,9 @@ export default function SearchScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const inputRef = useRef<TextInput>(null);
+
+  const catLabels = getCatLabels(t);
+  const priceRanges = getPriceRanges(t);
 
   const [query, setQuery] = useState("");
   const [isFocused, setIsFocused] = useState(false);
@@ -172,7 +180,7 @@ export default function SearchScreen() {
             <TextInput
               ref={inputRef}
               style={[styles.searchInput, { color: colors.foreground }]}
-              placeholder="Search in Luxembourg…"
+              placeholder={t.searchInLuxembourg}
               placeholderTextColor={colors.mutedForeground}
               value={query}
               onChangeText={setQuery}
@@ -210,7 +218,7 @@ export default function SearchScreen() {
             {selectedCat && (
               <Pressable style={[styles.pill, { backgroundColor: colors.primary + "18", borderColor: colors.primary + "40" }]}
                 onPress={() => setSelectedCat(undefined)}>
-                <Text style={[styles.pillText, { color: colors.primary }]}>{CAT_EMOJI[selectedCat]} {CAT_LABELS[selectedCat]}</Text>
+                <Text style={[styles.pillText, { color: colors.primary }]}>{CAT_EMOJI[selectedCat]} {catLabels[selectedCat]}</Text>
                 <Ionicons name="close" size={12} color={colors.primary} />
               </Pressable>
             )}
@@ -225,12 +233,12 @@ export default function SearchScreen() {
             {priceRange !== "any" && (
               <Pressable style={[styles.pill, { backgroundColor: colors.muted, borderColor: colors.border }]}
                 onPress={() => setPriceRange("any")}>
-                <Text style={[styles.pillText, { color: colors.foreground }]}>{PRICE_RANGES.find(p => p.id === priceRange)?.label}</Text>
+                <Text style={[styles.pillText, { color: colors.foreground }]}>{priceRanges.find(p => p.id === priceRange)?.label}</Text>
                 <Ionicons name="close" size={12} color={colors.mutedForeground} />
               </Pressable>
             )}
             <Pressable style={[styles.pill, { backgroundColor: "transparent", borderColor: "transparent" }]} onPress={clearAll}>
-              <Text style={[styles.pillText, { color: colors.destructive }]}>Clear all</Text>
+              <Text style={[styles.pillText, { color: colors.destructive }]}>{t.clearAll}</Text>
             </Pressable>
           </ScrollView>
         )}
@@ -240,23 +248,23 @@ export default function SearchScreen() {
       {showFilters && (
         <View style={[styles.filtersPanel, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
           {/* Sort */}
-          <Text style={[styles.filterLabel, { color: colors.mutedForeground }]}>SORT BY</Text>
+          <Text style={[styles.filterLabel, { color: colors.mutedForeground }]}>{t.sortByLabel}</Text>
           <View style={styles.chipRow}>
             {(["newest", "price_asc", "price_desc"] as SortOption[]).map((s) => (
               <Pressable key={s}
                 style={[styles.chip, { backgroundColor: sort === s ? colors.foreground : colors.muted }]}
                 onPress={() => { setSort(s); Haptics.selectionAsync(); }}>
                 <Text style={[styles.chipText, { color: sort === s ? colors.background : colors.foreground }]}>
-                  {s === "newest" ? "Newest" : s === "price_asc" ? "Price ↑" : "Price ↓"}
+                  {s === "newest" ? t.sortNewest : s === "price_asc" ? t.sortPriceUp : t.sortPriceDown}
                 </Text>
               </Pressable>
             ))}
           </View>
 
           {/* Price Range */}
-          <Text style={[styles.filterLabel, { color: colors.mutedForeground, marginTop: 14 }]}>PRICE RANGE</Text>
+          <Text style={[styles.filterLabel, { color: colors.mutedForeground, marginTop: 14 }]}>{t.priceRangeLabel}</Text>
           <View style={styles.chipRow}>
-            {PRICE_RANGES.map((p) => (
+            {priceRanges.map((p) => (
               <Pressable key={p.id}
                 style={[styles.chip, { backgroundColor: priceRange === p.id ? colors.primary : colors.muted }]}
                 onPress={() => { setPriceRange(p.id); Haptics.selectionAsync(); }}>
@@ -266,21 +274,21 @@ export default function SearchScreen() {
           </View>
 
           {/* City */}
-          <Text style={[styles.filterLabel, { color: colors.mutedForeground, marginTop: 14 }]}>CITY</Text>
+          <Text style={[styles.filterLabel, { color: colors.mutedForeground, marginTop: 14 }]}>{t.cityLabel}</Text>
           <Pressable
             style={[styles.cityPicker, { backgroundColor: colors.muted, borderColor: selectedCity ? colors.primary : colors.border }]}
             onPress={() => setShowCityModal(true)}
           >
             <Ionicons name="location-outline" size={15} color={selectedCity ? colors.primary : colors.mutedForeground} />
             <Text style={[styles.cityPickerText, { color: selectedCity ? colors.foreground : colors.mutedForeground }]}>
-              {selectedCity ?? "All cities in Luxembourg"}
+              {selectedCity ?? t.allCitiesInLuxembourg}
             </Text>
             <Ionicons name="chevron-down" size={14} color={colors.mutedForeground} />
           </Pressable>
 
           {activeFilterCount > 0 && (
             <Pressable onPress={clearAll} style={styles.clearBtn}>
-              <Text style={[styles.clearText, { color: colors.destructive }]}>Clear all filters</Text>
+              <Text style={[styles.clearText, { color: colors.destructive }]}>{t.clearAllFilters}</Text>
             </Pressable>
           )}
         </View>
@@ -299,8 +307,8 @@ export default function SearchScreen() {
           ListHeaderComponent={
             results.length > 0 ? (
               <Text style={[styles.resultCount, { color: colors.mutedForeground }]}>
-                {results.length} {results.length === 1 ? "result" : "results"}
-                {selectedCat ? ` in ${CAT_LABELS[selectedCat]}` : ""}
+                {results.length} {results.length === 1 ? t.result : t.results}
+                {selectedCat ? ` in ${catLabels[selectedCat]}` : ""}
                 {selectedCity ? ` · ${selectedCity}` : " · Luxembourg"}
               </Text>
             ) : null
@@ -308,9 +316,9 @@ export default function SearchScreen() {
           ListEmptyComponent={
             <View style={styles.emptyBox}>
               <Text style={{ fontSize: 48 }}>🔍</Text>
-              <Text style={[styles.emptyTitle, { color: colors.foreground }]}>No results found</Text>
+              <Text style={[styles.emptyTitle, { color: colors.foreground }]}>{t.noResults}</Text>
               <Text style={[styles.emptySubtitle, { color: colors.mutedForeground }]}>
-                Try different keywords or remove some filters
+                {t.tryDifferentKeywords}
               </Text>
             </View>
           }
@@ -331,7 +339,7 @@ export default function SearchScreen() {
               ]}
               onPress={() => handleCategoryPress(cat)}
             >
-              <Text style={[styles.catLabel, { color: colors.foreground }]}>{CAT_LABELS[cat]}</Text>
+              <Text style={[styles.catLabel, { color: colors.foreground }]}>{catLabels[cat]}</Text>
               <Text style={styles.catEmoji}>{CAT_EMOJI[cat]}</Text>
             </Pressable>
           )}
@@ -342,7 +350,7 @@ export default function SearchScreen() {
       <Modal visible={showCityModal} animationType="slide" presentationStyle="pageSheet">
         <View style={[styles.modal, { backgroundColor: colors.background }]}>
           <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
-            <Text style={[styles.modalTitle, { color: colors.foreground }]}>Select City</Text>
+            <Text style={[styles.modalTitle, { color: colors.foreground }]}>{t.selectCity}</Text>
             <Pressable onPress={() => { setShowCityModal(false); setCitySearch(""); }}>
               <Ionicons name="close" size={24} color={colors.foreground} />
             </Pressable>
@@ -373,7 +381,7 @@ export default function SearchScreen() {
                 size={20}
                 color={!selectedCity ? colors.primary : colors.mutedForeground}
               />
-              <Text style={[styles.cityName, { color: colors.foreground }]}>All cities in Luxembourg</Text>
+              <Text style={[styles.cityName, { color: colors.foreground }]}>{t.allCitiesInLuxembourg}</Text>
             </TouchableOpacity>
             {filteredCities.map((city) => (
               <TouchableOpacity
