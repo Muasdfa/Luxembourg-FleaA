@@ -94,9 +94,9 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <ErrorBoundary>
-        <QueryClientProvider client={queryClient}>
-          <ThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider>
+          <ErrorBoundary>
             <LanguageProvider>
               <AuthProvider>
                 <ListingsProvider>
@@ -110,9 +110,9 @@ export default function RootLayout() {
                 </ListingsProvider>
               </AuthProvider>
             </LanguageProvider>
-          </ThemeProvider>
-        </QueryClientProvider>
-      </ErrorBoundary>
+          </ErrorBoundary>
+        </ThemeProvider>
+      </QueryClientProvider>
     </SafeAreaProvider>
   );
 }

@@ -218,7 +218,7 @@ export default function SellScreen() {
   const colors = useColors();
   const { t } = useLanguage();
   const { user } = useAuth();
-  const { addListing } = useListings();
+  const { addListing, listings } = useListings();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const topInset = Platform.OS === "web" ? 67 : insets.top;
