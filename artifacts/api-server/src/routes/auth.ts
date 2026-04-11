@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db, usersTable } from "@workspace/db";
+import { db, usersTable, listingsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 
 const router = Router();
@@ -72,6 +72,14 @@ router.patch("/auth/profile", async (req, res) => {
     } = updates;
     const [updated] = await db.update(usersTable).set(safeUpdates).where(eq(usersTable.id, userId)).returning();
     if (!updated) return res.status(404).json({ error: "User not found" });
+
+    // If avatar changed, sync it to all the user's existing listings
+    if ("avatar" in safeUpdates) {
+      await db.update(listingsTable)
+        .set({ sellerAvatar: safeUpdates.avatar ?? null })
+        .where(eq(listingsTable.sellerId, userId));
+    }
+
     const { password: __pw, ...safeUser } = updated;
     return res.json({ user: safeUser });
   } catch (err) {

@@ -257,13 +257,16 @@ export default function ListingDetailScreen() {
             onPress={() => router.push(`/seller/${listing.sellerId}` as any)}
           >
             <View style={[styles.sellerAvatar, { backgroundColor: colors.primary }]}>
-              {listing.sellerAvatar ? (
-                <Image source={{ uri: listing.sellerAvatar }} style={styles.sellerAvatarImg} />
-              ) : (
-                <Text style={[styles.sellerAvatarText, { color: colors.primaryForeground }]}>
-                  {listing.sellerName.charAt(0).toUpperCase()}
-                </Text>
-              )}
+              {(() => {
+                const avatarUri = listing.sellerId === user?.id ? (user?.avatar ?? listing.sellerAvatar) : listing.sellerAvatar;
+                return avatarUri ? (
+                  <Image source={{ uri: avatarUri }} style={styles.sellerAvatarImg} />
+                ) : (
+                  <Text style={[styles.sellerAvatarText, { color: colors.primaryForeground }]}>
+                    {listing.sellerName.charAt(0).toUpperCase()}
+                  </Text>
+                );
+              })()}
             </View>
             <View style={styles.sellerInfo}>
               <View style={styles.sellerNameRow}>
