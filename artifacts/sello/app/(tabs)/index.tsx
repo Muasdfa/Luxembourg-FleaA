@@ -5,6 +5,7 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   Dimensions,
   FlatList,
+  Image,
   Platform,
   Pressable,
   RefreshControl,
@@ -167,9 +168,13 @@ export default function HomeScreen() {
                 style={[styles.avatarBtn, { backgroundColor: colors.primary }]}
                 onPress={() => router.push("/(tabs)/more")}
               >
-                <Text style={[styles.avatarText, { color: colors.primaryForeground }]}>
-                  {user.name.charAt(0).toUpperCase()}
-                </Text>
+                {user.avatar ? (
+                  <Image source={{ uri: user.avatar }} style={{ width: 34, height: 34, borderRadius: 17 }} />
+                ) : (
+                  <Text style={[styles.avatarText, { color: colors.primaryForeground }]}>
+                    {user.name.charAt(0).toUpperCase()}
+                  </Text>
+                )}
               </Pressable>
             ) : (
               <Pressable onPress={() => router.push("/auth?mode=login")}>
