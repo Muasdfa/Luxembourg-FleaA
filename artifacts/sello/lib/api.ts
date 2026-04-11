@@ -217,3 +217,12 @@ export async function apiCreateBoostCheckout(listingId: string, priceKey: "basic
     body: JSON.stringify({ listingId, priceKey, userId }),
   });
 }
+
+// ── AI Pricing ───────────────────────────────────────────────────────────────
+
+export async function apiSuggestPrice(title: string, condition: string, category: string) {
+  return request<{ sellFast: number; balanced: number; maxProfit: number }>("/pricing/suggest", {
+    method: "POST",
+    body: JSON.stringify({ title, condition, category }),
+  });
+}

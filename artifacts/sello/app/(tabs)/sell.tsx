@@ -4,6 +4,7 @@ import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 import React, { useCallback, useState } from "react";
 import {
+  ActivityIndicator,
   Alert,
   Image,
   Platform,
@@ -19,7 +20,9 @@ import { useAuth } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
 import { useLanguage } from "@/context/LanguageContext";
 import { Category, Condition, useListings } from "@/context/ListingsContext";
-import { getPriceSuggestions, PriceSuggestion } from "@/lib/pricingSuggestions";
+import { apiSuggestPrice } from "@/lib/api";
+
+type AiPrices = { sellFast: number; balanced: number; maxProfit: number };
 
 const CATEGORIES: Category[] = [
   "electronics","clothing","furniture","vehicles","sports",
@@ -232,6 +235,8 @@ export default function SellScreen() {
   const [details, setDetails] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [showPricing, setShowPricing] = useState(false);
+  const [aiPrices, setAiPrices] = useState<AiPrices | null>(null);
+  const [aiLoading, setAiLoading] = useState(false);
 
   const setDetail = useCallback((key: string, value: string) => {
     setDetails((prev) => ({ ...prev, [key]: value }));
@@ -240,8 +245,26 @@ export default function SellScreen() {
   const handleCategoryChange = (cat: Category) => {
     setCategory(cat);
     setDetails({});
+    setAiPrices(null);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   };
+
+  const handleSuggestPrice = useCallback(async () => {
+    if (!title.trim()) return;
+    setAiLoading(true);
+    setShowPricing(true);
+    setAiPrices(null);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    try {
+      const result = await apiSuggestPrice(title.trim(), condition, category);
+      setAiPrices(result);
+    } catch {
+      Alert.alert("Could not get suggestions", "Check your connection and try again.");
+      setShowPricing(false);
+    } finally {
+      setAiLoading(false);
+    }
+  }, [title, condition, category]);
 
   const pickImages = useCallback(async () => {
     if (images.length >= 20) { Alert.alert(t.maxPhotos); return; }
@@ -472,18 +495,21 @@ export default function SellScreen() {
         <View style={[styles.sectionCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <View style={styles.priceLabelRow}>
             <Text style={[styles.sectionCardLabel, { color: colors.foreground }]}>💰 Price</Text>
-            {(() => {
-              const suggestions = getPriceSuggestions(category, listings);
-              if (!suggestions) return null;
-              return (
-                <Pressable
-                  onPress={() => { setShowPricing((v) => !v); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}
-                  style={[styles.suggestBtn, { backgroundColor: colors.primary + "15", borderColor: colors.primary + "40" }]}
-                >
-                  <Text style={[styles.suggestBtnText, { color: colors.primary }]}>✨ Suggest</Text>
-                </Pressable>
-              );
-            })()}
+            <Pressable
+              onPress={handleSuggestPrice}
+              disabled={!title.trim() || aiLoading}
+              style={[
+                styles.suggestBtn,
+                { backgroundColor: colors.primary + "15", borderColor: colors.primary + "40" },
+                (!title.trim() || aiLoading) && { opacity: 0.4 },
+              ]}
+            >
+              {aiLoading ? (
+                <ActivityIndicator size="small" color={colors.primary} style={{ marginHorizontal: 4 }} />
+              ) : (
+                <Text style={[styles.suggestBtnText, { color: colors.primary }]}>✨ AI Suggest</Text>
+              )}
+            </Pressable>
           </View>
           <View style={[styles.fieldRow, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
             <View style={styles.priceRow}>
@@ -498,12 +524,21 @@ export default function SellScreen() {
               />
             </View>
           </View>
-          {showPricing && (() => {
-            const suggestions = getPriceSuggestions(category, listings);
-            if (!suggestions) return null;
-            return (
-              <View style={[styles.pricingPanel, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
-                {suggestions.map((s) => (
+          {showPricing && (
+            <View style={[styles.pricingPanel, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
+              {aiLoading ? (
+                <View style={{ alignItems: "center", paddingVertical: 16 }}>
+                  <ActivityIndicator size="small" color={colors.primary} />
+                  <Text style={[styles.pricingSub, { color: colors.mutedForeground, marginTop: 8 }]}>
+                    Analysing "{title.trim()}"…
+                  </Text>
+                </View>
+              ) : aiPrices ? (
+                [
+                  { label: "Sell Fast", sublabel: "Aggressive undercut — quick sale within days", price: aiPrices.sellFast, emoji: "⚡", color: "#EF4444" },
+                  { label: "Balanced", sublabel: "Fair market value — sells within 1–2 weeks", price: aiPrices.balanced, emoji: "⚖️", color: "#5BC984" },
+                  { label: "Max Profit", sublabel: "Top of market — takes longer but earns more", price: aiPrices.maxProfit, emoji: "💰", color: "#F59E0B" },
+                ].map((s) => (
                   <Pressable
                     key={s.label}
                     style={[styles.pricingOption, { backgroundColor: s.color + "12", borderColor: s.color + "40" }]}
@@ -516,10 +551,10 @@ export default function SellScreen() {
                     </View>
                     <Text style={[styles.pricingPrice, { color: s.color }]}>€{s.price}</Text>
                   </Pressable>
-                ))}
-              </View>
-            );
-          })()}
+                ))
+              ) : null}
+            </View>
+          )}
         </View>
 
         {/* ── Section 5: Category Specs (optional) ── */}
