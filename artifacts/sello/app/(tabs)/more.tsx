@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useFocusEffect, useRouter } from "expo-router";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useState } from "react";
 import {
   Image,
   Modal,
@@ -17,9 +17,6 @@ import { useAuth } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
 import { useLanguage, Language, LANGUAGES } from "@/context/LanguageContext";
 import { useTheme, ThemeMode } from "@/context/ThemeContext";
-import { getLevel, getNextLevel, xpProgress } from "@/lib/gamification";
-import { useListings } from "@/context/ListingsContext";
-import { apiGetReviews } from "@/lib/api";
 
 type RowProps = {
   icon: keyof typeof Ionicons.glyphMap;
@@ -67,22 +64,12 @@ export default function MoreScreen() {
   const { t, language, setLanguage } = useLanguage();
   const { themeMode, setThemeMode } = useTheme();
   const { user, refreshProfile } = useAuth();
-  const { listings } = useListings();
-  const [myReviews, setMyReviews] = useState<{ rating: number }[]>([]);
 
   useFocusEffect(
     useCallback(() => {
       refreshProfile();
     }, [])
   );
-
-  useEffect(() => {
-    if (user) {
-      apiGetReviews(user.id).then(({ reviews }) => {
-        setMyReviews(reviews.map((r: any) => ({ rating: r.rating })));
-      }).catch(() => {});
-    }
-  }, [user?.id]);
 
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -165,33 +152,6 @@ export default function MoreScreen() {
               </View>
               <Ionicons name="chevron-forward" size={16} color={colors.mutedForeground} />
             </Pressable>
-
-            {/* XP / Level card */}
-            {(() => {
-              const xp = user.xp ?? 0;
-              const level = getLevel(xp);
-              const nextLevel = getNextLevel(xp);
-              const progress = xpProgress(xp);
-              const myListingCount = listings.filter((l) => l.sellerId === user.id).length;
-              return (
-                <View style={[styles.xpCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                  <View style={styles.xpLevelRow}>
-                    <Text style={styles.xpEmoji}>{level.emoji}</Text>
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.xpLevelName, { color: colors.foreground }]}>{level.name}</Text>
-                      <Text style={[styles.xpCount, { color: colors.mutedForeground }]}>{xp} XP{nextLevel ? ` · ${nextLevel.minXp - xp} to ${nextLevel.name}` : " · Max Level!"}</Text>
-                    </View>
-                  </View>
-                  <View style={[styles.xpBarBg, { backgroundColor: colors.muted }]}>
-                    <View style={[styles.xpBarFill, { backgroundColor: level.color, width: `${Math.round(progress * 100)}%` }]} />
-                  </View>
-                  <View style={styles.xpStatsRow}>
-                    <Text style={[styles.xpStat, { color: colors.mutedForeground }]}>⭐ {myReviews.length} reviews</Text>
-                    <Text style={[styles.xpStat, { color: colors.mutedForeground }]}>🏷️ {myListingCount} listings</Text>
-                  </View>
-                </View>
-              );
-            })()}
 
             <Divider />
 
@@ -398,24 +358,6 @@ const styles = StyleSheet.create({
   verInfo: { flex: 1, gap: 2 },
   verTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
   verSub: { fontSize: 13, fontFamily: "Inter_400Regular" },
-
-  // XP card
-  xpCard: {
-    marginHorizontal: 16,
-    marginTop: 8,
-    borderRadius: 16,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: 14,
-    gap: 10,
-  },
-  xpLevelRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  xpEmoji: { fontSize: 28 },
-  xpLevelName: { fontSize: 16, fontFamily: "Inter_700Bold" },
-  xpCount: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 1 },
-  xpBarBg: { height: 8, borderRadius: 4, overflow: "hidden" },
-  xpBarFill: { height: 8, borderRadius: 4, minWidth: 4 },
-  xpStatsRow: { flexDirection: "row", gap: 16 },
-  xpStat: { fontSize: 11, fontFamily: "Inter_400Regular" },
 
   // Divider
   divider: { height: 12 },
