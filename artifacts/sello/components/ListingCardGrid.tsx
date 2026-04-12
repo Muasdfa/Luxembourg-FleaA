@@ -118,11 +118,19 @@ export function ListingCardGrid({ listing, style }: Props) {
         {/* Bottom row: seller name left | stats right */}
         <View style={styles.bottomRow}>
           <View style={styles.sellerRow}>
-            <View style={[styles.sellerDot, { backgroundColor: colors.primary + "55" }]}>
-              <Text style={[styles.sellerInitial, { color: colors.primary }]}>
-                {(listing.sellerName ?? "?").charAt(0).toUpperCase()}
-              </Text>
-            </View>
+            {listing.sellerAvatar ? (
+              <Image
+                source={{ uri: listing.sellerAvatar }}
+                style={[styles.sellerDot, { overflow: "hidden" }]}
+                resizeMode="cover"
+              />
+            ) : (
+              <View style={[styles.sellerDot, { backgroundColor: colors.primary + "55" }]}>
+                <Text style={[styles.sellerInitial, { color: colors.primary }]}>
+                  {(listing.sellerName ?? "?").charAt(0).toUpperCase()}
+                </Text>
+              </View>
+            )}
             <Text style={[styles.sellerName, { color: colors.mutedForeground }]} numberOfLines={1}>
               {listing.sellerName ?? "Seller"}
             </Text>

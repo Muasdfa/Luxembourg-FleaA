@@ -63,7 +63,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
-    AsyncStorage.getItem("sello_user").then((stored) => {
+    AsyncStorage.getItem("sello_user").then(async (stored) => {
+      let cachedUser: User | null = null;
       if (stored) {
         try {
           const parsed = JSON.parse(stored);
@@ -71,19 +72,42 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           if (parsed?.id === "admin") {
             AsyncStorage.removeItem("sello_user");
           } else {
-            setUser(toUser(parsed));
+            cachedUser = toUser(parsed);
+            setUser(cachedUser);
           }
         } catch {
           setUser(null);
         }
       }
       setIsLoading(false);
+
+      // Eagerly fetch latest profile (including avatar) from API right after
+      // loading the cached session. This restores the avatar on every reload
+      // without waiting for the 30-second polling interval.
+      if (cachedUser && !cachedUser.isAdmin) {
+        try {
+          const { user: raw } = await apiGetProfile(cachedUser.id);
+          setUser((prev) => {
+            if (!prev) return prev;
+            return toUser({ ...prev, ...raw });
+          });
+        } catch {
+          // silently keep cached data — network may be unavailable
+        }
+      }
     });
   }, []);
 
   const saveSession = async (u: User) => {
     setUser(u);
-    await AsyncStorage.setItem("sello_user", JSON.stringify(u));
+    // Strip avatar (can be large base64) before persisting to avoid quota errors.
+    // Avatar is always fetched fresh from the API on startup.
+    const { avatar: _av, ...forStorage } = u;
+    try {
+      await AsyncStorage.setItem("sello_user", JSON.stringify(forStorage));
+    } catch {
+      // If storage quota still exceeded, silently ignore — in-memory state is correct.
+    }
   };
 
   // Poll the DB every 30 s to keep verificationStatus (and other fields) in sync.
