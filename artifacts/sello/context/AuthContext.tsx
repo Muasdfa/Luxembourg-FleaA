@@ -84,7 +84,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // Eagerly fetch latest profile (including avatar) from API right after
       // loading the cached session. This restores the avatar on every reload
       // without waiting for the 30-second polling interval.
-      if (cachedUser && !cachedUser.isAdmin) {
+      if (cachedUser) {
         try {
           const { user: raw } = await apiGetProfile(cachedUser.id);
           setUser((prev) => {
@@ -179,14 +179,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const updateProfile = async (data: Partial<User>) => {
     if (!user) return;
     const updated = { ...user, ...data };
-    if (!user.isAdmin) {
-      try {
-        const { user: raw } = await apiUpdateProfile(user.id, data);
-        await saveSession(toUser({ ...updated, ...raw }));
-        return;
-      } catch {
-        // fall through to local-only update
-      }
+    try {
+      const { user: raw } = await apiUpdateProfile(user.id, data);
+      await saveSession(toUser({ ...updated, ...raw }));
+      return;
+    } catch {
+      // fall through to local-only update
     }
     await saveSession(updated);
   };

@@ -84,6 +84,12 @@ export async function apiUpdateVerification(userId: string, status: "approved" |
   });
 }
 
+export async function apiDeleteVerification(userId: string) {
+  return request<{ ok: boolean }>(`/admin/verifications/${userId}`, {
+    method: "DELETE",
+  });
+}
+
 // ── Listings ────────────────────────────────────────────────────────────────
 
 async function uriToBase64(uri: string): Promise<string> {

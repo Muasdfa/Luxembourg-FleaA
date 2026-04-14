@@ -17,7 +17,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth, User, VerificationStatus } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
 import { useLanguage } from "@/context/LanguageContext";
-import { apiGetVerifications, apiUpdateVerification } from "@/lib/api";
+import { apiGetVerifications, apiUpdateVerification, apiDeleteVerification } from "@/lib/api";
 
 export default function AdminScreen() {
   const colors = useColors();
@@ -53,6 +53,29 @@ export default function AdminScreen() {
     } catch (err) {
       Alert.alert("Error", "Could not update verification status");
     }
+  };
+
+  const handleDeleteVerification = (targetUser: User) => {
+    Alert.alert(
+      "Delete Verification",
+      `Remove ${targetUser.name}'s verification request? This will reset their status to none and delete their submitted documents.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+            try {
+              await apiDeleteVerification(targetUser.id);
+              await loadPendingUsers();
+            } catch {
+              Alert.alert("Error", "Could not delete verification");
+            }
+          },
+        },
+      ]
+    );
   };
 
   if (!user?.isAdmin) {
@@ -235,6 +258,17 @@ export default function AdminScreen() {
                 )}
               </View>
             )}
+
+            {/* Delete — always visible, removes the request entirely */}
+            <View style={[styles.deleteRow, { borderTopColor: colors.border }]}>
+              <Pressable
+                style={[styles.deleteBtn, { borderColor: colors.destructive + "60" }]}
+                onPress={() => handleDeleteVerification(item)}
+              >
+                <Ionicons name="trash-outline" size={14} color={colors.destructive} />
+                <Text style={[styles.deleteText, { color: colors.destructive }]}>Delete Request</Text>
+              </Pressable>
+            </View>
           </View>
         )}
         ListEmptyComponent={
@@ -284,6 +318,9 @@ const styles = StyleSheet.create({
   actions: { flexDirection: "row", gap: 8, padding: 12, borderTopWidth: 1 },
   actionBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", paddingVertical: 10, gap: 6 },
   actionText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
+  deleteRow: { paddingHorizontal: 12, paddingBottom: 12, borderTopWidth: 1 },
+  deleteBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 8, borderRadius: 8, borderWidth: 1 },
+  deleteText: { fontSize: 13, fontFamily: "Inter_500Medium" },
   empty: { alignItems: "center", paddingTop: 60, gap: 8 },
   emptyText: { fontSize: 16, fontFamily: "Inter_600SemiBold" },
   emptySub: { fontSize: 13, fontFamily: "Inter_400Regular", textAlign: "center", paddingHorizontal: 32 },

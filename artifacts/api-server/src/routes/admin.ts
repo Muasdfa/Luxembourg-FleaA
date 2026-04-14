@@ -45,4 +45,25 @@ router.patch("/admin/verifications/:userId", async (req, res) => {
   }
 });
 
+// DELETE /api/admin/verifications/:userId — wipe the verification request entirely
+router.delete("/admin/verifications/:userId", async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const [updated] = await db
+      .update(usersTable)
+      .set({
+        verificationStatus: "none",
+        verificationIdImage: null,
+        verificationSelfieImage: null,
+      })
+      .where(eq(usersTable.id, userId))
+      .returning({ id: usersTable.id });
+    if (!updated) return res.status(404).json({ error: "User not found" });
+    return res.json({ ok: true });
+  } catch (err) {
+    console.error("admin delete verification error", err);
+    return res.status(500).json({ error: "Server error" });
+  }
+});
+
 export default router;
