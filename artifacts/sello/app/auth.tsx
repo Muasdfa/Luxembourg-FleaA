@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Image,
   KeyboardAvoidingView,
@@ -19,6 +19,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
+import { apiSendOtp, apiVerifyOtp } from "@/lib/api";
 import { LUXEMBOURG_CITIES_SORTED } from "@/constants/cities";
 
 export default function AuthScreen() {
@@ -31,6 +32,8 @@ export default function AuthScreen() {
   const [mode, setMode] = useState<"login" | "register">(
     params.mode === "register" ? "register" : "login"
   );
+
+  // Form fields
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("+352 ");
@@ -42,6 +45,30 @@ export default function AuthScreen() {
   const [showCityModal, setShowCityModal] = useState(false);
   const [citySearch, setCitySearch] = useState("");
   const [avatar, setAvatar] = useState<string | null>(null);
+
+  // OTP step
+  const [step, setStep] = useState<"form" | "otp">("form");
+  const [otpDigits, setOtpDigits] = useState(["", "", "", "", "", ""]);
+  const [otpError, setOtpError] = useState("");
+  const [devCode, setDevCode] = useState<string | undefined>(undefined);
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const cooldownRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const otpRefs = useRef<(TextInput | null)[]>([]);
+
+  useEffect(() => {
+    return () => { if (cooldownRef.current) clearInterval(cooldownRef.current); };
+  }, []);
+
+  const startCooldown = () => {
+    setResendCooldown(60);
+    if (cooldownRef.current) clearInterval(cooldownRef.current);
+    cooldownRef.current = setInterval(() => {
+      setResendCooldown((n) => {
+        if (n <= 1) { clearInterval(cooldownRef.current!); return 0; }
+        return n - 1;
+      });
+    }, 1000);
+  };
 
   const pickAvatar = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -62,7 +89,8 @@ export default function AuthScreen() {
     const e: Record<string, string> = {};
     if (mode === "register" && !name.trim()) e.name = "Name is required";
     if (!email.trim() || !email.includes("@")) e.email = "Valid email required";
-    if (mode === "register" && !phone.trim()) e.phone = "Phone number is required";
+    if (mode === "register" && phone.trim().replace(/\D/g, "").length < 8)
+      e.phone = "Enter a valid phone number";
     if (!password || password.length < 6) e.password = "Password must be at least 6 characters";
     setErrors(e);
     return Object.keys(e).length === 0;
@@ -81,13 +109,75 @@ export default function AuthScreen() {
           router.replace("/(tabs)");
         }
       } else {
-        const ok = await register(name.trim(), email.trim(), password, phone.trim(), city, avatar ?? undefined);
-        if (!ok) {
-          setErrors({ email: "This email is already registered" });
-        } else {
-          router.replace("/(tabs)");
-        }
+        // Send OTP before registering
+        const { sent, devCode: dc } = await apiSendOtp(phone.trim());
+        setDevCode(dc);
+        setOtpDigits(["", "", "", "", "", ""]);
+        setOtpError("");
+        setStep("otp");
+        startCooldown();
+        setTimeout(() => otpRefs.current[0]?.focus(), 300);
       }
+    } catch (err: any) {
+      setErrors({ email: err?.message ?? "Something went wrong" });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResend = async () => {
+    if (resendCooldown > 0) return;
+    try {
+      const { devCode: dc } = await apiSendOtp(phone.trim());
+      setDevCode(dc);
+      setOtpDigits(["", "", "", "", "", ""]);
+      setOtpError("");
+      startCooldown();
+      setTimeout(() => otpRefs.current[0]?.focus(), 100);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } catch (err: any) {
+      setOtpError(err?.message ?? "Could not resend code");
+    }
+  };
+
+  const handleOtpChange = (idx: number, val: string) => {
+    const digit = val.replace(/\D/g, "").slice(-1);
+    const next = [...otpDigits];
+    next[idx] = digit;
+    setOtpDigits(next);
+    setOtpError("");
+    if (digit && idx < 5) {
+      otpRefs.current[idx + 1]?.focus();
+    }
+  };
+
+  const handleOtpKeyPress = (idx: number, key: string) => {
+    if (key === "Backspace" && !otpDigits[idx] && idx > 0) {
+      otpRefs.current[idx - 1]?.focus();
+      const next = [...otpDigits];
+      next[idx - 1] = "";
+      setOtpDigits(next);
+    }
+  };
+
+  const handleVerify = async () => {
+    const code = otpDigits.join("");
+    if (code.length < 6) { setOtpError("Enter all 6 digits"); return; }
+    setLoading(true);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    try {
+      await apiVerifyOtp(phone.trim(), code);
+      // Phone verified — now complete registration
+      const ok = await register(name.trim(), email.trim(), password, phone.trim(), city, avatar ?? undefined);
+      if (!ok) {
+        setOtpError("This email is already registered");
+      } else {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        router.replace("/(tabs)");
+      }
+    } catch (err: any) {
+      setOtpError(err?.message ?? "Incorrect code. Please try again.");
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     } finally {
       setLoading(false);
     }
@@ -104,6 +194,112 @@ export default function AuthScreen() {
 
   const topPad = Platform.OS === "web" ? 24 : insets.top;
 
+  // ── OTP step ─────────────────────────────────────────────────────────────
+  if (step === "otp") {
+    return (
+      <KeyboardAvoidingView
+        style={[styles.container, { backgroundColor: colors.background }]}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+      >
+        <Pressable
+          style={[styles.closeBtn, { top: topPad + 8 }]}
+          onPress={() => { setStep("form"); setOtpError(""); }}
+        >
+          <Ionicons name="arrow-back" size={22} color={colors.text} />
+        </Pressable>
+
+        <ScrollView
+          contentContainerStyle={[styles.scroll, { paddingTop: topPad + 72, paddingBottom: insets.bottom + 40 }]}
+          keyboardShouldPersistTaps="handled"
+        >
+          {/* Header */}
+          <View style={styles.otpHeader}>
+            <View style={[styles.otpIconWrap, { backgroundColor: colors.primary + "18" }]}>
+              <Ionicons name="phone-portrait-outline" size={32} color={colors.primary} />
+            </View>
+            <Text style={[styles.otpTitle, { color: colors.text }]}>Verify your number</Text>
+            <Text style={[styles.otpSubtitle, { color: colors.mutedForeground }]}>
+              We sent a 6-digit code to{"\n"}
+              <Text style={{ color: colors.foreground, fontFamily: "Inter_600SemiBold" }}>
+                {phone.trim()}
+              </Text>
+            </Text>
+          </View>
+
+          {/* Dev mode banner */}
+          {devCode && (
+            <View style={[styles.devBanner, { backgroundColor: "#F59E0B18", borderColor: "#F59E0B60" }]}>
+              <Ionicons name="construct-outline" size={15} color="#F59E0B" />
+              <Text style={[styles.devText, { color: "#B45309" }]}>
+                Test mode — SMS not sent. Your code: <Text style={{ fontFamily: "Inter_700Bold", fontSize: 16, letterSpacing: 2 }}>{devCode}</Text>
+              </Text>
+            </View>
+          )}
+
+          {/* 6-digit inputs */}
+          <View style={styles.otpRow}>
+            {otpDigits.map((d, i) => (
+              <TextInput
+                key={i}
+                ref={(r) => { otpRefs.current[i] = r; }}
+                style={[
+                  styles.otpBox,
+                  {
+                    borderColor: d ? colors.primary : otpError ? colors.destructive : colors.border,
+                    backgroundColor: colors.muted,
+                    color: colors.foreground,
+                  },
+                ]}
+                value={d}
+                onChangeText={(v) => handleOtpChange(i, v)}
+                onKeyPress={({ nativeEvent }) => handleOtpKeyPress(i, nativeEvent.key)}
+                keyboardType="number-pad"
+                maxLength={1}
+                textAlign="center"
+                selectTextOnFocus
+              />
+            ))}
+          </View>
+
+          {!!otpError && (
+            <Text style={[styles.errText, { color: colors.destructive, textAlign: "center" }]}>{otpError}</Text>
+          )}
+
+          {/* Verify button */}
+          <Pressable
+            style={({ pressed }) => [
+              styles.submitBtn,
+              { backgroundColor: colors.primary, borderRadius: 12, opacity: pressed || loading ? 0.85 : 1 },
+            ]}
+            onPress={handleVerify}
+            disabled={loading}
+          >
+            <Text style={[styles.submitText, { color: colors.primaryForeground }]}>
+              {loading ? "Verifying…" : "Verify & Create Account"}
+            </Text>
+          </Pressable>
+
+          {/* Resend */}
+          <View style={styles.resendRow}>
+            <Text style={[styles.resendLabel, { color: colors.mutedForeground }]}>
+              Didn't receive the code?
+            </Text>
+            <Pressable onPress={handleResend} disabled={resendCooldown > 0}>
+              <Text style={[styles.resendLink, { color: resendCooldown > 0 ? colors.mutedForeground : colors.primary }]}>
+                {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : "Resend code"}
+              </Text>
+            </Pressable>
+          </View>
+
+          <Text style={[styles.expireNote, { color: colors.mutedForeground }]}>
+            Code expires in 10 minutes
+          </Text>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    );
+  }
+
+  // ── Registration / login form ─────────────────────────────────────────────
   return (
     <KeyboardAvoidingView
       style={[styles.container, { backgroundColor: colors.background }]}
@@ -154,11 +350,9 @@ export default function AuthScreen() {
                 {avatar ? (
                   <Image source={{ uri: avatar }} style={styles.avatarPreview} />
                 ) : (
-                  <>
-                    <View style={[styles.avatarIconCircle, { backgroundColor: colors.primary + "20" }]}>
-                      <Ionicons name="camera" size={24} color={colors.primary} />
-                    </View>
-                  </>
+                  <View style={[styles.avatarIconCircle, { backgroundColor: colors.primary + "20" }]}>
+                    <Ionicons name="camera" size={24} color={colors.primary} />
+                  </View>
                 )}
                 {avatar && (
                   <View style={[styles.avatarEditBadge, { backgroundColor: colors.primary }]}>
@@ -223,7 +417,6 @@ export default function AuthScreen() {
             </View>
           )}
 
-          {/* City picker – only on register */}
           {mode === "register" && (
             <Pressable
               style={[styles.cityPicker, { backgroundColor: colors.muted, borderColor: colors.border }]}
@@ -262,9 +455,22 @@ export default function AuthScreen() {
             disabled={loading}
           >
             <Text style={[styles.submitText, { color: colors.primaryForeground }]}>
-              {loading ? "Please wait…" : mode === "login" ? "Log In" : "Create Account"}
+              {loading
+                ? "Please wait…"
+                : mode === "login"
+                ? "Log In"
+                : "Continue →"}
             </Text>
           </Pressable>
+
+          {mode === "register" && (
+            <View style={[styles.phoneNote, { backgroundColor: colors.primary + "10", borderColor: colors.primary + "30" }]}>
+              <Ionicons name="shield-checkmark-outline" size={14} color={colors.primary} />
+              <Text style={[styles.phoneNoteText, { color: colors.primary }]}>
+                We'll send a verification code to your phone number
+              </Text>
+            </View>
+          )}
 
           {mode === "login" && (
             <Pressable style={styles.forgotRow}>
@@ -342,21 +548,16 @@ const styles = StyleSheet.create({
   input: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular" },
   errText: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 4, marginLeft: 4 },
   cityPicker: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
+    flexDirection: "row", alignItems: "center", gap: 10,
+    borderWidth: 1, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 13,
   },
   cityText: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular" },
   submitBtn: { paddingVertical: 16, alignItems: "center", marginTop: 4 },
   submitText: { fontSize: 16, fontFamily: "Inter_600SemiBold" },
+  phoneNote: { flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1, borderRadius: 8, padding: 10 },
+  phoneNoteText: { fontSize: 12, fontFamily: "Inter_400Regular", flex: 1 },
   forgotRow: { alignItems: "flex-end" },
   forgotText: { fontSize: 13, fontFamily: "Inter_400Regular" },
-  demo: { flexDirection: "row", alignItems: "center", gap: 6, padding: 10 },
-  demoText: { fontSize: 12, fontFamily: "Inter_400Regular", flex: 1 },
   switchRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingTop: 4 },
   switchText: { fontSize: 14, fontFamily: "Inter_400Regular" },
   switchLink: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
@@ -368,22 +569,28 @@ const styles = StyleSheet.create({
   avatarHint: { fontSize: 12, fontFamily: "Inter_400Regular" },
   modal: { flex: 1 },
   modalHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    flexDirection: "row", alignItems: "center", justifyContent: "space-between",
+    paddingHorizontal: 20, paddingVertical: 16, borderBottomWidth: StyleSheet.hairlineWidth,
   },
   modalTitle: { fontSize: 18, fontFamily: "Inter_700Bold" },
   citySearchBox: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 13, paddingVertical: 10 },
   citySearchInput: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular" },
-  cityItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingVertical: 13,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
+  cityItem: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 13, borderBottomWidth: StyleSheet.hairlineWidth },
   cityName: { fontSize: 15, fontFamily: "Inter_400Regular" },
+  // OTP styles
+  otpHeader: { alignItems: "center", gap: 12, marginBottom: 8 },
+  otpIconWrap: { width: 72, height: 72, borderRadius: 36, alignItems: "center", justifyContent: "center", marginBottom: 4 },
+  otpTitle: { fontSize: 24, fontFamily: "Inter_700Bold" },
+  otpSubtitle: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 22 },
+  devBanner: { flexDirection: "row", alignItems: "flex-start", gap: 8, borderWidth: 1, borderRadius: 10, padding: 12 },
+  devText: { fontSize: 13, fontFamily: "Inter_400Regular", flex: 1, lineHeight: 20 },
+  otpRow: { flexDirection: "row", gap: 10, justifyContent: "center", marginVertical: 8 },
+  otpBox: {
+    width: 46, height: 56, borderWidth: 2, borderRadius: 12,
+    fontSize: 24, fontFamily: "Inter_700Bold", textAlign: "center",
+  },
+  resendRow: { flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center" },
+  resendLabel: { fontSize: 14, fontFamily: "Inter_400Regular" },
+  resendLink: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
+  expireNote: { fontSize: 11, fontFamily: "Inter_400Regular", textAlign: "center" },
 });

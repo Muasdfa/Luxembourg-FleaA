@@ -22,6 +22,20 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
 // ── Auth ────────────────────────────────────────────────────────────────────
 
+export async function apiSendOtp(phone: string) {
+  return request<{ sent: boolean; devCode?: string }>("/auth/send-otp", {
+    method: "POST",
+    body: JSON.stringify({ phone }),
+  });
+}
+
+export async function apiVerifyOtp(phone: string, code: string) {
+  return request<{ verified: boolean }>("/auth/verify-otp", {
+    method: "POST",
+    body: JSON.stringify({ phone, code }),
+  });
+}
+
 export async function apiRegister(payload: {
   id: string; name: string; email: string; password: string;
   phone: string; city?: string; avatar?: string;
