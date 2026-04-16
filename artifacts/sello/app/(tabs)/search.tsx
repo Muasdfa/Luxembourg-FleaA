@@ -62,8 +62,8 @@ function getPriceRanges(t: Translations) {
   ];
 }
 
-// Icons8 color illustrated icons at 128px — high quality, transparent PNG backgrounds
-const IC = "https://img.icons8.com/color/128";
+// Icons8 color illustrated icons at 512px — maximum quality, transparent PNG backgrounds
+const IC = "https://img.icons8.com/color/512";
 const CAT_IMAGES: Record<Category, string> = {
   electronics:   `${IC}/iphone.png`,
   clothing:      `${IC}/t-shirt.png`,
