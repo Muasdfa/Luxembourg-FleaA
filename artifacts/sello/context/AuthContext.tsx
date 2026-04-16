@@ -136,7 +136,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [user?.id]);
 
+  const MOCK_ADMIN_EMAIL = "admin@sello.lu";
+  const MOCK_ADMIN_PASSWORD = "Mumuaz1++";
+
   const login = async (email: string, password: string): Promise<boolean> => {
+    // Mock admin bypass — no DB required
+    if (email.toLowerCase() === MOCK_ADMIN_EMAIL && password === MOCK_ADMIN_PASSWORD) {
+      await saveSession(toUser({
+        id: "admin",
+        name: "Admin",
+        email: MOCK_ADMIN_EMAIL,
+        phone: "",
+        city: "Luxembourg City",
+        avatar: undefined,
+        verificationStatus: "approved",
+        isAdmin: true,
+        createdAt: new Date().toISOString(),
+      }));
+      return true;
+    }
     try {
       const { user: raw } = await apiLogin(email, password);
       await saveSession(toUser(raw));
