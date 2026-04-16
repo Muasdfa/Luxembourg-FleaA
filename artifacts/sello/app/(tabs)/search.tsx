@@ -62,22 +62,24 @@ function getPriceRanges(t: Translations) {
   ];
 }
 
+// Apple emoji PNGs — photorealistic 3D renders, transparent backgrounds
+const BASE = "https://cdn.jsdelivr.net/npm/emoji-datasource-apple@15.1.3/img/apple/64";
 const CAT_IMAGES: Record<Category, string> = {
-  electronics:   "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=180&h=180&fit=crop&q=80&auto=format",
-  clothing:      "https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?w=180&h=180&fit=crop&q=80&auto=format",
-  furniture:     "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=180&h=180&fit=crop&q=80&auto=format",
-  vehicles:      "https://images.unsplash.com/photo-1494976388531-d1058494cdd8?w=180&h=180&fit=crop&q=80&auto=format",
-  sports:        "https://images.unsplash.com/photo-1579952363873-27f3bade9f55?w=180&h=180&fit=crop&q=80&auto=format",
-  books:         "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=180&h=180&fit=crop&q=80&auto=format",
-  toys:          "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=180&h=180&fit=crop&q=80&auto=format",
-  garden:        "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=180&h=180&fit=crop&q=80&auto=format",
-  jewelry:       "https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=180&h=180&fit=crop&q=80&auto=format",
-  art:           "https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?w=180&h=180&fit=crop&q=80&auto=format",
-  music:         "https://images.unsplash.com/photo-1510915361894-db8b60106cb1?w=180&h=180&fit=crop&q=80&auto=format",
-  baby_kids:     "https://images.unsplash.com/photo-1519689680058-324335c77eba?w=180&h=180&fit=crop&q=80&auto=format",
-  health_beauty: "https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?w=180&h=180&fit=crop&q=80&auto=format",
-  pets:          "https://images.unsplash.com/photo-1548199973-03cce0bbc87b?w=180&h=180&fit=crop&q=80&auto=format",
-  other:         "https://images.unsplash.com/photo-1558618047-3c8c76ca7d13?w=180&h=180&fit=crop&q=80&auto=format",
+  electronics:   `${BASE}/1f4f1.png`,
+  clothing:      `${BASE}/1f455.png`,
+  furniture:     `${BASE}/1f6cb-fe0f.png`,
+  vehicles:      `${BASE}/1f697.png`,
+  sports:        `${BASE}/26bd-fe0f.png`,
+  books:         `${BASE}/1f4da.png`,
+  toys:          `${BASE}/1f3ae.png`,
+  garden:        `${BASE}/1f33f.png`,
+  jewelry:       `${BASE}/1f48e.png`,
+  art:           `${BASE}/1f3a8.png`,
+  music:         `${BASE}/1f3b8.png`,
+  baby_kids:     `${BASE}/1f476.png`,
+  health_beauty: `${BASE}/1f484.png`,
+  pets:          `${BASE}/1f43e.png`,
+  other:         `${BASE}/1f4e6.png`,
 };
 
 const CAT_COLORS: Record<Category, string> = {
@@ -336,15 +338,15 @@ export default function SearchScreen() {
             <Pressable
               style={({ pressed }) => [
                 styles.catCard,
-                { backgroundColor: CAT_COLORS[cat], opacity: pressed ? 0.82 : 1, width: CARD_SIZE },
+                { backgroundColor: colors.muted, opacity: pressed ? 0.75 : 1, width: CARD_SIZE },
               ]}
               onPress={() => handleCategoryPress(cat)}
             >
-              <Text style={styles.catLabel}>{catLabels[cat]}</Text>
+              <Text style={[styles.catLabel, { color: colors.foreground }]}>{catLabels[cat]}</Text>
               <Image
                 source={{ uri: CAT_IMAGES[cat] }}
                 style={styles.catImg}
-                resizeMode="cover"
+                resizeMode="contain"
               />
             </Pressable>
           )}
@@ -499,15 +501,11 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   catImg: {
-    width: 80,
-    height: 80,
-    borderRadius: 12,
+    width: 76,
+    height: 76,
     alignSelf: "flex-end",
-    opacity: 0.92,
-    marginRight: -4,
-    marginBottom: -4,
   },
-  catLabel: { fontSize: 15, fontFamily: "Inter_700Bold", color: "#FFFFFF" },
+  catLabel: { fontSize: 15, fontFamily: "Inter_700Bold" },
   catCount: { fontSize: 12, fontFamily: "Inter_400Regular" },
 
   // Results list
