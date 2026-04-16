@@ -1,7 +1,14 @@
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import React from "react";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import React, { useRef } from "react";
+import {
+  Animated,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 
@@ -11,8 +18,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useChat } from "@/context/ChatContext";
 import * as Haptics from "expo-haptics";
 
-export const TAB_BAR_HEIGHT = 64;
-export const TAB_BAR_MARGIN = 12;
+export const TAB_BAR_INNER_H = 56;
 
 const ICONS: Record<string, { on: any; off: any }> = {
   index:  { on: "home",       off: "home-outline" },
@@ -22,49 +28,195 @@ const ICONS: Record<string, { on: any; off: any }> = {
   more:   { on: "person",     off: "person-outline" },
 };
 
+// ── Animated tab item ────────────────────────────────────────────────────────
+function TabItem({
+  route,
+  focused,
+  label,
+  chatBadge,
+  colors,
+  onPress,
+}: {
+  route: any;
+  focused: boolean;
+  label: string;
+  chatBadge: number;
+  colors: any;
+  onPress: () => void;
+}) {
+  const scale = useRef(new Animated.Value(1)).current;
+  const icon  = ICONS[route.name];
+  const { isDark } = colors;
+  const activeClr   = colors.primary;
+  const inactiveClr = isDark ? "#606060" : "#ABABAB";
+
+  const handlePressIn = () => {
+    Animated.spring(scale, {
+      toValue: 0.82,
+      useNativeDriver: true,
+      speed: 50,
+      bounciness: 0,
+    }).start();
+  };
+
+  const handlePressOut = () => {
+    Animated.spring(scale, {
+      toValue: 1,
+      useNativeDriver: true,
+      speed: 30,
+      bounciness: 4,
+    }).start();
+  };
+
+  return (
+    <Pressable
+      onPress={onPress}
+      onPressIn={handlePressIn}
+      onPressOut={handlePressOut}
+      style={styles.tabItem}
+      hitSlop={4}
+    >
+      {({ pressed }) => (
+        <>
+          {/* Top active indicator */}
+          <View
+            style={[
+              styles.topIndicator,
+              { backgroundColor: focused ? activeClr : "transparent" },
+            ]}
+          />
+
+          <Animated.View
+            style={[
+              styles.innerWrap,
+              { transform: [{ scale }], opacity: pressed ? 0.7 : 1 },
+            ]}
+          >
+            {/* Icon */}
+            <View style={styles.iconWrap}>
+              <Ionicons
+                name={focused ? icon?.on : icon?.off}
+                size={23}
+                color={focused ? activeClr : inactiveClr}
+              />
+              {route.name === "chat" && chatBadge > 0 && (
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText}>
+                    {chatBadge > 9 ? "9+" : chatBadge}
+                  </Text>
+                </View>
+              )}
+            </View>
+
+            {/* Label */}
+            <Text
+              style={[
+                styles.label,
+                {
+                  color: focused ? activeClr : inactiveClr,
+                  fontFamily: focused ? "Inter_600SemiBold" : "Inter_400Regular",
+                },
+              ]}
+              numberOfLines={1}
+            >
+              {label}
+            </Text>
+          </Animated.View>
+        </>
+      )}
+    </Pressable>
+  );
+}
+
+// ── Sell button ───────────────────────────────────────────────────────────────
+function SellTab({
+  colors,
+  onPress,
+}: {
+  colors: any;
+  onPress: () => void;
+}) {
+  const scale = useRef(new Animated.Value(1)).current;
+
+  const handlePressIn = () => {
+    Animated.spring(scale, {
+      toValue: 0.88,
+      useNativeDriver: true,
+      speed: 50,
+      bounciness: 0,
+    }).start();
+  };
+
+  const handlePressOut = () => {
+    Animated.spring(scale, {
+      toValue: 1,
+      useNativeDriver: true,
+      speed: 30,
+      bounciness: 5,
+    }).start();
+  };
+
+  return (
+    <Pressable
+      onPress={onPress}
+      onPressIn={handlePressIn}
+      onPressOut={handlePressOut}
+      style={styles.sellWrap}
+      hitSlop={6}
+    >
+      {({ pressed }) => (
+        <Animated.View
+          style={[
+            styles.sellBtn,
+            {
+              backgroundColor: colors.primary,
+              transform: [{ scale }],
+              opacity: pressed ? 0.85 : 1,
+            },
+          ]}
+        >
+          <Ionicons
+            name="add"
+            size={28}
+            color={colors.isDark ? "#111" : "#fff"}
+          />
+        </Animated.View>
+      )}
+    </Pressable>
+  );
+}
+
+// ── Custom tab bar ───────────────────────────────────────────────────────────
 function CustomTabBar({ state, navigation }: BottomTabBarProps) {
-  const colors = useColors();
-  const insets = useSafeAreaInsets();
-  const { t } = useLanguage();
-  const { user } = useAuth();
+  const colors  = useColors();
+  const insets  = useSafeAreaInsets();
+  const { t }   = useLanguage();
+  const { user }= useAuth();
   const { unreadCount } = useChat();
 
-  const LABELS = [t.home, t.search, "", t.chat, t.more];
+  const LABELS   = [t.home, t.search, "", t.chat, t.more];
   const chatBadge = user ? unreadCount(user.id) : 0;
   const { isDark } = colors;
 
-  const bottomOffset = Platform.OS === "ios"
-    ? insets.bottom + TAB_BAR_MARGIN
-    : TAB_BAR_MARGIN;
+  const barBg    = isDark ? "#111113" : "#FFFFFF";
+  const topBorder = isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.09)";
 
-  // Bar background — opaque, using the design token
-  const barBg   = isDark ? "#161618" : "#FFFFFF";
-  const border   = isDark ? "rgba(255,255,255,0.07)" : "rgba(0,0,0,0.07)";
-  const pillBg   = isDark ? "rgba(91,201,132,0.14)" : "rgba(91,201,132,0.11)";
-  const shadow   = isDark ? "rgba(0,0,0,0.7)"       : "rgba(0,0,0,0.12)";
+  // Bottom padding = safe area so content doesn't sit behind home indicator
+  const bottomPad = Platform.OS === "ios" ? insets.bottom : 6;
 
   return (
     <View
-      pointerEvents="box-none"
       style={[
-        styles.barContainer,
+        styles.bar,
         {
-          bottom: bottomOffset,
           backgroundColor: barBg,
-          borderColor: border,
-          shadowColor: shadow,
+          borderTopColor: topBorder,
+          paddingBottom: bottomPad,
         },
       ]}
     >
-      {/* Thin top accent line */}
-      <View style={[styles.topLine, { backgroundColor: isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.04)" }]} />
-
       {state.routes.map((route, i) => {
-        const focused  = state.index === i;
-        const isSell   = route.name === "sell";
-        const icon     = ICONS[route.name];
-        const activeClr   = colors.primary;
-        const inactiveClr = isDark ? "#555" : "#9A9A9A";
+        const focused = state.index === i;
 
         const onPress = () => {
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -76,54 +228,27 @@ function CustomTabBar({ state, navigation }: BottomTabBarProps) {
           if (!focused && !event.defaultPrevented) navigation.navigate(route.name);
         };
 
-        if (isSell) {
-          return (
-            <Pressable key={route.key} onPress={onPress} style={styles.sellWrap} hitSlop={6}>
-              <View style={[styles.sellBtn, { backgroundColor: colors.primary }]}>
-                <Ionicons name="add" size={28} color={isDark ? "#111" : "#fff"} />
-              </View>
-            </Pressable>
-          );
+        if (route.name === "sell") {
+          return <SellTab key={route.key} colors={colors} onPress={onPress} />;
         }
 
         return (
-          <Pressable key={route.key} onPress={onPress} style={styles.tabItem} hitSlop={4}>
-            {focused && (
-              <View style={[styles.activePill, { backgroundColor: pillBg }]} />
-            )}
-
-            <View style={styles.iconWrap}>
-              <Ionicons
-                name={focused ? icon?.on : icon?.off}
-                size={22}
-                color={focused ? activeClr : inactiveClr}
-              />
-              {route.name === "chat" && chatBadge > 0 && (
-                <View style={styles.badge}>
-                  <Text style={styles.badgeText}>{chatBadge > 9 ? "9+" : chatBadge}</Text>
-                </View>
-              )}
-            </View>
-
-            <Text
-              style={[
-                styles.label,
-                {
-                  color: focused ? activeClr : inactiveClr,
-                  fontFamily: focused ? "Inter_600SemiBold" : "Inter_400Regular",
-                },
-              ]}
-              numberOfLines={1}
-            >
-              {LABELS[i]}
-            </Text>
-          </Pressable>
+          <TabItem
+            key={route.key}
+            route={route}
+            focused={focused}
+            label={LABELS[i]}
+            chatBadge={chatBadge}
+            colors={colors}
+            onPress={onPress}
+          />
         );
       })}
     </View>
   );
 }
 
+// ── Layout ───────────────────────────────────────────────────────────────────
 export default function TabLayout() {
   const { t } = useLanguage();
 
@@ -141,42 +266,35 @@ export default function TabLayout() {
   );
 }
 
+// ── Styles ───────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  barContainer: {
-    position: "absolute",
-    left: 16,
-    right: 16,
-    height: TAB_BAR_HEIGHT,
-    borderRadius: 22,
+  bar: {
     flexDirection: "row",
-    alignItems: "center",
-    borderWidth: StyleSheet.hairlineWidth,
-    // shadow
-    shadowOpacity: 1,
-    shadowRadius: 20,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 14,
-    overflow: "hidden",
-  },
-  topLine: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 1,
+    width: "100%",
+    height: undefined,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    // iOS shadow above the bar
+    shadowColor: "#000",
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: -2 },
+    elevation: 12,
   },
   tabItem: {
     flex: 1,
     alignItems: "center",
-    justifyContent: "center",
-    height: "100%",
-    gap: 3,
+    height: TAB_BAR_INNER_H,
   },
-  activePill: {
-    position: "absolute",
-    width: 54,
-    height: 44,
-    borderRadius: 14,
+  topIndicator: {
+    width: 28,
+    height: 2.5,
+    borderRadius: 2,
+    marginBottom: 6,
+    marginTop: 0,
+  },
+  innerWrap: {
+    alignItems: "center",
+    gap: 3,
   },
   iconWrap: {
     width: 28,
@@ -186,24 +304,24 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 10,
-    letterSpacing: 0.1,
+    letterSpacing: 0.15,
   },
   sellWrap: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    height: "100%",
+    height: TAB_BAR_INNER_H,
   },
   sellBtn: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
+    width: 46,
+    height: 46,
+    borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
     shadowColor: "#5BC984",
-    shadowOpacity: 0.45,
+    shadowOpacity: 0.4,
     shadowRadius: 10,
-    shadowOffset: { width: 0, height: 3 },
+    shadowOffset: { width: 0, height: 2 },
     elevation: 6,
   },
   badge: {
