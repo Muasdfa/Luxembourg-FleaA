@@ -272,6 +272,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     width: "100%",
     height: undefined,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
     borderTopWidth: StyleSheet.hairlineWidth,
     // iOS shadow above the bar
     shadowColor: "#000",
