@@ -62,24 +62,24 @@ function getPriceRanges(t: Translations) {
   ];
 }
 
-// Apple emoji PNGs — photorealistic 3D renders, transparent backgrounds
-const BASE = "https://cdn.jsdelivr.net/npm/emoji-datasource-apple@15.1.3/img/apple/64";
+// Icons8 "color" flat illustrated icons — transparent PNG backgrounds
+const IC = "https://img.icons8.com/color/96";
 const CAT_IMAGES: Record<Category, string> = {
-  electronics:   `${BASE}/1f4f1.png`,
-  clothing:      `${BASE}/1f455.png`,
-  furniture:     `${BASE}/1f6cb-fe0f.png`,
-  vehicles:      `${BASE}/1f697.png`,
-  sports:        `${BASE}/26bd-fe0f.png`,
-  books:         `${BASE}/1f4da.png`,
-  toys:          `${BASE}/1f3ae.png`,
-  garden:        `${BASE}/1f33f.png`,
-  jewelry:       `${BASE}/1f48e.png`,
-  art:           `${BASE}/1f3a8.png`,
-  music:         `${BASE}/1f3b8.png`,
-  baby_kids:     `${BASE}/1f476.png`,
-  health_beauty: `${BASE}/1f484.png`,
-  pets:          `${BASE}/1f43e.png`,
-  other:         `${BASE}/1f4e6.png`,
+  electronics:   `${IC}/iphone.png`,
+  clothing:      `${IC}/t-shirt.png`,
+  furniture:     `${IC}/sofa.png`,
+  vehicles:      `${IC}/sedan.png`,
+  sports:        `${IC}/soccer-ball.png`,
+  books:         `${IC}/books.png`,
+  toys:          `${IC}/teddy-bear.png`,
+  garden:        `${IC}/potted-plant.png`,
+  jewelry:       `${IC}/diamond-ring.png`,
+  art:           `${IC}/paint-palette.png`,
+  music:         `${IC}/guitar.png`,
+  baby_kids:     `${IC}/baby.png`,
+  health_beauty: `${IC}/lipstick.png`,
+  pets:          `${IC}/dog.png`,
+  other:         `${IC}/open-box.png`,
 };
 
 const CAT_COLORS: Record<Category, string> = {
