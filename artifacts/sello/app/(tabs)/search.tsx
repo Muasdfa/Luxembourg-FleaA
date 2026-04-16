@@ -69,7 +69,7 @@ const CAT_IMAGES: Record<Category, string> = {
   clothing:      `${IC}/t-shirt.png`,
   furniture:     `${IC}/sofa.png`,
   vehicles:      `${IC}/sedan.png`,
-  sports:        `${IC}/soccer-ball.png`,
+  sports:        `${IC}/football-2.png`,
   books:         `${IC}/books.png`,
   toys:          `${IC}/teddy-bear.png`,
   garden:        `${IC}/potted-plant.png`,
