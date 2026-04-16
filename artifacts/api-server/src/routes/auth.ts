@@ -17,11 +17,14 @@ function normalisePhone(raw: string): string {
   return raw.replace(/\s+/g, "").replace(/[^+\d]/g, "");
 }
 
-async function trySendSms(to: string, code: string): Promise<boolean> {
+async function trySendSms(to: string, code: string): Promise<{ ok: boolean; error?: string }> {
   const sid   = process.env["TWILIO_ACCOUNT_SID"];
   const token = process.env["TWILIO_AUTH_TOKEN"];
   const from  = process.env["TWILIO_PHONE_NUMBER"];
-  if (!sid || !token || !from) return false;
+  if (!sid || !token || !from) {
+    console.warn("[OTP] Twilio credentials missing – running in dev mode");
+    return { ok: false, error: "credentials_missing" };
+  }
 
   try {
     const url = `https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`;
@@ -38,9 +41,16 @@ async function trySendSms(to: string, code: string): Promise<boolean> {
       },
       body: body.toString(),
     });
-    return res.ok;
-  } catch {
-    return false;
+    const data = await res.json() as any;
+    if (!res.ok) {
+      console.error("[OTP] Twilio error:", JSON.stringify(data));
+      return { ok: false, error: data?.message ?? `HTTP ${res.status}` };
+    }
+    console.log("[OTP] SMS sent to", to, "– SID:", data?.sid);
+    return { ok: true };
+  } catch (err: any) {
+    console.error("[OTP] Twilio fetch exception:", err?.message);
+    return { ok: false, error: err?.message };
   }
 }
 
@@ -53,10 +63,18 @@ router.post("/auth/send-otp", async (req, res) => {
   const code = generateOtp();
   otpStore.set(normalised, { code, expiresAt: Date.now() + 10 * 60 * 1000 });
 
-  const sent = await trySendSms(normalised, code);
+  const result = await trySendSms(normalised, code);
 
-  // In dev mode (no Twilio credentials), return the code so the UI can show it.
-  return res.json({ sent, devCode: sent ? undefined : code });
+  if (!result.ok) {
+    // If Twilio returned a real error (not just missing credentials), surface it
+    if (result.error && result.error !== "credentials_missing") {
+      return res.status(500).json({ error: `SMS failed: ${result.error}` });
+    }
+    // credentials_missing = dev mode: return the code in the response
+    return res.json({ sent: false, devCode: code });
+  }
+
+  return res.json({ sent: true });
 });
 
 // POST /api/auth/verify-otp
