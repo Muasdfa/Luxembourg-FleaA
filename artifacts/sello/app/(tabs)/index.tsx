@@ -29,63 +29,58 @@ const BANNER_W = width - SIDE * 2;
 const BANNERS = [
   {
     id: "boost",
-    emoji: "⚡",
+    icon: "rocket-outline" as const,
+    iconBg: "flash-outline" as const,
     title: "Boost Your Listing",
-    subtitle: "Get 10× more views and sell in days, not weeks.",
-    cta: "Boost Now →",
+    subtitle: "Put your item in front of more buyers and sell faster.",
+    cta: "Boost Now",
     route: "/my-listings",
-    bg: "#6D28D9",
-    accent: "#8B5CF6",
-    deco1: "#5B21B6",
-    deco2: "#7C3AED",
+    bg: "#4F1D96",
+    light: "#7C3AED",
   },
   {
     id: "verify",
-    emoji: "🛡️",
+    icon: "shield-checkmark-outline" as const,
+    iconBg: "checkmark-circle-outline" as const,
     title: "Get Verified",
-    subtitle: "Stand out with a verified badge — buyers trust you more.",
-    cta: "Verify Now →",
+    subtitle: "A verified badge builds trust and gets you more buyers.",
+    cta: "Verify Account",
     route: "/verification",
-    bg: "#047857",
-    accent: "#059669",
-    deco1: "#065F46",
-    deco2: "#10B981",
+    bg: "#064E3B",
+    light: "#059669",
   },
   {
     id: "invite",
-    emoji: "🎁",
-    title: "Invite & Earn",
-    subtitle: "Share your invite link. Get a free boost per friend.",
-    cta: "Invite Friends →",
+    icon: "people-outline" as const,
+    iconBg: "gift-outline" as const,
+    title: "Invite Friends",
+    subtitle: "Know someone who wants to sell? Share your link.",
+    cta: "Send Invite",
     route: "/invite",
-    bg: "#B45309",
-    accent: "#D97706",
-    deco1: "#92400E",
-    deco2: "#F59E0B",
+    bg: "#78350F",
+    light: "#D97706",
   },
   {
     id: "free",
-    emoji: "🏷️",
-    title: "100% Free to List",
-    subtitle: "No fees, no commission. Keep every euro you earn.",
-    cta: "Start Selling →",
+    icon: "pricetag-outline" as const,
+    iconBg: "cash-outline" as const,
+    title: "Free to List",
+    subtitle: "No fees, no commission. Every euro goes to you.",
+    cta: "Start Selling",
     route: "/(tabs)/sell",
-    bg: "#0369A1",
-    accent: "#0284C7",
-    deco1: "#075985",
-    deco2: "#38BDF8",
+    bg: "#0C4A6E",
+    light: "#0284C7",
   },
   {
     id: "safe",
-    emoji: "🤝",
-    title: "Safe Local Trading",
-    subtitle: "Meet in person in Luxembourg. Cash on pickup only.",
-    cta: "Learn More →",
+    icon: "location-outline" as const,
+    iconBg: "hand-left-outline" as const,
+    title: "Local & Secure",
+    subtitle: "Meet safely in Luxembourg. Pay cash, no surprises.",
+    cta: "Learn More",
     route: "/my-listings",
-    bg: "#0F766E",
-    accent: "#0D9488",
-    deco1: "#134E4A",
-    deco2: "#2DD4BF",
+    bg: "#134E4A",
+    light: "#0D9488",
   },
 ];
 
@@ -228,15 +223,22 @@ export default function HomeScreen() {
                   router.push(b.route as any);
                 }}
               >
-                <View style={[styles.decoCircle1, { backgroundColor: b.deco1 }]} />
-                <View style={[styles.decoCircle2, { backgroundColor: b.deco2 }]} />
-                <View style={[styles.decoCircle3, { backgroundColor: b.accent }]} />
+                {/* Large background icon — decorative, right side */}
+                <View style={styles.bannerBgIcon}>
+                  <Ionicons name={b.icon} size={130} color="rgba(255,255,255,0.10)" />
+                </View>
+
+                {/* Content */}
                 <View style={styles.bannerContent}>
-                  <Text style={styles.bannerEmoji}>{b.emoji}</Text>
+                  {/* Small icon badge */}
+                  <View style={[styles.bannerBadge, { backgroundColor: b.light }]}>
+                    <Ionicons name={b.iconBg} size={14} color="#fff" />
+                  </View>
                   <Text style={styles.bannerTitle}>{b.title}</Text>
                   <Text style={styles.bannerSubtitle}>{b.subtitle}</Text>
                   <View style={styles.bannerCtaWrap}>
                     <Text style={styles.bannerCta}>{b.cta}</Text>
+                    <Ionicons name="arrow-forward" size={12} color="#fff" />
                   </View>
                 </View>
               </Pressable>
@@ -259,7 +261,9 @@ export default function HomeScreen() {
         {/* Personalised grid */}
         {displayListings.length === 0 ? (
           <View style={styles.emptyState}>
-            <Text style={{ fontSize: 40 }}>🛍️</Text>
+            <View style={[styles.emptyIconWrap, { backgroundColor: colors.muted }]}>
+              <Ionicons name="bag-handle-outline" size={36} color={colors.mutedForeground} />
+            </View>
             <Text style={[styles.emptyTitle, { color: colors.foreground }]}>{t.noListings}</Text>
             <Text style={[styles.emptySubtitle, { color: colors.mutedForeground }]}>
               {t.beFirstToSell}
@@ -325,27 +329,39 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   bannerCard: {
-    height: 160,
-    borderRadius: 20,
+    height: 156,
+    borderRadius: 18,
     overflow: "hidden",
     position: "relative",
   },
-  decoCircle1: { position: "absolute", width: 180, height: 180, borderRadius: 90, top: -60, right: -40, opacity: 0.6 },
-  decoCircle2: { position: "absolute", width: 120, height: 120, borderRadius: 60, bottom: -40, right: 60, opacity: 0.5 },
-  decoCircle3: { position: "absolute", width: 80, height: 80, borderRadius: 40, bottom: 10, right: -20, opacity: 0.4 },
-  bannerContent: { flex: 1, padding: 18, justifyContent: "center", gap: 3 },
-  bannerEmoji: { fontSize: 28, marginBottom: 2 },
-  bannerTitle: { fontSize: 19, fontFamily: "Inter_700Bold", color: "#fff" },
-  bannerSubtitle: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.85)", lineHeight: 17 },
+  bannerBgIcon: {
+    position: "absolute",
+    right: -18,
+    bottom: -18,
+  },
+  bannerContent: { flex: 1, padding: 20, justifyContent: "center", gap: 6 },
+  bannerBadge: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 2,
+  },
+  bannerTitle: { fontSize: 18, fontFamily: "Inter_700Bold", color: "#fff", letterSpacing: -0.3 },
+  bannerSubtitle: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.80)", lineHeight: 17 },
   bannerCtaWrap: {
-    marginTop: 8,
+    marginTop: 4,
     alignSelf: "flex-start",
-    backgroundColor: "rgba(255,255,255,0.22)",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    backgroundColor: "rgba(255,255,255,0.18)",
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingVertical: 7,
     borderRadius: 20,
   },
-  bannerCta: { fontSize: 12, fontFamily: "Inter_700Bold", color: "#fff" },
+  bannerCta: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#fff" },
   dots: { position: "absolute", bottom: 10, right: 14, flexDirection: "row", gap: 5 },
   dot: { width: 6, height: 6, borderRadius: 3 },
   dotActive: { width: 16 },
@@ -361,7 +377,8 @@ const styles = StyleSheet.create({
   cell: { flex: 1, maxWidth: CARD_W },
 
   // Empty
-  emptyState: { alignItems: "center", paddingTop: 80, gap: 10 },
+  emptyState: { alignItems: "center", paddingTop: 80, gap: 12 },
+  emptyIconWrap: { width: 72, height: 72, borderRadius: 36, alignItems: "center", justifyContent: "center" },
   emptyTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold" },
   emptySubtitle: { fontSize: 14, fontFamily: "Inter_400Regular" },
 });
