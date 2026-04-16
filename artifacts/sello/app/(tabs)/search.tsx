@@ -62,24 +62,24 @@ function getPriceRanges(t: Translations) {
   ];
 }
 
-// Icons8 "color" flat illustrated icons — transparent PNG backgrounds
-const IC = "https://img.icons8.com/color/96";
+// Twemoji PNGs via jsDelivr — reliable CDN, colorful illustrated, transparent backgrounds
+const TW = "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72";
 const CAT_IMAGES: Record<Category, string> = {
-  electronics:   `${IC}/iphone.png`,
-  clothing:      `${IC}/t-shirt.png`,
-  furniture:     `${IC}/sofa.png`,
-  vehicles:      `${IC}/sedan.png`,
-  sports:        `${IC}/football-2.png`,
-  books:         `${IC}/books.png`,
-  toys:          `${IC}/teddy-bear.png`,
-  garden:        `${IC}/potted-plant.png`,
-  jewelry:       `${IC}/diamond-ring.png`,
-  art:           `${IC}/paint-palette.png`,
-  music:         `${IC}/guitar.png`,
-  baby_kids:     `${IC}/baby.png`,
-  health_beauty: `${IC}/lipstick.png`,
-  pets:          `${IC}/dog.png`,
-  other:         `${IC}/open-box.png`,
+  electronics:   `${TW}/1f4f1.png`,
+  clothing:      `${TW}/1f455.png`,
+  furniture:     `${TW}/1f6cb.png`,
+  vehicles:      `${TW}/1f697.png`,
+  sports:        `${TW}/26bd.png`,
+  books:         `${TW}/1f4da.png`,
+  toys:          `${TW}/1f3ae.png`,
+  garden:        `${TW}/1f33f.png`,
+  jewelry:       `${TW}/1f48e.png`,
+  art:           `${TW}/1f3a8.png`,
+  music:         `${TW}/1f3b8.png`,
+  baby_kids:     `${TW}/1f476.png`,
+  health_beauty: `${TW}/1f484.png`,
+  pets:          `${TW}/1f43e.png`,
+  other:         `${TW}/1f4e6.png`,
 };
 
 const CAT_COLORS: Record<Category, string> = {
