@@ -205,6 +205,7 @@ function CustomTabBar({ state, navigation }: BottomTabBarProps) {
   const bottomPad = Platform.OS === "ios" ? insets.bottom : 6;
 
   return (
+    <View style={[styles.outerWrap, { backgroundColor: colors.background }]}>
     <View
       style={[
         styles.bar,
@@ -245,6 +246,7 @@ function CustomTabBar({ state, navigation }: BottomTabBarProps) {
         );
       })}
     </View>
+    </View>
   );
 }
 
@@ -268,6 +270,9 @@ export default function TabLayout() {
 
 // ── Styles ───────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
+  outerWrap: {
+    width: "100%",
+  },
   bar: {
     flexDirection: "row",
     width: "100%",
