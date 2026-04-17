@@ -240,10 +240,12 @@ const styles = StyleSheet.create({
   // Dots
   dots: {
     position: "absolute",
-    left: 24,
+    left: 0,
+    right: 0,
     flexDirection: "row",
     gap: 6,
     alignItems: "center",
+    justifyContent: "center",
   },
   dot: { height: 7, borderRadius: 4 },
 
