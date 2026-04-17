@@ -22,9 +22,9 @@ const BTN_FG  = "#0B2D1C";
 
 // ── Slide data ────────────────────────────────────────────────────────────────
 const SLIDES = [
-  { stat: "+10,000",  sub: "active listings in Luxembourg" },
-  { stat: "Zero fees", sub: "buy and sell for free, always"  },
-  { stat: "100% local", sub: "meet in person, stay safe"    },
+  { stat: "+10,000",   sub: "active listings in Luxembourg", bg: "#0B2D1C" },
+  { stat: "Zero fees", sub: "buy and sell for free, always",  bg: "#0C1F3E" },
+  { stat: "100% local", sub: "meet in person, stay safe",    bg: "#260D3C" },
 ];
 
 // ── Scrolling row data ────────────────────────────────────────────────────────
@@ -97,22 +97,32 @@ export default function WelcomeScreen() {
   const insets   = useSafeAreaInsets();
   const [idx, setIdx] = useState(0);
   const fadeAnim = useRef(new Animated.Value(1)).current;
+  const bgAnim   = useRef(new Animated.Value(0)).current;
 
   const isLast = idx === SLIDES.length - 1;
 
   const advance = () => {
-    Animated.sequence([
-      Animated.timing(fadeAnim, { toValue: 0, duration: 200, useNativeDriver: true }),
-      Animated.timing(fadeAnim, { toValue: 1, duration: 200, useNativeDriver: true }),
+    const next = Math.min(idx + 1, SLIDES.length - 1);
+    Animated.parallel([
+      Animated.sequence([
+        Animated.timing(fadeAnim, { toValue: 0, duration: 180, useNativeDriver: true }),
+        Animated.timing(fadeAnim, { toValue: 1, duration: 180, useNativeDriver: true }),
+      ]),
+      Animated.timing(bgAnim, { toValue: next, duration: 500, useNativeDriver: false }),
     ]).start();
-    setTimeout(() => setIdx((p) => Math.min(p + 1, SLIDES.length - 1)), 200);
+    setTimeout(() => setIdx(next), 180);
   };
+
+  const animatedBg = bgAnim.interpolate({
+    inputRange: SLIDES.map((_, i) => i),
+    outputRange: SLIDES.map((s) => s.bg),
+  });
 
   const topPad = Platform.OS === "web" ? 24 : insets.top;
   const botPad = Platform.OS === "ios" ? insets.bottom + 16 : 24;
 
   return (
-    <View style={styles.container}>
+    <Animated.View style={[styles.container, { backgroundColor: animatedBg }]}>
       {/* ── Scrolling background text ── */}
       <View style={styles.rowsContainer}>
         {ROWS.map((words, i) => (
@@ -173,7 +183,7 @@ export default function WelcomeScreen() {
           <Text style={{ color: BRIGHT }}>Log in</Text>
         </Text>
       </Pressable>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -181,7 +191,6 @@ export default function WelcomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: BG,
     overflow: "hidden",
   },
   rowsContainer: {
