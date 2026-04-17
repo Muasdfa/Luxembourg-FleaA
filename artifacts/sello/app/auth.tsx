@@ -389,14 +389,6 @@ export default function AuthScreen() {
     <View style={[st.flex, { backgroundColor: colors.background }]}>
       <StatusBar barStyle="default" />
 
-      {/* Close */}
-      <Pressable
-        style={[st.navBtn, { position: "absolute", top: topPad + 10, right: 16, zIndex: 20, backgroundColor: colors.muted, borderRadius: 18 }]}
-        onPress={() => (router.canGoBack() ? router.back() : router.replace("/welcome"))}
-      >
-        <Ionicons name="close" size={20} color={colors.text} />
-      </Pressable>
-
       {/* Product mosaic */}
       <View style={[st.mosaic, { height: MOSAIC_H }]}>
         {TILES.map((t, i) => (

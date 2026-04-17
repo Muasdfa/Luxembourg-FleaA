@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   Animated,
   Dimensions,
+  PanResponder,
   Platform,
   Pressable,
   StyleSheet,
@@ -97,13 +98,16 @@ export default function WelcomeScreen() {
   const router   = useRouter();
   const insets   = useSafeAreaInsets();
   const [idx, setIdx] = useState(0);
+  const idxRef  = useRef(0);
   const fadeAnim = useRef(new Animated.Value(1)).current;
   const bgAnim   = useRef(new Animated.Value(0)).current;
 
   const isLast = idx === SLIDES.length - 1;
 
-  const advance = () => {
-    const next = Math.min(idx + 1, SLIDES.length - 1);
+  const goTo = (next: number) => {
+    const cur = idxRef.current;
+    if (next < 0 || next >= SLIDES.length || next === cur) return;
+    idxRef.current = next;
     Animated.parallel([
       Animated.sequence([
         Animated.timing(fadeAnim, { toValue: 0, duration: 180, useNativeDriver: true }),
@@ -114,6 +118,18 @@ export default function WelcomeScreen() {
     setTimeout(() => setIdx(next), 180);
   };
 
+  const advance = () => goTo(idxRef.current + 1);
+
+  const swipe = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 12 && Math.abs(g.dy) < 40,
+      onPanResponderRelease: (_, g) => {
+        if (g.dx < -40) goTo(idxRef.current + 1);
+        else if (g.dx > 40) goTo(idxRef.current - 1);
+      },
+    })
+  ).current;
+
   const animatedBg = bgAnim.interpolate({
     inputRange: SLIDES.map((_, i) => i),
     outputRange: SLIDES.map((s) => s.bg),
@@ -123,7 +139,7 @@ export default function WelcomeScreen() {
   const botPad = Platform.OS === "ios" ? insets.bottom + 16 : 24;
 
   return (
-    <Animated.View style={[styles.container, { backgroundColor: animatedBg }]}>
+    <Animated.View style={[styles.container, { backgroundColor: animatedBg }]} {...swipe.panHandlers}>
       {/* ── Scrolling background text ── */}
       <View style={styles.rowsContainer}>
         {ROWS.map((words, i) => (
