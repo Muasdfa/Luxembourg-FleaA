@@ -28,6 +28,7 @@ import { LUXEMBOURG_CITIES_SORTED } from "@/constants/cities";
 const { width: W, height: H } = Dimensions.get("window");
 const GREEN = "#5BC984";
 const DARK  = "#0B2D1C";
+const SELLO_LOGO = require("../assets/images/logo.png");
 
 const HERO_IMAGES = [
   { src: "https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=700&q=80", style: "heroTopLeft" as const },
@@ -69,6 +70,12 @@ export default function AuthScreen() {
   const otpRefs     = useRef<(TextInput | null)[]>([]);
 
   useEffect(() => () => { if (cooldownRef.current) clearInterval(cooldownRef.current); }, []);
+  useEffect(() => {
+    if (params.mode === "login" || params.mode === "register") {
+      setMode(params.mode);
+      setStep("form");
+    }
+  }, [params.mode]);
 
   const openForm = (m: "login" | "register") => { setMode(m); setErrors({}); setStep("form"); };
 
@@ -241,26 +248,17 @@ export default function AuthScreen() {
       <KeyboardAvoidingView style={[st.flex, { backgroundColor: colors.background }]} behavior={Platform.OS === "ios" ? "padding" : "height"}>
         <StatusBar barStyle="default" />
 
-        {/* Header */}
-        <View style={[st.formHeader, { paddingTop: topPad + 12, borderBottomColor: colors.border }]}>
+        <View style={[st.formHeader, { paddingTop: topPad + 12 }]}>
           <Pressable style={st.navBtn} onPress={() => setStep("landing")}>
             <Ionicons name="arrow-back" size={20} color={colors.text} />
           </Pressable>
-          <View style={st.formHeaderText}>
-            <Text style={[st.bigTitle, { color: colors.text, textAlign: "left", marginBottom: 2 }]}>
-              {mode === "login" ? "Welcome back!" : "Welcome to SELLO!"}
-            </Text>
-            <Text style={[st.subText, { color: colors.mutedForeground, textAlign: "left" }]}>
-              {mode === "login" ? "Sign in to your account" : "Create your free account"}
-            </Text>
-          </View>
-          {/* Switch mode pill */}
+          <View style={st.formHeaderSpacer} />
           <Pressable
-            style={[st.modePill, { backgroundColor: colors.muted }]}
+            style={[st.modePill, { backgroundColor: GREEN + "18" }]}
             onPress={() => { setMode(mode === "login" ? "register" : "login"); setErrors({}); }}
           >
-            <Text style={[st.modePillText, { color: colors.mutedForeground }]}>
-              {mode === "login" ? "Sign Up" : "Log In"}
+            <Text style={st.modePillText}>
+              {mode === "login" ? "Create account" : "Log in"}
             </Text>
           </Pressable>
         </View>
@@ -270,85 +268,109 @@ export default function AuthScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {/* Avatar (register only) */}
-          {mode === "register" && (
-            <View style={st.avatarWrap}>
+          <View style={st.brandIntro}>
+            <Image source={SELLO_LOGO} style={st.formLogo} resizeMode="contain" />
+            <Text style={[st.formTitle, { color: colors.text }]}>
+              {mode === "login" ? "Welcome back" : "Create your SELLO account"}
+            </Text>
+            <Text style={[st.formSubtitle, { color: colors.mutedForeground }]}>
+              {mode === "login"
+                ? "Log in to manage your listings, messages, and saved finds."
+                : "Join Luxembourg's local marketplace in less than a minute."}
+            </Text>
+          </View>
+
+          <View style={[st.formCard, { backgroundColor: colors.background, borderColor: colors.border }]}>
+            {mode === "register" && (
+              <View style={st.avatarWrap}>
+                <Pressable
+                  onPress={pickAvatar}
+                  style={[st.avatarRing, { borderColor: avatar ? GREEN : colors.border, backgroundColor: colors.muted }]}
+                >
+                  {avatar
+                    ? <Image source={{ uri: avatar }} style={st.avatarImg} />
+                    : <Ionicons name="camera-outline" size={24} color={colors.mutedForeground} />
+                  }
+                  <View style={[st.avatarBadge, { backgroundColor: GREEN }]}>
+                    <Ionicons name="add" size={11} color="#fff" />
+                  </View>
+                </Pressable>
+                <Text style={{ fontSize: 12, fontFamily: "Inter_400Regular", color: colors.mutedForeground }}>
+                  {avatar ? "Change photo" : "Add profile photo (optional)"}
+                </Text>
+              </View>
+            )}
+
+            {mode === "register" && (
+              <CleanField label="Full name" value={name} onChangeText={(v: string) => { setName(v); setErrors((e) => ({ ...e, name: "" })); }}
+                autoCapitalize="words" error={errors.name} colors={colors} />
+            )}
+
+            <CleanField label="Email address" value={email} onChangeText={(v: string) => { setEmail(v); setErrors((e) => ({ ...e, email: "" })); }}
+              keyboardType="email-address" autoCapitalize="none" autoCorrect={false} error={errors.email} colors={colors} />
+
+            {mode === "register" && (
+              <CleanField label="Phone (+352 …)" value={phone} onChangeText={(v: string) => { setPhone(v); setErrors((e) => ({ ...e, phone: "" })); }}
+                keyboardType="phone-pad" error={errors.phone} colors={colors} />
+            )}
+
+            {mode === "register" && (
               <Pressable
-                onPress={pickAvatar}
-                style={[st.avatarRing, { borderColor: avatar ? GREEN : colors.border, backgroundColor: colors.muted }]}
+                style={[st.cleanField, { borderColor: colors.border, backgroundColor: colors.muted }]}
+                onPress={() => setShowCityModal(true)}
               >
-                {avatar
-                  ? <Image source={{ uri: avatar }} style={st.avatarImg} />
-                  : <Ionicons name="camera-outline" size={24} color={colors.mutedForeground} />
-                }
-                <View style={[st.avatarBadge, { backgroundColor: GREEN }]}>
-                  <Ionicons name="add" size={11} color="#fff" />
-                </View>
+                <Text style={[st.cleanFieldText, { color: colors.text }]}>{city}</Text>
+                <Ionicons name="chevron-down" size={16} color={colors.mutedForeground} />
               </Pressable>
-              <Text style={{ fontSize: 12, fontFamily: "Inter_400Regular", color: colors.mutedForeground }}>
-                {avatar ? "Change photo" : "Add profile photo (optional)"}
-              </Text>
-            </View>
-          )}
+            )}
 
-          {mode === "register" && (
-            <CleanField label="Full name" value={name} onChangeText={(v: string) => { setName(v); setErrors((e) => ({ ...e, name: "" })); }}
-              autoCapitalize="words" error={errors.name} colors={colors} />
-          )}
+            <CleanField
+              label={mode === "register" ? "Password (min. 6 chars)" : "Password"}
+              value={password}
+              onChangeText={(v: string) => { setPassword(v); setErrors((e) => ({ ...e, password: "" })); }}
+              secureTextEntry={!showPass}
+              error={errors.password}
+              colors={colors}
+              right={
+                <Pressable onPress={() => setShowPass(!showPass)} hitSlop={10}>
+                  <Ionicons name={showPass ? "eye-off-outline" : "eye-outline"} size={18} color={colors.mutedForeground} />
+                </Pressable>
+              }
+            />
 
-          <CleanField label="Email address" value={email} onChangeText={(v: string) => { setEmail(v); setErrors((e) => ({ ...e, email: "" })); }}
-            keyboardType="email-address" autoCapitalize="none" autoCorrect={false} error={errors.email} colors={colors} />
-
-          {mode === "register" && (
-            <CleanField label="Phone (+352 …)" value={phone} onChangeText={(v: string) => { setPhone(v); setErrors((e) => ({ ...e, phone: "" })); }}
-              keyboardType="phone-pad" error={errors.phone} colors={colors} />
-          )}
-
-          {mode === "register" && (
-            <Pressable
-              style={[st.cleanField, { borderColor: colors.border, backgroundColor: colors.background }]}
-              onPress={() => setShowCityModal(true)}
-            >
-              <Text style={[st.cleanFieldText, { color: colors.text }]}>{city}</Text>
-              <Ionicons name="chevron-down" size={16} color={colors.mutedForeground} />
-            </Pressable>
-          )}
-
-          <CleanField
-            label={mode === "register" ? "Password (min. 6 chars)" : "Password"}
-            value={password}
-            onChangeText={(v: string) => { setPassword(v); setErrors((e) => ({ ...e, password: "" })); }}
-            secureTextEntry={!showPass}
-            error={errors.password}
-            colors={colors}
-            right={
-              <Pressable onPress={() => setShowPass(!showPass)} hitSlop={10}>
-                <Ionicons name={showPass ? "eye-off-outline" : "eye-outline"} size={18} color={colors.mutedForeground} />
+            {mode === "login" && (
+              <Pressable style={st.forgotRow}>
+                <Text style={{ fontSize: 13, fontFamily: "Inter_600SemiBold", color: GREEN }}>Forgotten your password?</Text>
               </Pressable>
-            }
-          />
+            )}
 
-          {mode === "login" && (
-            <Pressable style={st.forgotRow}>
-              <Text style={{ fontSize: 13, fontFamily: "Inter_500Medium", color: GREEN }}>Forgotten your password?</Text>
-            </Pressable>
-          )}
+            {mode === "register" && (
+              <View style={[st.secureNote, { backgroundColor: GREEN + "12", borderColor: GREEN + "30" }]}>
+                <Ionicons name="shield-checkmark-outline" size={13} color={GREEN} />
+                <Text style={{ fontSize: 12, fontFamily: "Inter_400Regular", color: GREEN, flex: 1 }}>
+                  We'll send a verification code to your phone number
+                </Text>
+              </View>
+            )}
+          </View>
 
-          {mode === "register" && (
-            <View style={[st.secureNote, { backgroundColor: GREEN + "12", borderColor: GREEN + "30" }]}>
-              <Ionicons name="shield-checkmark-outline" size={13} color={GREEN} />
-              <Text style={{ fontSize: 12, fontFamily: "Inter_400Regular", color: GREEN, flex: 1 }}>
-                We'll send a verification code to your phone number
+          <View style={st.switchPrompt}>
+            <Text style={{ fontSize: 14, fontFamily: "Inter_400Regular", color: colors.mutedForeground }}>
+              {mode === "login" ? "New to SELLO?" : "Already have an account?"}
+            </Text>
+            <Pressable onPress={() => { setMode(mode === "login" ? "register" : "login"); setErrors({}); }}>
+              <Text style={{ fontSize: 14, fontFamily: "Inter_700Bold", color: GREEN }}>
+                {mode === "login" ? " Create account" : " Log in"}
               </Text>
-            </View>
-          )}
+            </Pressable>
+          </View>
         </ScrollView>
 
         {/* Pinned submit button */}
         <View style={[st.submitBar, { paddingBottom: botPad + 12, borderTopColor: colors.border, backgroundColor: colors.background }]}>
           <Pressable style={({ pressed }) => [st.solidBtn, { opacity: pressed || loading ? 0.82 : 1 }]} onPress={handleSubmit} disabled={loading}>
             <Text style={st.solidBtnText}>
-              {loading ? "Please wait…" : mode === "login" ? "Access SELLO" : "Continue →"}
+              {loading ? "Please wait…" : mode === "login" ? "Log in" : "Create account"}
             </Text>
           </Pressable>
         </View>
@@ -500,15 +522,30 @@ const st = StyleSheet.create({
 
   // Form header
   formHeader: {
-    flexDirection: "row", alignItems: "flex-start",
-    paddingHorizontal: 16, paddingBottom: 16, gap: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    flexDirection: "row", alignItems: "center",
+    paddingHorizontal: 18, paddingBottom: 8, gap: 12,
   },
-  formHeaderText: { flex: 1 },
-  modePill: { borderRadius: 20, paddingHorizontal: 14, paddingVertical: 7, marginTop: 4 },
-  modePillText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  formHeaderSpacer: { flex: 1 },
+  modePill: { borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
+  modePillText: { fontSize: 13, fontFamily: "Inter_700Bold", color: DARK },
 
-  formScroll: { paddingHorizontal: 24, paddingTop: 24, gap: 14 },
+  formScroll: { paddingHorizontal: 22, paddingTop: 8, gap: 18 },
+  brandIntro: { alignItems: "center", paddingHorizontal: 10, paddingTop: 2, paddingBottom: 4 },
+  formLogo: { width: 156, height: 42, marginBottom: 16 },
+  formTitle: { fontSize: 28, fontFamily: "Inter_700Bold", textAlign: "center", lineHeight: 34 },
+  formSubtitle: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 21, marginTop: 8 },
+  formCard: {
+    borderWidth: 1,
+    borderRadius: 24,
+    padding: 18,
+    gap: 13,
+    shadowColor: "#000",
+    shadowOpacity: 0.06,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 3,
+  },
+  switchPrompt: { flexDirection: "row", justifyContent: "center", alignItems: "center", paddingTop: 2 },
 
   // Avatar
   avatarWrap: { alignItems: "center", gap: 8, paddingBottom: 4 },
@@ -519,8 +556,8 @@ const st = StyleSheet.create({
   // Clean field
   cleanField: {
     flexDirection: "row", alignItems: "center",
-    borderWidth: 1.5, borderRadius: 10,
-    paddingHorizontal: 16, paddingVertical: 16, gap: 8,
+    borderWidth: 1, borderRadius: 16,
+    paddingHorizontal: 16, paddingVertical: 15, gap: 8,
   },
   cleanFieldText: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular" },
   cleanInput: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular" },
