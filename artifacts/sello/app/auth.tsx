@@ -85,8 +85,6 @@ export default function AuthScreen() {
   const otpRefs = useRef<(TextInput | null)[]>([]);
 
   useEffect(() => {
-    if (params.mode === "register") openForm("register");
-    else if (params.mode === "login") openForm("login");
     return () => { if (cooldownRef.current) clearInterval(cooldownRef.current); };
   }, []);
 
@@ -263,15 +261,15 @@ export default function AuthScreen() {
 
   // ── Landing screen ───────────────────────────────────────────────────────────
   return (
-    <View style={[s.flex, { backgroundColor: "#fff" }]}>
-      <StatusBar barStyle="dark-content" />
+    <View style={[s.flex, { backgroundColor: colors.background }]}>
+      <StatusBar barStyle={colors.background === "#ffffff" ? "dark-content" : "light-content"} />
 
       {/* Close button */}
       <Pressable
-        style={[s.closeTop, { top: topPad + 12, zIndex: 20 }]}
+        style={[s.closeTop, { top: topPad + 12, zIndex: 20, backgroundColor: colors.muted }]}
         onPress={() => (router.canGoBack() ? router.back() : router.replace("/welcome"))}
       >
-        <Ionicons name="close" size={20} color="#222" />
+        <Ionicons name="close" size={20} color={colors.text} />
       </Pressable>
 
       {/* ── Mosaic collage ── */}
@@ -300,38 +298,38 @@ export default function AuthScreen() {
           </View>
         ))}
         {/* Gradient fade at bottom of mosaic */}
-        <View style={s.mosaicFade} pointerEvents="none" />
+        <View style={[s.mosaicFade, { backgroundColor: colors.background }]} pointerEvents="none" />
       </View>
 
       {/* ── Bottom content ── */}
       <View style={[s.bottom, { paddingBottom: botPad + 20 }]}>
         <View style={s.headline}>
-          <Text style={s.headlineBlack}>Sign up or log in.</Text>
+          <Text style={[s.headlineBlack, { color: colors.text }]}>Sign up or log in.</Text>
           <Text style={s.headlineGreen}>We're waiting for you!</Text>
         </View>
 
         <View style={s.actions}>
           {/* Sign up with email */}
           <Pressable
-            style={({ pressed }) => [s.pill, s.pillOutline, { opacity: pressed ? 0.75 : 1, borderColor: DARK }]}
+            style={({ pressed }) => [s.pill, s.pillOutline, { opacity: pressed ? 0.75 : 1, borderColor: colors.text }]}
             onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); openForm("register"); }}
           >
-            <Ionicons name="mail-outline" size={18} color={DARK} />
-            <Text style={[s.pillOutlineText, { color: DARK }]}>Sign up with email</Text>
+            <Ionicons name="mail-outline" size={18} color={colors.text} />
+            <Text style={[s.pillOutlineText, { color: colors.text }]}>Sign up with email</Text>
           </Pressable>
 
           {/* Log in with email */}
           <Pressable
-            style={({ pressed }) => [s.pill, s.pillOutline, { opacity: pressed ? 0.75 : 1, borderColor: DARK }]}
+            style={({ pressed }) => [s.pill, s.pillOutline, { opacity: pressed ? 0.75 : 1, borderColor: colors.text }]}
             onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); openForm("login"); }}
           >
-            <Ionicons name="lock-closed-outline" size={18} color={DARK} />
-            <Text style={[s.pillOutlineText, { color: DARK }]}>Log in with email</Text>
+            <Ionicons name="lock-closed-outline" size={18} color={colors.text} />
+            <Text style={[s.pillOutlineText, { color: colors.text }]}>Log in with email</Text>
           </Pressable>
         </View>
 
         <View style={s.loginRow}>
-          <Text style={s.loginLabel}>Already have an account?</Text>
+          <Text style={[s.loginLabel, { color: colors.mutedForeground }]}>Already have an account?</Text>
           <Pressable onPress={() => openForm("login")}>
             <Text style={[s.loginLink, { color: GREEN }]}>  Log in</Text>
           </Pressable>
@@ -605,7 +603,7 @@ const s = StyleSheet.create({
     position: "absolute",
     bottom: 0, left: 0, right: 0,
     height: 80,
-    backgroundColor: "rgba(255,255,255,0.8)",
+    opacity: 0.85,
   },
 
   // Landing bottom
