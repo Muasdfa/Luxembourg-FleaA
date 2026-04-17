@@ -1,7 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
-import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -31,9 +30,11 @@ const GREEN = "#5BC984";
 const DARK  = "#0B2D1C";
 
 const HERO_IMAGES = [
-  { src: "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=900&q=80", price: "€450", label: "Designer sofa", style: "heroLarge" as const },
-  { src: "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=700&q=80", price: "€299", label: "iPhone", style: "heroSmallTop" as const },
-  { src: "https://images.unsplash.com/photo-1507035895480-2b3156c31fc8?auto=format&fit=crop&w=700&q=80", price: "€85", label: "City bike", style: "heroSmallBottom" as const },
+  { src: "https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=700&q=80", style: "heroTopLeft" as const, overlay: "left" as const, price: "10€" },
+  { src: "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=700&q=80", style: "heroTopCenter" as const },
+  { src: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=700&q=80", style: "heroTopRight" as const },
+  { src: "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=900&q=80", style: "heroBottomLeft" as const },
+  { src: "https://images.unsplash.com/photo-1545127398-14699f92334b?auto=format&fit=crop&w=800&q=80", style: "heroBottomRight" as const, overlay: "right" as const, price: "15€" },
 ];
 
 export default function AuthScreen() {
@@ -389,26 +390,21 @@ export default function AuthScreen() {
       <StatusBar barStyle="default" />
 
       <View style={[st.mosaic, { height: MOSAIC_H }]}>
-        <LinearGradient colors={[GREEN + "24", colors.background]} style={st.heroGlow} />
         {HERO_IMAGES.map((item) => (
           <View
-            key={item.label}
+            key={item.src}
             style={[st.heroCard, st[item.style]]}
           >
             <Image source={{ uri: item.src }} style={st.heroImage} resizeMode="cover" />
-            <LinearGradient colors={["transparent", "rgba(0,0,0,0.58)"]} style={st.heroShade} />
-            <View style={st.heroTextWrap}>
-              <Text style={st.heroItemLabel}>{item.label}</Text>
-              <View style={st.priceTag}>
-                <Text style={st.priceText}>{item.price}</Text>
+            {item.overlay && (
+              <View style={[st.miniListing, item.overlay === "left" ? st.miniListingLeft : st.miniListingRight]}>
+                <Image source={{ uri: item.src }} style={st.miniListingImage} resizeMode="cover" />
+                <Text style={st.miniListingPrice}>{item.price}</Text>
+                <View style={st.miniListingDot} />
               </View>
-            </View>
+            )}
           </View>
         ))}
-        <View style={st.trustBadge}>
-          <Ionicons name="sparkles-outline" size={15} color={DARK} />
-          <Text style={st.trustBadgeText}>Fresh finds near you</Text>
-        </View>
         <View style={[st.mosaicFade, { backgroundColor: colors.background }]} />
       </View>
 
@@ -485,46 +481,42 @@ const st = StyleSheet.create({
 
   // Mosaic
   mosaic: { width: "100%", overflow: "hidden" },
-  heroGlow: { position: "absolute", top: -120, left: -80, right: -80, height: 360 },
   heroCard: {
     position: "absolute",
     overflow: "hidden",
-    borderRadius: 24,
+    borderRadius: 18,
     backgroundColor: "#EEF8F1",
     shadowColor: "#000",
-    shadowOpacity: 0.18,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 10 },
-    elevation: 8,
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
   },
-  heroLarge: { width: W * 0.58, height: H * 0.28, top: 36, left: 22, transform: [{ rotate: "-2deg" }] },
-  heroSmallTop: { width: W * 0.38, height: H * 0.17, top: 62, right: 18, transform: [{ rotate: "3deg" }] },
-  heroSmallBottom: { width: W * 0.42, height: H * 0.16, top: H * 0.21, right: 34, transform: [{ rotate: "-1deg" }] },
+  heroTopLeft: { width: W * 0.29, height: H * 0.18, top: 16, left: -10, borderTopLeftRadius: 0, borderBottomLeftRadius: 0 },
+  heroTopCenter: { width: W * 0.24, height: H * 0.18, top: 8, left: W * 0.38 },
+  heroTopRight: { width: W * 0.31, height: H * 0.18, top: 18, right: -8, borderTopRightRadius: 0, borderBottomRightRadius: 0 },
+  heroBottomLeft: { width: W * 0.49, height: H * 0.17, top: H * 0.27, left: -3, borderTopLeftRadius: 0, borderBottomLeftRadius: 0 },
+  heroBottomRight: { width: W * 0.42, height: H * 0.17, top: H * 0.27, right: 24 },
   heroImage: { width: "100%", height: "100%" },
-  heroShade: { position: "absolute", left: 0, right: 0, bottom: 0, height: "58%" },
-  heroTextWrap: { position: "absolute", left: 12, right: 12, bottom: 12, gap: 7 },
-  heroItemLabel: { color: "#fff", fontSize: 13, fontFamily: "Inter_600SemiBold" },
-  priceTag: { alignSelf: "flex-start", borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4, backgroundColor: GREEN },
-  priceText: { color: DARK, fontSize: 12, fontFamily: "Inter_700Bold" },
-  trustBadge: {
+  miniListing: {
     position: "absolute",
-    top: H * 0.31,
-    left: 28,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 7,
-    borderRadius: 999,
-    paddingHorizontal: 13,
-    paddingVertical: 9,
+    width: 86,
+    height: 112,
+    borderRadius: 2,
     backgroundColor: "#FFFFFF",
+    overflow: "hidden",
     shadowColor: "#000",
-    shadowOpacity: 0.12,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 7 },
-    elevation: 6,
+    shadowOpacity: 0.07,
+    shadowRadius: 7,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 3,
   },
-  trustBadgeText: { color: DARK, fontSize: 13, fontFamily: "Inter_700Bold" },
-  mosaicFade: { position: "absolute", bottom: 0, left: 0, right: 0, height: 72, opacity: 0.88 },
+  miniListingLeft: { right: -12, bottom: -4 },
+  miniListingRight: { left: 48, top: 28 },
+  miniListingImage: { width: "100%", height: 84 },
+  miniListingPrice: { color: GREEN, fontSize: 10, fontFamily: "Inter_700Bold", marginLeft: 7, marginTop: 4 },
+  miniListingDot: { position: "absolute", right: 6, bottom: 6, width: 8, height: 8, borderRadius: 4, borderWidth: 1, borderColor: "#D7DED8" },
+  mosaicFade: { position: "absolute", bottom: 0, left: 0, right: 0, height: 18, opacity: 0.92 },
 
   // Landing
   landingBottom: { flex: 1, paddingHorizontal: 28, paddingTop: 4, gap: 24, justifyContent: "center" },
