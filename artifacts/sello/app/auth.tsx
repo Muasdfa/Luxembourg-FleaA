@@ -1,17 +1,18 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
-import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Animated,
+  Dimensions,
   Image,
   KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
   TextInput,
@@ -24,10 +25,21 @@ import { useColors } from "@/hooks/useColors";
 import { apiSendOtp, apiVerifyOtp } from "@/lib/api";
 import { LUXEMBOURG_CITIES_SORTED } from "@/constants/cities";
 
-const GREEN_DARK  = "#0B2D1C";
-const GREEN_MID   = "#0F3D24";
-const GREEN_LIGHT = "#5BC984";
+const { width: W, height: H } = Dimensions.get("window");
+const GREEN  = "#5BC984";
+const DARK   = "#0B2D1C";
+const DARKER = "#082216";
 
+// ── Mosaic product tiles ───────────────────────────────────────────────────────
+const TILES = [
+  { src: "https://img.icons8.com/fluency/400/iphone.png",           bg: "#F0F8FF", price: "€299", w: 130, h: 148, top: 0,   left: 0,   rot: "-3deg" },
+  { src: "https://img.icons8.com/fluency/400/bicycle.png",          bg: "#FFF7ED", price: "€85",  w: 155, h: 175, top: -16,  left: 112, rot: "2deg"  },
+  { src: "https://img.icons8.com/fluency/400/sofa.png",             bg: "#F0FFF4", price: "€450", w: 140, h: 158, top: 4,   left: 244, rot: "-1.5deg"},
+  { src: "https://img.icons8.com/fluency/400/digital-camera.png",   bg: "#FFF0F0", price: "€120", w: 162, h: 140, top: 154, left: -12, rot: "1.5deg" },
+  { src: "https://img.icons8.com/fluency/400/vinyl.png",            bg: "#F5F0FF", price: "€15",  w: 148, h: 140, top: 162, left: 138, rot: "-2deg"  },
+];
+
+// ── Auth screen ────────────────────────────────────────────────────────────────
 export default function AuthScreen() {
   const colors = useColors();
   const { login, register } = useAuth();
@@ -35,10 +47,23 @@ export default function AuthScreen() {
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ mode?: string }>();
 
+  // "landing" | "form" | "otp"
+  const [step, setStep] = useState<"landing" | "form" | "otp">("landing");
   const [mode, setMode] = useState<"login" | "register">(
     params.mode === "register" ? "register" : "login"
   );
 
+  // form open animation
+  const sheetAnim = useRef(new Animated.Value(0)).current;
+  const formVisible = useRef(false);
+
+  const openForm = (m: "login" | "register") => {
+    setMode(m);
+    setStep("form");
+    formVisible.current = true;
+  };
+
+  // ── Form fields ──────────────────────────────────────────────────────────────
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("+352 ");
@@ -51,7 +76,7 @@ export default function AuthScreen() {
   const [citySearch, setCitySearch] = useState("");
   const [avatar, setAvatar] = useState<string | null>(null);
 
-  const [step, setStep] = useState<"form" | "otp">("form");
+  // ── OTP ──────────────────────────────────────────────────────────────────────
   const [otpDigits, setOtpDigits] = useState(["", "", "", "", "", ""]);
   const [otpError, setOtpError] = useState("");
   const [devCode, setDevCode] = useState<string | undefined>(undefined);
@@ -59,34 +84,17 @@ export default function AuthScreen() {
   const cooldownRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const otpRefs = useRef<(TextInput | null)[]>([]);
 
-  // Tab slide animation
-  const tabAnim = useRef(new Animated.Value(mode === "login" ? 0 : 1)).current;
-  const fadeAnim = useRef(new Animated.Value(1)).current;
-
   useEffect(() => {
+    if (params.mode === "register") openForm("register");
+    else if (params.mode === "login") openForm("login");
     return () => { if (cooldownRef.current) clearInterval(cooldownRef.current); };
   }, []);
-
-  const switchMode = (m: "login" | "register") => {
-    if (m === mode) return;
-    Animated.parallel([
-      Animated.spring(tabAnim, { toValue: m === "login" ? 0 : 1, useNativeDriver: false, speed: 20, bounciness: 4 }),
-      Animated.sequence([
-        Animated.timing(fadeAnim, { toValue: 0, duration: 120, useNativeDriver: true }),
-        Animated.timing(fadeAnim, { toValue: 1, duration: 160, useNativeDriver: true }),
-      ]),
-    ]).start();
-    setTimeout(() => { setMode(m); setErrors({}); }, 120);
-  };
 
   const startCooldown = () => {
     setResendCooldown(60);
     if (cooldownRef.current) clearInterval(cooldownRef.current);
     cooldownRef.current = setInterval(() => {
-      setResendCooldown((n) => {
-        if (n <= 1) { clearInterval(cooldownRef.current!); return 0; }
-        return n - 1;
-      });
+      setResendCooldown((n) => { if (n <= 1) { clearInterval(cooldownRef.current!); return 0; } return n - 1; });
     }, 1000);
   };
 
@@ -94,14 +102,11 @@ export default function AuthScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.6,
-      base64: true,
+      allowsEditing: true, aspect: [1, 1], quality: 0.6, base64: true,
     });
     if (!result.canceled && result.assets[0]) {
-      const asset = result.assets[0];
-      setAvatar(asset.base64 ? `data:image/jpeg;base64,${asset.base64}` : asset.uri);
+      const a = result.assets[0];
+      setAvatar(a.base64 ? `data:image/jpeg;base64,${a.base64}` : a.uri);
     }
   };
 
@@ -109,8 +114,7 @@ export default function AuthScreen() {
     const e: Record<string, string> = {};
     if (mode === "register" && !name.trim()) e.name = "Name is required";
     if (!email.trim() || !email.includes("@")) e.email = "Valid email required";
-    if (mode === "register" && phone.trim().replace(/\D/g, "").length < 8)
-      e.phone = "Enter a valid phone number";
+    if (mode === "register" && phone.trim().replace(/\D/g, "").length < 8) e.phone = "Valid phone required";
     if (!password || password.length < 6) e.password = "Password must be at least 6 characters";
     setErrors(e);
     return Object.keys(e).length === 0;
@@ -123,13 +127,10 @@ export default function AuthScreen() {
     try {
       if (mode === "login") {
         const ok = await login(email.trim(), password);
-        if (!ok) {
-          setErrors({ email: "Invalid email or password" });
-        } else {
-          router.replace("/(tabs)");
-        }
+        if (!ok) setErrors({ email: "Invalid email or password" });
+        else router.replace("/(tabs)");
       } else {
-        const { sent, devCode: dc } = await apiSendOtp(phone.trim());
+        const { devCode: dc } = await apiSendOtp(phone.trim());
         setDevCode(dc);
         setOtpDigits(["", "", "", "", "", ""]);
         setOtpError("");
@@ -154,26 +155,19 @@ export default function AuthScreen() {
       startCooldown();
       setTimeout(() => otpRefs.current[0]?.focus(), 100);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    } catch (err: any) {
-      setOtpError(err?.message ?? "Could not resend code");
-    }
+    } catch (err: any) { setOtpError(err?.message ?? "Could not resend"); }
   };
 
-  const handleOtpChange = (idx: number, val: string) => {
+  const handleOtpChange = (i: number, val: string) => {
     const digit = val.replace(/\D/g, "").slice(-1);
-    const next = [...otpDigits];
-    next[idx] = digit;
-    setOtpDigits(next);
-    setOtpError("");
-    if (digit && idx < 5) otpRefs.current[idx + 1]?.focus();
+    const next = [...otpDigits]; next[i] = digit; setOtpDigits(next); setOtpError("");
+    if (digit && i < 5) otpRefs.current[i + 1]?.focus();
   };
 
-  const handleOtpKeyPress = (idx: number, key: string) => {
-    if (key === "Backspace" && !otpDigits[idx] && idx > 0) {
-      otpRefs.current[idx - 1]?.focus();
-      const next = [...otpDigits];
-      next[idx - 1] = "";
-      setOtpDigits(next);
+  const handleOtpKeyPress = (i: number, key: string) => {
+    if (key === "Backspace" && !otpDigits[i] && i > 0) {
+      otpRefs.current[i - 1]?.focus();
+      const next = [...otpDigits]; next[i - 1] = ""; setOtpDigits(next);
     }
   };
 
@@ -185,18 +179,12 @@ export default function AuthScreen() {
     try {
       await apiVerifyOtp(phone.trim(), code);
       const ok = await register(name.trim(), email.trim(), password, phone.trim(), city, avatar ?? undefined);
-      if (!ok) {
-        setOtpError("This email is already registered");
-      } else {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        router.replace("/(tabs)");
-      }
+      if (!ok) setOtpError("This email is already registered");
+      else { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); router.replace("/(tabs)"); }
     } catch (err: any) {
-      setOtpError(err?.message ?? "Incorrect code. Please try again.");
+      setOtpError(err?.message ?? "Incorrect code. Try again.");
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-    } finally {
-      setLoading(false);
-    }
+    } finally { setLoading(false); }
   };
 
   const filteredCities = LUXEMBOURG_CITIES_SORTED.filter((c) =>
@@ -206,171 +194,203 @@ export default function AuthScreen() {
   const topPad = Platform.OS === "web" ? 24 : insets.top;
   const botPad = Platform.OS === "ios" ? insets.bottom : 16;
 
-  // ── OTP step ────────────────────────────────────────────────────────────────
+  // ── OTP screen ───────────────────────────────────────────────────────────────
   if (step === "otp") {
     return (
-      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: GREEN_DARK }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-        {/* Header */}
-        <LinearGradient colors={[GREEN_DARK, GREEN_MID]} style={[styles.header, { paddingTop: topPad + 8, height: 180 }]}>
-          <Pressable
-            style={styles.backBtn}
-            onPress={() => { setStep("form"); setOtpError(""); }}
-          >
-            <Ionicons name="arrow-back" size={20} color="rgba(255,255,255,0.8)" />
-          </Pressable>
-          <View style={styles.headerCenter}>
-            <View style={styles.otpIconCircle}>
-              <Ionicons name="phone-portrait-outline" size={26} color={GREEN_LIGHT} />
-            </View>
-            <Text style={styles.headerTitle}>Verify your number</Text>
+      <KeyboardAvoidingView style={[s.flex, { backgroundColor: colors.background }]} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+        <Pressable style={[s.closeTop, { top: topPad + 12 }]} onPress={() => { setStep("form"); setOtpError(""); }}>
+          <Ionicons name="arrow-back" size={20} color={colors.text} />
+        </Pressable>
+        <ScrollView contentContainerStyle={[s.otpScroll, { paddingTop: topPad + 72, paddingBottom: botPad + 40 }]} keyboardShouldPersistTaps="handled">
+          <View style={s.otpIconWrap}>
+            <Ionicons name="phone-portrait-outline" size={28} color={GREEN} />
           </View>
-        </LinearGradient>
+          <Text style={[s.otpTitle, { color: colors.text }]}>Verify your number</Text>
+          <Text style={[s.otpSub, { color: colors.mutedForeground }]}>
+            We sent a 6-digit code to{"\n"}
+            <Text style={{ color: colors.text, fontFamily: "Inter_600SemiBold" }}>{phone.trim()}</Text>
+          </Text>
 
-        {/* Card */}
-        <View style={[styles.card, { backgroundColor: colors.background, paddingBottom: botPad + 24 }]}>
-          <ScrollView contentContainerStyle={{ padding: 28, gap: 20 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-            <Text style={[styles.otpSubtitle, { color: colors.mutedForeground }]}>
-              We sent a 6-digit code to{"\n"}
-              <Text style={{ color: colors.text, fontFamily: "Inter_600SemiBold" }}>{phone.trim()}</Text>
-            </Text>
-
-            {devCode && (
-              <View style={[styles.devBanner, { backgroundColor: "#F59E0B14", borderColor: "#F59E0B50" }]}>
-                <Ionicons name="construct-outline" size={14} color="#F59E0B" />
-                <Text style={[styles.devText, { color: "#B45309" }]}>
-                  Test mode — code:{" "}
-                  <Text style={{ fontFamily: "Inter_700Bold", fontSize: 16, letterSpacing: 3 }}>{devCode}</Text>
-                </Text>
-              </View>
-            )}
-
-            <View style={styles.otpRow}>
-              {otpDigits.map((d, i) => (
-                <TextInput
-                  key={i}
-                  ref={(r) => { otpRefs.current[i] = r; }}
-                  style={[
-                    styles.otpBox,
-                    {
-                      borderColor: d ? GREEN_LIGHT : otpError ? colors.destructive : colors.border,
-                      backgroundColor: colors.muted,
-                      color: colors.text,
-                      shadowColor: d ? GREEN_LIGHT : "transparent",
-                      shadowOpacity: 0.3,
-                      shadowRadius: 6,
-                    },
-                  ]}
-                  value={d}
-                  onChangeText={(v) => handleOtpChange(i, v)}
-                  onKeyPress={({ nativeEvent }) => handleOtpKeyPress(i, nativeEvent.key)}
-                  keyboardType="number-pad"
-                  maxLength={1}
-                  textAlign="center"
-                  selectTextOnFocus
-                />
-              ))}
+          {devCode && (
+            <View style={[s.devBanner, { backgroundColor: "#F59E0B14", borderColor: "#F59E0B50" }]}>
+              <Ionicons name="construct-outline" size={14} color="#F59E0B" />
+              <Text style={[s.devText, { color: "#B45309" }]}>
+                Test code: <Text style={{ fontFamily: "Inter_700Bold", fontSize: 16, letterSpacing: 3 }}>{devCode}</Text>
+              </Text>
             </View>
+          )}
 
-            {!!otpError && (
-              <Text style={[styles.errText, { color: colors.destructive, textAlign: "center" }]}>{otpError}</Text>
-            )}
+          <View style={s.otpRow}>
+            {otpDigits.map((d, i) => (
+              <TextInput
+                key={i}
+                ref={(r) => { otpRefs.current[i] = r; }}
+                style={[s.otpBox, { borderColor: d ? GREEN : otpError ? "#EF4444" : colors.border, backgroundColor: colors.muted, color: colors.text }]}
+                value={d}
+                onChangeText={(v) => handleOtpChange(i, v)}
+                onKeyPress={({ nativeEvent }) => handleOtpKeyPress(i, nativeEvent.key)}
+                keyboardType="number-pad"
+                maxLength={1}
+                textAlign="center"
+                selectTextOnFocus
+              />
+            ))}
+          </View>
 
-            <Pressable
-              style={({ pressed }) => [styles.submitBtn, { opacity: pressed || loading ? 0.85 : 1 }]}
-              onPress={handleVerify}
-              disabled={loading}
-            >
-              <LinearGradient colors={[GREEN_LIGHT, "#3DB86A"]} style={styles.submitGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>
-                <Text style={styles.submitText}>{loading ? "Verifying…" : "Verify & Create Account"}</Text>
-              </LinearGradient>
+          {!!otpError && <Text style={[s.err, { color: "#EF4444", textAlign: "center" }]}>{otpError}</Text>}
+
+          <Pressable
+            style={({ pressed }) => [s.pill, s.pillSolid, { opacity: pressed || loading ? 0.82 : 1, marginTop: 8 }]}
+            onPress={handleVerify}
+            disabled={loading}
+          >
+            <Text style={s.pillSolidText}>{loading ? "Verifying…" : "Verify & Create Account"}</Text>
+          </Pressable>
+
+          <View style={s.resendRow}>
+            <Text style={[s.resendLabel, { color: colors.mutedForeground }]}>Didn't receive it?</Text>
+            <Pressable onPress={handleResend} disabled={resendCooldown > 0}>
+              <Text style={[s.resendLink, { color: resendCooldown > 0 ? colors.mutedForeground : GREEN }]}>
+                {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : "Resend code"}
+              </Text>
             </Pressable>
-
-            <View style={styles.resendRow}>
-              <Text style={[styles.resendLabel, { color: colors.mutedForeground }]}>Didn't receive the code?</Text>
-              <Pressable onPress={handleResend} disabled={resendCooldown > 0}>
-                <Text style={[styles.resendLink, { color: resendCooldown > 0 ? colors.mutedForeground : GREEN_LIGHT }]}>
-                  {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : "Resend code"}
-                </Text>
-              </Pressable>
-            </View>
-            <Text style={[styles.expireNote, { color: colors.mutedForeground }]}>Code expires in 10 minutes</Text>
-          </ScrollView>
-        </View>
+          </View>
+          <Text style={[s.expireNote, { color: colors.mutedForeground }]}>Code expires in 10 minutes</Text>
+        </ScrollView>
       </KeyboardAvoidingView>
     );
   }
 
-  // ── Tab pill width for animation ─────────────────────────────────────────────
-  const TAB_W = 160;
-  const pillLeft = tabAnim.interpolate({ inputRange: [0, 1], outputRange: [4, TAB_W + 4] });
-
-  // ── Login / Register form ───────────────────────────────────────────────────
+  // ── Landing screen ───────────────────────────────────────────────────────────
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: GREEN_DARK }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-      {/* Branded gradient header */}
-      <LinearGradient colors={[GREEN_DARK, GREEN_MID]} style={[styles.header, { paddingTop: topPad + 8 }]}>
-        <Pressable
-          style={styles.backBtn}
-          onPress={() => (router.canGoBack() ? router.back() : router.replace("/welcome"))}
-        >
-          <Ionicons name="close" size={20} color="rgba(255,255,255,0.7)" />
-        </Pressable>
-        <View style={styles.headerCenter}>
-          <Image
-            source={require("@/assets/images/logo.png")}
-            style={styles.logo}
-            resizeMode="contain"
-          />
-          <Text style={styles.headerTagline}>Luxembourg's Marketplace 🇱🇺</Text>
-        </View>
-      </LinearGradient>
+    <View style={[s.flex, { backgroundColor: "#fff" }]}>
+      <StatusBar barStyle="dark-content" />
 
-      {/* Floating form card */}
-      <View style={[styles.card, { backgroundColor: colors.background }]}>
-        {/* Animated tab switcher */}
-        <View style={styles.tabTrack}>
-          <Animated.View style={[styles.tabPill, { width: TAB_W, left: pillLeft, backgroundColor: GREEN_LIGHT + "22" }]} />
-          {(["login", "register"] as const).map((m) => (
-            <Pressable key={m} style={[styles.tabBtn, { width: TAB_W }]} onPress={() => switchMode(m)}>
-              <Text style={[styles.tabLabel, { color: mode === m ? GREEN_LIGHT : colors.mutedForeground }]}>
-                {m === "login" ? "Log In" : "Sign Up"}
+      {/* Close button */}
+      <Pressable
+        style={[s.closeTop, { top: topPad + 12, zIndex: 20 }]}
+        onPress={() => (router.canGoBack() ? router.back() : router.replace("/welcome"))}
+      >
+        <Ionicons name="close" size={20} color="#222" />
+      </Pressable>
+
+      {/* ── Mosaic collage ── */}
+      <View style={s.mosaic}>
+        {TILES.map((t, i) => (
+          <View
+            key={i}
+            style={[
+              s.tile,
+              {
+                width: t.w, height: t.h,
+                top: t.top, left: t.left,
+                transform: [{ rotate: t.rot }],
+                backgroundColor: t.bg,
+              },
+            ]}
+          >
+            <Image
+              source={{ uri: t.src }}
+              style={{ width: t.w - 16, height: t.h - 36 }}
+              resizeMode="contain"
+            />
+            <View style={[s.priceTag, { backgroundColor: DARK }]}>
+              <Text style={s.priceTagText}>{t.price}</Text>
+            </View>
+          </View>
+        ))}
+        {/* Gradient fade at bottom of mosaic */}
+        <View style={s.mosaicFade} pointerEvents="none" />
+      </View>
+
+      {/* ── Bottom content ── */}
+      <View style={[s.bottom, { paddingBottom: botPad + 20 }]}>
+        <View style={s.headline}>
+          <Text style={s.headlineBlack}>Sign up or log in.</Text>
+          <Text style={s.headlineGreen}>We're waiting for you!</Text>
+        </View>
+
+        <View style={s.actions}>
+          {/* Sign up with email */}
+          <Pressable
+            style={({ pressed }) => [s.pill, s.pillOutline, { opacity: pressed ? 0.75 : 1, borderColor: DARK }]}
+            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); openForm("register"); }}
+          >
+            <Ionicons name="mail-outline" size={18} color={DARK} />
+            <Text style={[s.pillOutlineText, { color: DARK }]}>Sign up with email</Text>
+          </Pressable>
+
+          {/* Log in with email */}
+          <Pressable
+            style={({ pressed }) => [s.pill, s.pillOutline, { opacity: pressed ? 0.75 : 1, borderColor: DARK }]}
+            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); openForm("login"); }}
+          >
+            <Ionicons name="lock-closed-outline" size={18} color={DARK} />
+            <Text style={[s.pillOutlineText, { color: DARK }]}>Log in with email</Text>
+          </Pressable>
+        </View>
+
+        <View style={s.loginRow}>
+          <Text style={s.loginLabel}>Already have an account?</Text>
+          <Pressable onPress={() => openForm("login")}>
+            <Text style={[s.loginLink, { color: GREEN }]}>  Log in</Text>
+          </Pressable>
+        </View>
+      </View>
+
+      {/* ── Email form modal (slide up) ── */}
+      <Modal
+        visible={step === "form"}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setStep("landing")}
+      >
+        <KeyboardAvoidingView style={[s.flex, { backgroundColor: colors.background }]} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+          {/* Sheet header */}
+          <View style={[s.sheetHeader, { borderBottomColor: colors.border }]}>
+            <View>
+              <Text style={[s.sheetTitle, { color: colors.text }]}>
+                {mode === "login" ? "Welcome back!" : "Welcome to SELLO!"}
               </Text>
+              <Text style={[s.sheetSub, { color: colors.mutedForeground }]}>
+                {mode === "login" ? "Sign in to your account" : "Create your free account"}
+              </Text>
+            </View>
+            <Pressable style={[s.sheetClose, { backgroundColor: colors.muted }]} onPress={() => setStep("landing")}>
+              <Ionicons name="close" size={18} color={colors.text} />
             </Pressable>
-          ))}
-        </View>
+          </View>
 
-        <ScrollView
-          contentContainerStyle={[styles.scroll, { paddingBottom: botPad + 32 }]}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          <Animated.View style={[styles.form, { opacity: fadeAnim }]}>
-            {/* Avatar (register only) */}
+          <ScrollView
+            contentContainerStyle={[s.sheetScroll, { paddingBottom: botPad + 100 }]}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            {/* Avatar (register) */}
             {mode === "register" && (
-              <View style={styles.avatarWrap}>
-                <Pressable onPress={pickAvatar} style={[styles.avatarRing, { borderColor: avatar ? GREEN_LIGHT : colors.border }]}>
-                  {avatar ? (
-                    <Image source={{ uri: avatar }} style={styles.avatarImg} />
-                  ) : (
-                    <View style={[styles.avatarPlaceholder, { backgroundColor: colors.muted }]}>
-                      <Ionicons name="camera-outline" size={26} color={colors.mutedForeground} />
-                    </View>
-                  )}
-                  <View style={[styles.avatarBadge, { backgroundColor: GREEN_LIGHT }]}>
-                    <Ionicons name="add" size={12} color="#fff" />
+              <View style={s.avatarWrap}>
+                <Pressable
+                  onPress={pickAvatar}
+                  style={[s.avatarRing, { borderColor: avatar ? GREEN : colors.border, backgroundColor: colors.muted }]}
+                >
+                  {avatar
+                    ? <Image source={{ uri: avatar }} style={s.avatarImg} />
+                    : <Ionicons name="camera-outline" size={24} color={colors.mutedForeground} />
+                  }
+                  <View style={[s.avatarBadge, { backgroundColor: GREEN }]}>
+                    <Ionicons name="add" size={11} color="#fff" />
                   </View>
                 </Pressable>
-                <Text style={[styles.avatarHint, { color: colors.mutedForeground }]}>
-                  {avatar ? "Change photo" : "Add profile photo"}
+                <Text style={[s.avatarHint, { color: colors.mutedForeground }]}>
+                  {avatar ? "Change photo" : "Add profile photo (optional)"}
                 </Text>
               </View>
             )}
 
             {/* Name */}
             {mode === "register" && (
-              <InputField
-                icon="person-outline"
-                placeholder="Full name"
+              <CleanInput
+                label="Full name"
                 value={name}
                 onChangeText={(v) => { setName(v); setErrors((e) => ({ ...e, name: "" })); }}
                 autoCapitalize="words"
@@ -380,9 +400,8 @@ export default function AuthScreen() {
             )}
 
             {/* Email */}
-            <InputField
-              icon="mail-outline"
-              placeholder="Email address"
+            <CleanInput
+              label="Email address"
               value={email}
               onChangeText={(v) => { setEmail(v); setErrors((e) => ({ ...e, email: "" })); }}
               keyboardType="email-address"
@@ -392,11 +411,10 @@ export default function AuthScreen() {
               colors={colors}
             />
 
-            {/* Phone (register only) */}
+            {/* Phone (register) */}
             {mode === "register" && (
-              <InputField
-                icon="call-outline"
-                placeholder="+352 …"
+              <CleanInput
+                label="Phone (+352 …)"
                 value={phone}
                 onChangeText={(v) => { setPhone(v); setErrors((e) => ({ ...e, phone: "" })); }}
                 keyboardType="phone-pad"
@@ -405,28 +423,26 @@ export default function AuthScreen() {
               />
             )}
 
-            {/* City picker (register only) */}
+            {/* City (register) */}
             {mode === "register" && (
               <Pressable
-                style={[styles.pickerRow, { backgroundColor: colors.muted, borderColor: colors.border }]}
+                style={[s.cleanField, { borderColor: colors.border, backgroundColor: colors.muted }]}
                 onPress={() => setShowCityModal(true)}
               >
-                <Ionicons name="location-outline" size={18} color={colors.mutedForeground} />
-                <Text style={[styles.pickerText, { color: colors.text }]}>{city}</Text>
-                <Ionicons name="chevron-down" size={15} color={colors.mutedForeground} />
+                <Text style={[s.cleanFieldText, { color: colors.text }]}>{city}</Text>
+                <Ionicons name="chevron-down" size={16} color={colors.mutedForeground} />
               </Pressable>
             )}
 
             {/* Password */}
-            <InputField
-              icon="lock-closed-outline"
-              placeholder={mode === "register" ? "Password (min. 6 chars)" : "Password"}
+            <CleanInput
+              label={mode === "register" ? "Password (min. 6 chars)" : "Password"}
               value={password}
               onChangeText={(v) => { setPassword(v); setErrors((e) => ({ ...e, password: "" })); }}
               secureTextEntry={!showPass}
               error={errors.password}
               colors={colors}
-              rightIcon={
+              right={
                 <Pressable onPress={() => setShowPass(!showPass)} hitSlop={10}>
                   <Ionicons name={showPass ? "eye-off-outline" : "eye-outline"} size={18} color={colors.mutedForeground} />
                 </Pressable>
@@ -434,112 +450,97 @@ export default function AuthScreen() {
             />
 
             {mode === "login" && (
-              <Pressable style={styles.forgotRow}>
-                <Text style={[styles.forgotText, { color: GREEN_LIGHT }]}>Forgot password?</Text>
+              <Pressable style={s.forgotRow}>
+                <Text style={[s.forgotText, { color: GREEN }]}>Forgotten your password?</Text>
               </Pressable>
             )}
 
-            {/* Submit */}
-            <Pressable
-              style={({ pressed }) => [styles.submitBtn, { opacity: pressed || loading ? 0.85 : 1, marginTop: 4 }]}
-              onPress={handleSubmit}
-              disabled={loading}
-            >
-              <LinearGradient colors={[GREEN_LIGHT, "#3DB86A"]} style={styles.submitGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>
-                <Text style={styles.submitText}>
-                  {loading ? "Please wait…" : mode === "login" ? "Log In" : "Continue →"}
-                </Text>
-              </LinearGradient>
-            </Pressable>
-
             {mode === "register" && (
-              <View style={[styles.secureNote, { backgroundColor: GREEN_LIGHT + "12", borderColor: GREEN_LIGHT + "30" }]}>
-                <Ionicons name="shield-checkmark-outline" size={14} color={GREEN_LIGHT} />
-                <Text style={[styles.secureText, { color: GREEN_LIGHT }]}>
-                  We'll send a verification code to your phone number
+              <View style={[s.secureNote, { backgroundColor: GREEN + "12", borderColor: GREEN + "30" }]}>
+                <Ionicons name="shield-checkmark-outline" size={13} color={GREEN} />
+                <Text style={[s.secureText, { color: GREEN }]}>
+                  We'll send a verification code to your phone
                 </Text>
               </View>
             )}
 
-            <View style={styles.switchRow}>
-              <Text style={[styles.switchLabel, { color: colors.mutedForeground }]}>
+            <View style={s.switchRow}>
+              <Text style={[s.switchLabel, { color: colors.mutedForeground }]}>
                 {mode === "login" ? "New to SELLO?" : "Already have an account?"}
               </Text>
-              <Pressable onPress={() => switchMode(mode === "login" ? "register" : "login")}>
-                <Text style={[styles.switchLink, { color: GREEN_LIGHT }]}>
-                  {mode === "login" ? "Sign Up" : "Log In"}
+              <Pressable onPress={() => { setMode(mode === "login" ? "register" : "login"); setErrors({}); }}>
+                <Text style={[s.switchLink, { color: GREEN }]}>
+                  {mode === "login" ? "  Sign Up" : "  Log In"}
                 </Text>
               </Pressable>
             </View>
-          </Animated.View>
-        </ScrollView>
-      </View>
+          </ScrollView>
 
-      {/* City picker modal */}
-      <Modal visible={showCityModal} animationType="slide" presentationStyle="pageSheet">
-        <View style={[styles.modal, { backgroundColor: colors.background }]}>
-          <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
-            <Text style={[styles.modalTitle, { color: colors.text }]}>Where do you live?</Text>
-            <Pressable onPress={() => { setShowCityModal(false); setCitySearch(""); }}>
-              <Ionicons name="close" size={24} color={colors.text} />
+          {/* Pinned submit button */}
+          <View style={[s.submitBar, { paddingBottom: botPad + 12, borderTopColor: colors.border, backgroundColor: colors.background }]}>
+            <Pressable
+              style={({ pressed }) => [s.pill, s.pillSolid, { opacity: pressed || loading ? 0.82 : 1 }]}
+              onPress={handleSubmit}
+              disabled={loading}
+            >
+              <Text style={s.pillSolidText}>
+                {loading ? "Please wait…" : mode === "login" ? "Access SELLO" : "Continue →"}
+              </Text>
             </Pressable>
           </View>
-          <View style={[styles.citySearch, { backgroundColor: colors.muted, margin: 16, borderRadius: 10 }]}>
-            <Ionicons name="search-outline" size={16} color={colors.mutedForeground} />
-            <TextInput
-              style={[styles.citySearchInput, { color: colors.text }]}
-              placeholder="Search cities…"
-              placeholderTextColor={colors.mutedForeground}
-              value={citySearch}
-              onChangeText={setCitySearch}
-              autoFocus
-            />
+        </KeyboardAvoidingView>
+
+        {/* City modal */}
+        <Modal visible={showCityModal} animationType="slide" presentationStyle="pageSheet">
+          <View style={[s.flex, { backgroundColor: colors.background }]}>
+            <View style={[s.modalHeader, { borderBottomColor: colors.border }]}>
+              <Text style={[s.modalTitle, { color: colors.text }]}>Where do you live?</Text>
+              <Pressable onPress={() => { setShowCityModal(false); setCitySearch(""); }}>
+                <Ionicons name="close" size={24} color={colors.text} />
+              </Pressable>
+            </View>
+            <View style={[s.citySearch, { backgroundColor: colors.muted, margin: 16, borderRadius: 10 }]}>
+              <Ionicons name="search-outline" size={16} color={colors.mutedForeground} />
+              <TextInput
+                style={[s.citySearchInput, { color: colors.text }]}
+                placeholder="Search cities…"
+                placeholderTextColor={colors.mutedForeground}
+                value={citySearch}
+                onChangeText={setCitySearch}
+                autoFocus
+              />
+            </View>
+            <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 50 }}>
+              {filteredCities.map((c) => (
+                <TouchableOpacity
+                  key={c}
+                  style={[s.cityItem, { borderBottomColor: colors.border }]}
+                  onPress={() => { setCity(c); setShowCityModal(false); setCitySearch(""); }}
+                >
+                  <Ionicons name={city === c ? "radio-button-on" : "radio-button-off"} size={20} color={city === c ? GREEN : colors.mutedForeground} />
+                  <Text style={[s.cityName, { color: colors.text }]}>{c}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
           </View>
-          <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 50 }}>
-            {filteredCities.map((c) => (
-              <TouchableOpacity
-                key={c}
-                style={[styles.cityItem, { borderBottomColor: colors.border }]}
-                onPress={() => { setCity(c); setShowCityModal(false); setCitySearch(""); }}
-              >
-                <Ionicons
-                  name={city === c ? "radio-button-on" : "radio-button-off"}
-                  size={20}
-                  color={city === c ? GREEN_LIGHT : colors.mutedForeground}
-                />
-                <Text style={[styles.cityName, { color: colors.text }]}>{c}</Text>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-        </View>
+        </Modal>
       </Modal>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
-// ── Reusable input field ───────────────────────────────────────────────────────
-function InputField({
-  icon, placeholder, value, onChangeText, keyboardType, autoCapitalize, autoCorrect,
-  secureTextEntry, error, colors, rightIcon,
-}: any) {
+// ── Clean input component ──────────────────────────────────────────────────────
+function CleanInput({ label, value, onChangeText, keyboardType, autoCapitalize, autoCorrect, secureTextEntry, error, colors, right }: any) {
   const focusAnim = useRef(new Animated.Value(0)).current;
-  const GREEN_LIGHT = "#5BC984";
-
-  const onFocus = () => Animated.timing(focusAnim, { toValue: 1, duration: 180, useNativeDriver: false }).start();
-  const onBlur  = () => Animated.timing(focusAnim, { toValue: 0, duration: 180, useNativeDriver: false }).start();
-
-  const borderColor = focusAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [error ? "#EF4444" : colors.border, error ? "#EF4444" : GREEN_LIGHT],
-  });
-
+  const onFocus = () => Animated.timing(focusAnim, { toValue: 1, duration: 160, useNativeDriver: false }).start();
+  const onBlur  = () => Animated.timing(focusAnim, { toValue: 0, duration: 160, useNativeDriver: false }).start();
+  const borderColor = focusAnim.interpolate({ inputRange: [0, 1], outputRange: [error ? "#EF4444" : colors.border, error ? "#EF4444" : GREEN] });
   return (
     <View style={{ gap: 4 }}>
-      <Animated.View style={[styles.inputWrap, { backgroundColor: colors.muted, borderColor }]}>
-        <Ionicons name={icon} size={18} color={colors.mutedForeground} />
+      <Animated.View style={[s.cleanField, { borderColor, backgroundColor: colors.background }]}>
         <TextInput
-          style={[styles.input, { color: colors.text }]}
-          placeholder={placeholder}
+          style={[s.cleanInput, { color: colors.text }]}
+          placeholder={label}
           placeholderTextColor={colors.mutedForeground}
           value={value}
           onChangeText={onChangeText}
@@ -550,82 +551,112 @@ function InputField({
           onFocus={onFocus}
           onBlur={onBlur}
         />
-        {rightIcon}
+        {right}
       </Animated.View>
-      {!!error && <Text style={[styles.errText, { color: "#EF4444" }]}>{error}</Text>}
+      {!!error && <Text style={[s.err, { color: "#EF4444" }]}>{error}</Text>}
     </View>
   );
 }
 
 // ── Styles ─────────────────────────────────────────────────────────────────────
-const styles = StyleSheet.create({
-  header: {
-    paddingHorizontal: 24,
-    paddingBottom: 36,
-    alignItems: "center",
-    justifyContent: "flex-end",
-  },
-  backBtn: {
-    position: "absolute",
-    left: 16,
-    bottom: 38,
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(255,255,255,0.1)",
-  },
-  headerCenter: { alignItems: "center", gap: 6 },
-  logo: { width: 140, height: 52 },
-  headerTagline: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.55)", letterSpacing: 0.3 },
-  headerTitle: { fontSize: 20, fontFamily: "Inter_700Bold", color: "#fff", marginTop: 10 },
-  otpIconCircle: {
-    width: 56, height: 56, borderRadius: 28,
-    backgroundColor: "rgba(91,201,132,0.15)",
+const MOSAIC_H = H * 0.42;
+
+const s = StyleSheet.create({
+  flex: { flex: 1 },
+
+  // Close button
+  closeTop: {
+    position: "absolute", left: 16, zIndex: 20,
+    width: 36, height: 36, borderRadius: 18,
     alignItems: "center", justifyContent: "center",
-    borderWidth: 1, borderColor: "rgba(91,201,132,0.3)",
-  },
-
-  card: {
-    flex: 1,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    marginTop: -20,
-    overflow: "hidden",
-  },
-
-  // Tab switcher
-  tabTrack: {
-    flexDirection: "row",
-    marginHorizontal: 24,
-    marginTop: 24,
-    marginBottom: 8,
-    height: 44,
-    borderRadius: 12,
     backgroundColor: "rgba(0,0,0,0.06)",
+  },
+
+  // Mosaic
+  mosaic: {
+    width: W,
+    height: MOSAIC_H,
+    overflow: "hidden",
     position: "relative",
   },
-  tabPill: {
+  tile: {
     position: "absolute",
-    top: 4,
-    height: 36,
-    borderRadius: 9,
+    borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "flex-start",
+    paddingTop: 10,
+    overflow: "hidden",
+    shadowColor: "#000",
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 4,
   },
-  tabBtn: { alignItems: "center", justifyContent: "center" },
-  tabLabel: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
+  priceTag: {
+    position: "absolute",
+    bottom: 8,
+    left: 8,
+    borderRadius: 6,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+  },
+  priceTagText: { color: "#fff", fontSize: 11, fontFamily: "Inter_600SemiBold" },
+  mosaicFade: {
+    position: "absolute",
+    bottom: 0, left: 0, right: 0,
+    height: 80,
+    backgroundColor: "rgba(255,255,255,0.8)",
+  },
 
-  scroll: { paddingHorizontal: 24, paddingTop: 8 },
-  form: { gap: 12 },
+  // Landing bottom
+  bottom: {
+    flex: 1,
+    paddingHorizontal: 28,
+    paddingTop: 8,
+    gap: 24,
+    justifyContent: "center",
+  },
+  headline: { gap: 2 },
+  headlineBlack: { fontSize: 28, fontFamily: "Inter_700Bold", color: "#111", lineHeight: 36 },
+  headlineGreen: { fontSize: 28, fontFamily: "Inter_700Bold", color: GREEN, lineHeight: 36 },
+
+  actions: { gap: 12 },
+
+  pill: {
+    flexDirection: "row", alignItems: "center", justifyContent: "center",
+    gap: 10, borderRadius: 50, paddingVertical: 16,
+  },
+  pillOutline: { borderWidth: 1.5 },
+  pillOutlineText: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
+  pillSolid: { backgroundColor: GREEN },
+  pillSolidText: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: DARK },
+
+  loginRow: { flexDirection: "row", justifyContent: "center", alignItems: "center" },
+  loginLabel: { fontSize: 14, fontFamily: "Inter_400Regular", color: "#888" },
+  loginLink: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
+
+  // Sheet form
+  sheetHeader: {
+    flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between",
+    paddingHorizontal: 24, paddingTop: 28, paddingBottom: 20,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  sheetTitle: { fontSize: 22, fontFamily: "Inter_700Bold", marginBottom: 2 },
+  sheetSub: { fontSize: 13, fontFamily: "Inter_400Regular" },
+  sheetClose: {
+    width: 32, height: 32, borderRadius: 16,
+    alignItems: "center", justifyContent: "center",
+    marginTop: 2,
+  },
+  sheetScroll: { paddingHorizontal: 24, paddingTop: 24, gap: 14 },
 
   // Avatar
-  avatarWrap: { alignItems: "center", gap: 8, paddingVertical: 4 },
+  avatarWrap: { alignItems: "center", gap: 8, paddingBottom: 4 },
   avatarRing: {
-    width: 80, height: 80, borderRadius: 40,
+    width: 76, height: 76, borderRadius: 38,
     borderWidth: 2, alignItems: "center", justifyContent: "center",
   },
-  avatarImg: { width: 76, height: 76, borderRadius: 38 },
-  avatarPlaceholder: { width: 76, height: 76, borderRadius: 38, alignItems: "center", justifyContent: "center" },
+  avatarImg: { width: 72, height: 72, borderRadius: 36 },
   avatarBadge: {
     position: "absolute", bottom: 0, right: 0,
     width: 22, height: 22, borderRadius: 11,
@@ -633,62 +664,63 @@ const styles = StyleSheet.create({
   },
   avatarHint: { fontSize: 12, fontFamily: "Inter_400Regular" },
 
-  // Input
-  inputWrap: {
+  // Clean inputs (Wallapop style)
+  cleanField: {
     flexDirection: "row", alignItems: "center",
-    borderWidth: 1.5, borderRadius: 13,
-    paddingHorizontal: 14, paddingVertical: 14, gap: 10,
+    borderWidth: 1.5, borderRadius: 10,
+    paddingHorizontal: 16, paddingVertical: 16, gap: 8,
   },
-  input: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular" },
-  errText: { fontSize: 12, fontFamily: "Inter_400Regular", marginLeft: 4 },
+  cleanFieldText: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular" },
+  cleanInput: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular" },
+  err: { fontSize: 12, fontFamily: "Inter_400Regular", marginLeft: 4 },
 
-  // City picker
-  pickerRow: {
-    flexDirection: "row", alignItems: "center", gap: 10,
-    borderWidth: 1.5, borderRadius: 13,
-    paddingHorizontal: 14, paddingVertical: 14,
-  },
-  pickerText: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular" },
-
-  // Submit
-  submitBtn: { borderRadius: 14, overflow: "hidden" },
-  submitGradient: { paddingVertical: 17, alignItems: "center" },
-  submitText: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#0B2D1C" },
-
-  forgotRow: { alignItems: "flex-end" },
-  forgotText: { fontSize: 13, fontFamily: "Inter_400Regular" },
-
+  forgotRow: { alignItems: "flex-end", marginTop: -4 },
+  forgotText: { fontSize: 13, fontFamily: "Inter_500Medium" },
   secureNote: {
     flexDirection: "row", alignItems: "center", gap: 8,
-    borderWidth: 1, borderRadius: 10, padding: 11,
+    borderWidth: 1, borderRadius: 9, padding: 11,
   },
   secureText: { fontSize: 12, fontFamily: "Inter_400Regular", flex: 1 },
-
-  switchRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingTop: 4 },
+  switchRow: { flexDirection: "row", justifyContent: "center", alignItems: "center", paddingTop: 4 },
   switchLabel: { fontSize: 14, fontFamily: "Inter_400Regular" },
   switchLink: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
 
+  submitBar: {
+    position: "absolute", bottom: 0, left: 0, right: 0,
+    paddingHorizontal: 24, paddingTop: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+
   // OTP
-  otpSubtitle: { fontSize: 15, fontFamily: "Inter_400Regular", lineHeight: 24, textAlign: "center" },
-  otpRow: { flexDirection: "row", justifyContent: "center", gap: 10 },
+  otpScroll: { paddingHorizontal: 28, gap: 20, alignItems: "center" },
+  otpIconWrap: {
+    width: 60, height: 60, borderRadius: 30,
+    backgroundColor: GREEN + "18",
+    alignItems: "center", justifyContent: "center",
+    borderWidth: 1, borderColor: GREEN + "40",
+  },
+  otpTitle: { fontSize: 22, fontFamily: "Inter_700Bold", textAlign: "center" },
+  otpSub: { fontSize: 15, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 22 },
+  otpRow: { flexDirection: "row", gap: 10 },
   otpBox: {
     width: 46, height: 56, borderWidth: 2, borderRadius: 12,
     fontSize: 22, fontFamily: "Inter_700Bold",
-    shadowOffset: { width: 0, height: 0 }, elevation: 0,
   },
   devBanner: {
     flexDirection: "row", alignItems: "center", gap: 8,
-    borderWidth: 1, borderRadius: 10, padding: 12,
+    borderWidth: 1, borderRadius: 10, padding: 12, width: "100%",
   },
   devText: { fontSize: 13, fontFamily: "Inter_400Regular", flex: 1 },
-  resendRow: { flexDirection: "row", justifyContent: "center", gap: 6, alignItems: "center" },
+  resendRow: { flexDirection: "row", gap: 6, alignItems: "center" },
   resendLabel: { fontSize: 13, fontFamily: "Inter_400Regular" },
   resendLink: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
-  expireNote: { fontSize: 12, fontFamily: "Inter_400Regular", textAlign: "center" },
+  expireNote: { fontSize: 12, fontFamily: "Inter_400Regular" },
 
   // City modal
-  modal: { flex: 1 },
-  modalHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: 20, borderBottomWidth: StyleSheet.hairlineWidth },
+  modalHeader: {
+    flexDirection: "row", alignItems: "center", justifyContent: "space-between",
+    padding: 20, borderBottomWidth: StyleSheet.hairlineWidth,
+  },
   modalTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold" },
   citySearch: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingVertical: 10 },
   citySearchInput: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular" },
