@@ -398,7 +398,6 @@ export default function AuthScreen() {
             <Image source={{ uri: item.src }} style={st.heroImage} resizeMode="cover" />
           </View>
         ))}
-        <View style={[st.mosaicFade, { backgroundColor: colors.background }]} />
       </View>
 
       {/* CTA area */}
@@ -487,7 +486,6 @@ const st = StyleSheet.create({
   heroBottomLeft: { width: W * 0.49, height: H * 0.18, top: H * 0.255, left: -6 },
   heroBottomRight: { width: W * 0.42, height: H * 0.18, top: H * 0.255, right: 10 },
   heroImage: { width: "100%", height: "100%", borderRadius: 14 },
-  mosaicFade: { position: "absolute", bottom: 0, left: 0, right: 0, height: 18, opacity: 0.92 },
 
   // Landing
   landingBottom: { flex: 1, paddingHorizontal: 28, paddingTop: 4, gap: 24, justifyContent: "center" },
