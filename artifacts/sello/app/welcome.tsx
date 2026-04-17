@@ -163,29 +163,16 @@ export default function WelcomeScreen() {
         )}
       </View>
 
-      {/* ── Already have account (non-last slides) ── */}
-      {!isLast && (
-        <Pressable
-          style={[styles.loginLink, { bottom: botPad - 12 }]}
-          onPress={() => router.push("/auth?mode=login")}
-        >
-          <Text style={styles.loginText}>
-            Already have an account?{"  "}
-            <Text style={{ color: BRIGHT }}>Log in</Text>
-          </Text>
-        </Pressable>
-      )}
-      {isLast && (
-        <Pressable
-          style={[styles.loginLink, { bottom: botPad - 12 }]}
-          onPress={() => router.push("/auth?mode=login")}
-        >
-          <Text style={styles.loginText}>
-            <Text style={{ color: BRIGHT }}>Log in</Text>
-            {" "}to your account
-          </Text>
-        </Pressable>
-      )}
+      {/* ── Always visible login link ── */}
+      <Pressable
+        style={[styles.loginLink, { bottom: botPad - 12 }]}
+        onPress={() => router.push("/auth?mode=login")}
+      >
+        <Text style={styles.loginText}>
+          Already have an account?{"  "}
+          <Text style={{ color: BRIGHT }}>Log in</Text>
+        </Text>
+      </Pressable>
     </View>
   );
 }
