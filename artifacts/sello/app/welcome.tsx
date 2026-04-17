@@ -1,3 +1,4 @@
+import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -135,6 +136,13 @@ export default function WelcomeScreen() {
         ))}
       </View>
 
+      {/* ── Bottom gradient scrim ── */}
+      <LinearGradient
+        colors={["transparent", "rgba(0,0,0,0.72)"]}
+        style={styles.scrim}
+        pointerEvents="none"
+      />
+
       {/* ── Bottom stat section ── */}
       <Animated.View style={[styles.bottom, { opacity: fadeAnim, paddingBottom: botPad }]}>
         <Text style={styles.stat}>{SLIDES[idx].stat}</Text>
@@ -192,6 +200,13 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     overflow: "hidden",
+  },
+  scrim: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: "55%",
   },
   rowsContainer: {
     position: "absolute",
