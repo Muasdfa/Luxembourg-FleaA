@@ -223,19 +223,22 @@ const styles = StyleSheet.create({
   bottom: {
     position: "absolute",
     left: 24,
+    right: 24,
     bottom: 130,
   },
   stat: {
-    fontSize: 38,
+    fontSize: 36,
     fontFamily: "Inter_700Bold",
     color: "#FFFFFF",
-    lineHeight: 46,
+    lineHeight: 44,
+    flexShrink: 1,
   },
   sub: {
-    fontSize: 34,
+    fontSize: 32,
     fontFamily: "Inter_700Bold",
     color: "#FFFFFF",
-    lineHeight: 42,
+    lineHeight: 40,
+    flexShrink: 1,
   },
 
   // Dots
@@ -274,8 +277,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   loginText: {
-    fontSize: 14,
-    fontFamily: "Inter_400Regular",
-    color: "rgba(255,255,255,0.55)",
+    fontSize: 16,
+    fontFamily: "Inter_500Medium",
+    color: "rgba(255,255,255,0.6)",
   },
 });
