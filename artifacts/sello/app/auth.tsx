@@ -30,11 +30,11 @@ const GREEN = "#5BC984";
 const DARK  = "#0B2D1C";
 
 const HERO_IMAGES = [
-  { src: "https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=700&q=80", style: "heroTopLeft" as const, overlay: "left" as const, price: "10€" },
+  { src: "https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=700&q=80", style: "heroTopLeft" as const },
   { src: "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=700&q=80", style: "heroTopCenter" as const },
   { src: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=700&q=80", style: "heroTopRight" as const },
   { src: "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=900&q=80", style: "heroBottomLeft" as const },
-  { src: "https://images.unsplash.com/photo-1545127398-14699f92334b?auto=format&fit=crop&w=800&q=80", style: "heroBottomRight" as const, overlay: "right" as const, price: "15€" },
+  { src: "https://images.unsplash.com/photo-1545127398-14699f92334b?auto=format&fit=crop&w=800&q=80", style: "heroBottomRight" as const },
 ];
 
 export default function AuthScreen() {
@@ -396,13 +396,6 @@ export default function AuthScreen() {
             style={[st.heroCard, st[item.style]]}
           >
             <Image source={{ uri: item.src }} style={st.heroImage} resizeMode="cover" />
-            {item.overlay && (
-              <View style={[st.miniListing, item.overlay === "left" ? st.miniListingLeft : st.miniListingRight]}>
-                <Image source={{ uri: item.src }} style={st.miniListingImage} resizeMode="cover" />
-                <Text style={st.miniListingPrice}>{item.price}</Text>
-                <View style={st.miniListingDot} />
-              </View>
-            )}
           </View>
         ))}
         <View style={[st.mosaicFade, { backgroundColor: colors.background }]} />
@@ -486,6 +479,8 @@ const st = StyleSheet.create({
     overflow: "hidden",
     borderRadius: 18,
     backgroundColor: "#EEF8F1",
+    borderWidth: 4,
+    borderColor: "#FFFFFF",
     shadowColor: "#000",
     shadowOpacity: 0.06,
     shadowRadius: 10,
@@ -498,24 +493,6 @@ const st = StyleSheet.create({
   heroBottomLeft: { width: W * 0.49, height: H * 0.17, top: H * 0.27, left: -3, borderTopLeftRadius: 0, borderBottomLeftRadius: 0 },
   heroBottomRight: { width: W * 0.42, height: H * 0.17, top: H * 0.27, right: 24 },
   heroImage: { width: "100%", height: "100%" },
-  miniListing: {
-    position: "absolute",
-    width: 86,
-    height: 112,
-    borderRadius: 2,
-    backgroundColor: "#FFFFFF",
-    overflow: "hidden",
-    shadowColor: "#000",
-    shadowOpacity: 0.07,
-    shadowRadius: 7,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 3,
-  },
-  miniListingLeft: { right: -12, bottom: -4 },
-  miniListingRight: { left: 48, top: 28 },
-  miniListingImage: { width: "100%", height: 84 },
-  miniListingPrice: { color: GREEN, fontSize: 10, fontFamily: "Inter_700Bold", marginLeft: 7, marginTop: 4 },
-  miniListingDot: { position: "absolute", right: 6, bottom: 6, width: 8, height: 8, borderRadius: 4, borderWidth: 1, borderColor: "#D7DED8" },
   mosaicFade: { position: "absolute", bottom: 0, left: 0, right: 0, height: 18, opacity: 0.92 },
 
   // Landing
