@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
+import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -29,12 +30,10 @@ const { width: W, height: H } = Dimensions.get("window");
 const GREEN = "#5BC984";
 const DARK  = "#0B2D1C";
 
-const TILES = [
-  { src: "https://img.icons8.com/fluency/400/iphone.png",         bg: "#F0F8FF", price: "€299", w: 130, h: 148, top: 0,   left: 0,   rot: "-3deg"   },
-  { src: "https://img.icons8.com/fluency/400/bicycle.png",        bg: "#FFF7ED", price: "€85",  w: 155, h: 175, top: -16, left: 112, rot: "2deg"    },
-  { src: "https://img.icons8.com/fluency/400/sofa.png",           bg: "#F0FFF4", price: "€450", w: 140, h: 158, top: 4,   left: 244, rot: "-1.5deg" },
-  { src: "https://img.icons8.com/fluency/400/digital-camera.png", bg: "#FFF0F0", price: "€120", w: 162, h: 140, top: 154, left: -12, rot: "1.5deg"  },
-  { src: "https://img.icons8.com/fluency/400/vinyl.png",          bg: "#F5F0FF", price: "€15",  w: 148, h: 140, top: 162, left: 138, rot: "-2deg"   },
+const HERO_IMAGES = [
+  { src: "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=900&q=80", price: "€450", label: "Designer sofa", style: "heroLarge" as const },
+  { src: "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=700&q=80", price: "€299", label: "iPhone", style: "heroSmallTop" as const },
+  { src: "https://images.unsplash.com/photo-1507035895480-2b3156c31fc8?auto=format&fit=crop&w=700&q=80", price: "€85", label: "City bike", style: "heroSmallBottom" as const },
 ];
 
 export default function AuthScreen() {
@@ -389,20 +388,27 @@ export default function AuthScreen() {
     <View style={[st.flex, { backgroundColor: colors.background }]}>
       <StatusBar barStyle="default" />
 
-      {/* Product mosaic */}
       <View style={[st.mosaic, { height: MOSAIC_H }]}>
-        {TILES.map((t, i) => (
+        <LinearGradient colors={[GREEN + "24", colors.background]} style={st.heroGlow} />
+        {HERO_IMAGES.map((item) => (
           <View
-            key={i}
-            style={[st.tile, { width: t.w, height: t.h, top: t.top, left: t.left, backgroundColor: t.bg, transform: [{ rotate: t.rot }] }]}
+            key={item.label}
+            style={[st.heroCard, st[item.style]]}
           >
-            <Image source={{ uri: t.src }} style={{ width: t.w - 16, height: t.h - 38 }} resizeMode="contain" />
-            <View style={[st.priceTag, { backgroundColor: DARK }]}>
-              <Text style={st.priceText}>{t.price}</Text>
+            <Image source={{ uri: item.src }} style={st.heroImage} resizeMode="cover" />
+            <LinearGradient colors={["transparent", "rgba(0,0,0,0.58)"]} style={st.heroShade} />
+            <View style={st.heroTextWrap}>
+              <Text style={st.heroItemLabel}>{item.label}</Text>
+              <View style={st.priceTag}>
+                <Text style={st.priceText}>{item.price}</Text>
+              </View>
             </View>
           </View>
         ))}
-        {/* Bottom fade */}
+        <View style={st.trustBadge}>
+          <Ionicons name="sparkles-outline" size={15} color={DARK} />
+          <Text style={st.trustBadgeText}>Fresh finds near you</Text>
+        </View>
         <View style={[st.mosaicFade, { backgroundColor: colors.background }]} />
       </View>
 
@@ -479,14 +485,45 @@ const st = StyleSheet.create({
 
   // Mosaic
   mosaic: { width: "100%", overflow: "hidden" },
-  tile: {
-    position: "absolute", borderRadius: 14,
-    alignItems: "center", justifyContent: "flex-start", paddingTop: 10,
+  heroGlow: { position: "absolute", top: -120, left: -80, right: -80, height: 360 },
+  heroCard: {
+    position: "absolute",
     overflow: "hidden",
-    shadowColor: "#000", shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 4,
+    borderRadius: 24,
+    backgroundColor: "#EEF8F1",
+    shadowColor: "#000",
+    shadowOpacity: 0.18,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 8,
   },
-  priceTag: { position: "absolute", bottom: 8, left: 8, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 3 },
-  priceText: { color: "#fff", fontSize: 11, fontFamily: "Inter_600SemiBold" },
+  heroLarge: { width: W * 0.58, height: H * 0.28, top: 36, left: 22, transform: [{ rotate: "-2deg" }] },
+  heroSmallTop: { width: W * 0.38, height: H * 0.17, top: 62, right: 18, transform: [{ rotate: "3deg" }] },
+  heroSmallBottom: { width: W * 0.42, height: H * 0.16, top: H * 0.21, right: 34, transform: [{ rotate: "-1deg" }] },
+  heroImage: { width: "100%", height: "100%" },
+  heroShade: { position: "absolute", left: 0, right: 0, bottom: 0, height: "58%" },
+  heroTextWrap: { position: "absolute", left: 12, right: 12, bottom: 12, gap: 7 },
+  heroItemLabel: { color: "#fff", fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  priceTag: { alignSelf: "flex-start", borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4, backgroundColor: GREEN },
+  priceText: { color: DARK, fontSize: 12, fontFamily: "Inter_700Bold" },
+  trustBadge: {
+    position: "absolute",
+    top: H * 0.31,
+    left: 28,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+    borderRadius: 999,
+    paddingHorizontal: 13,
+    paddingVertical: 9,
+    backgroundColor: "#FFFFFF",
+    shadowColor: "#000",
+    shadowOpacity: 0.12,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 7 },
+    elevation: 6,
+  },
+  trustBadgeText: { color: DARK, fontSize: 13, fontFamily: "Inter_700Bold" },
   mosaicFade: { position: "absolute", bottom: 0, left: 0, right: 0, height: 72, opacity: 0.88 },
 
   // Landing
