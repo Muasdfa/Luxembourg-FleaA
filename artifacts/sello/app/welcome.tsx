@@ -1,10 +1,8 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
+  Animated,
   Dimensions,
-  FlatList,
-  Image,
   Platform,
   Pressable,
   StyleSheet,
@@ -12,207 +10,272 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useColors } from "@/hooks/useColors";
 
 const { width } = Dimensions.get("window");
 
+// ── Palette ──────────────────────────────────────────────────────────────────
+const BG      = "#0B2D1C";
+const BRIGHT  = "#5BC984";   // SELLO green — category labels
+const MUTED   = "#1A5C38";   // dark muted green — item words
+const BTN_BG  = "#5BC984";
+const BTN_FG  = "#0B2D1C";
+
+// ── Slide data ────────────────────────────────────────────────────────────────
 const SLIDES = [
-  {
-    emoji: "🛍️",
-    title: "Luxembourg's\nMarketplace",
-    desc: "Buy and sell second-hand items right here in Luxembourg. Thousands of listings, zero fees.",
-  },
-  {
-    emoji: "✅",
-    title: "Verified\nSellers",
-    desc: "Browse with confidence. Our verified badge means the seller's identity has been confirmed.",
-  },
-  {
-    emoji: "💶",
-    title: "Cash & Local,\nAlways Safe",
-    desc: "Meet in person, pay in cash. No hidden fees, no online payments. Simple and safe.",
-  },
+  { stat: "+10,000",  sub: "active listings in Luxembourg" },
+  { stat: "Zero fees", sub: "buy and sell for free, always"  },
+  { stat: "100% local", sub: "meet in person, stay safe"    },
 ];
 
-export default function WelcomeScreen() {
-  const colors = useColors();
-  const router = useRouter();
-  const insets = useSafeAreaInsets();
-  const [index, setIndex] = useState(0);
-  const listRef = useRef<FlatList>(null);
+// ── Scrolling row data ────────────────────────────────────────────────────────
+// Each sub-array: [categoryName, ...items]
+const ROWS: string[][] = [
+  ["Electronics", "iPhone", "Samsung", "MacBook", "PlayStation", "iPad", "AirPods", "Sony"],
+  ["Clothing",    "Shirts", "Jackets", "Dresses", "Sneakers", "Coats", "Jeans", "Bags"],
+  ["Furniture",   "Sofas", "Tables", "Chairs", "Desks", "Wardrobes", "Shelves", "Beds"],
+  ["Vehicles",    "Cars", "Bikes", "Scooters", "Parts", "Helmets", "Electric"],
+  ["Sports",      "Football", "Tennis", "Running", "Cycling", "Gym", "Swimming"],
+  ["Books",       "Novels", "Textbooks", "Comics", "Magazines", "Children's"],
+  ["Music",       "Guitar", "Piano", "Vinyl", "Records", "Keyboards", "Drums"],
+  ["Garden",      "Plants", "Pots", "Tools", "Seeds", "Outdoor", "Décor"],
+  ["Jewelry",     "Rings", "Necklaces", "Bracelets", "Watches", "Earrings"],
+  ["Art",         "Paintings", "Prints", "Photography", "Sculptures", "Crafts"],
+  ["Toys",        "LEGO", "Board Games", "Figures", "Cards", "Puzzles"],
+  ["Baby & Kids", "Strollers", "Clothes", "Toys", "Books", "Furniture"],
+  ["Health",      "Skincare", "Perfumes", "Makeup", "Vitamins", "Equipment"],
+  ["Pets",        "Dogs", "Cats", "Accessories", "Food", "Grooming", "Beds"],
+];
 
-  const goNext = () => {
-    if (index < SLIDES.length - 1) {
-      const next = index + 1;
-      setIndex(next);
-      listRef.current?.scrollToIndex({ index: next, animated: true });
-    }
-  };
+// ── Marquee row ───────────────────────────────────────────────────────────────
+function MarqueeRow({ words, reverse, duration }: {
+  words: string[];
+  reverse: boolean;
+  duration: number;
+}) {
+  const offset = useRef(new Animated.Value(reverse ? -width * 0.6 : 0)).current;
 
-  const isLast = index === SLIDES.length - 1;
+  useEffect(() => {
+    const dist = width * 1.2;
+    const anim = Animated.loop(
+      Animated.timing(offset, {
+        toValue: reverse ? 0 : -dist,
+        duration,
+        useNativeDriver: true,
+      }),
+    );
+    // start with a small initial offset so rows feel staggered
+    anim.start();
+    return () => anim.stop();
+  }, []);
+
+  // Repeat content 4× so it fills the screen while scrolling
+  const repeated = [...words, ...words, ...words, ...words];
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
-      {/* Header */}
-      <View style={[styles.topBar, { paddingTop: (Platform.OS === "web" ? 24 : insets.top) + 12 }]}>
-        <Image source={require("@/assets/images/logo.png")} style={styles.logoImg} resizeMode="contain" />
-        <View style={styles.flagRow}>
-          <Text style={styles.flag}>🇱🇺</Text>
-          <Text style={[styles.flagText, { color: colors.mutedForeground }]}>Luxembourg only</Text>
-        </View>
+    <Animated.View style={[styles.row, { transform: [{ translateX: offset }] }]}>
+      {repeated.map((word, i) => {
+        const isCategory = i % words.length === 0;
+        return (
+          <Text
+            key={i}
+            style={[
+              styles.word,
+              { color: isCategory ? BRIGHT : MUTED },
+            ]}
+          >
+            {word}{"  "}
+          </Text>
+        );
+      })}
+    </Animated.View>
+  );
+}
+
+// ── Welcome screen ────────────────────────────────────────────────────────────
+export default function WelcomeScreen() {
+  const router   = useRouter();
+  const insets   = useSafeAreaInsets();
+  const [idx, setIdx] = useState(0);
+  const fadeAnim = useRef(new Animated.Value(1)).current;
+
+  const isLast = idx === SLIDES.length - 1;
+
+  const advance = () => {
+    Animated.sequence([
+      Animated.timing(fadeAnim, { toValue: 0, duration: 200, useNativeDriver: true }),
+      Animated.timing(fadeAnim, { toValue: 1, duration: 200, useNativeDriver: true }),
+    ]).start();
+    setTimeout(() => setIdx((p) => Math.min(p + 1, SLIDES.length - 1)), 200);
+  };
+
+  const topPad = Platform.OS === "web" ? 24 : insets.top;
+  const botPad = Platform.OS === "ios" ? insets.bottom + 16 : 24;
+
+  return (
+    <View style={styles.container}>
+      {/* ── Scrolling background text ── */}
+      <View style={styles.rowsContainer}>
+        {ROWS.map((words, i) => (
+          <MarqueeRow
+            key={i}
+            words={words}
+            reverse={i % 2 === 1}
+            duration={18000 + i * 1200}
+          />
+        ))}
       </View>
 
-      {/* Slides */}
-      <FlatList
-        ref={listRef}
-        data={SLIDES}
-        horizontal
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        scrollEnabled={false}
-        keyExtractor={(_, i) => String(i)}
-        style={styles.slideList}
-        renderItem={({ item }) => (
-          <View style={[styles.slide, { width }]}>
-            <View style={[styles.emojiWrap, { backgroundColor: colors.muted }]}>
-              <Text style={styles.slideEmoji}>{item.emoji}</Text>
-            </View>
-            <Text style={[styles.slideTitle, { color: colors.foreground }]}>{item.title}</Text>
-            <Text style={[styles.slideDesc, { color: colors.mutedForeground }]}>{item.desc}</Text>
-          </View>
-        )}
-      />
+      {/* ── Bottom stat section ── */}
+      <Animated.View style={[styles.bottom, { opacity: fadeAnim, paddingBottom: botPad }]}>
+        <Text style={styles.stat}>{SLIDES[idx].stat}</Text>
+        <Text style={styles.sub}>{SLIDES[idx].sub}</Text>
+      </Animated.View>
 
-      {/* Dots */}
-      <View style={styles.dots}>
+      {/* ── Dots ── */}
+      <View style={[styles.dots, { bottom: botPad + 72 }]}>
         {SLIDES.map((_, i) => (
           <View
             key={i}
             style={[
               styles.dot,
-              {
-                backgroundColor: i === index ? colors.primary : colors.border,
-                width: i === index ? 24 : 8,
-              },
+              { backgroundColor: i === idx ? "#fff" : "rgba(255,255,255,0.35)", width: i === idx ? 20 : 7 },
             ]}
           />
         ))}
       </View>
 
-      {/* Actions */}
-      <View style={[styles.actions, { paddingBottom: insets.bottom + 32 }]}>
+      {/* ── Button ── */}
+      <View style={[styles.btnRow, { bottom: botPad + 10 }]}>
         {!isLast ? (
-          /* Show a big Next button on slides 1 and 2 */
           <Pressable
-            style={({ pressed }) => [
-              styles.nextBig,
-              { backgroundColor: colors.primary, opacity: pressed ? 0.85 : 1 },
-            ]}
-            onPress={goNext}
+            style={({ pressed }) => [styles.btn, { opacity: pressed ? 0.85 : 1 }]}
+            onPress={advance}
           >
-            <Text style={[styles.nextBigText, { color: colors.primaryForeground }]}>Next</Text>
-            <Ionicons name="arrow-forward" size={18} color={colors.primaryForeground} />
+            <Text style={styles.btnText}>Next</Text>
           </Pressable>
         ) : (
-          /* On last slide — show auth buttons */
-          <>
-            <Pressable
-              style={({ pressed }) => [
-                styles.primaryBtn,
-                { backgroundColor: colors.primary, opacity: pressed ? 0.85 : 1 },
-              ]}
-              onPress={() => router.push("/auth?mode=register")}
-            >
-              <Text style={[styles.primaryBtnText, { color: colors.primaryForeground }]}>
-                Create Account
-              </Text>
-            </Pressable>
-
-            <Pressable
-              style={({ pressed }) => [
-                styles.secondaryBtn,
-                { borderColor: colors.border, backgroundColor: colors.card, opacity: pressed ? 0.85 : 1 },
-              ]}
-              onPress={() => router.push("/auth?mode=login")}
-            >
-              <Text style={[styles.secondaryBtnText, { color: colors.foreground }]}>
-                Log In
-              </Text>
-            </Pressable>
-          </>
-        )}
-
-        {/* Always show direct access to login below */}
-        {!isLast && (
-          <Pressable onPress={() => router.push("/auth?mode=login")}>
-            <Text style={[styles.alreadyHave, { color: colors.mutedForeground }]}>
-              Already have an account?{" "}
-              <Text style={{ color: colors.primary, fontFamily: "Inter_600SemiBold" }}>Log in</Text>
-            </Text>
+          <Pressable
+            style={({ pressed }) => [styles.btn, { opacity: pressed ? 0.85 : 1 }]}
+            onPress={() => router.push("/auth?mode=register")}
+          >
+            <Text style={styles.btnText}>Get started</Text>
           </Pressable>
         )}
       </View>
+
+      {/* ── Already have account (non-last slides) ── */}
+      {!isLast && (
+        <Pressable
+          style={[styles.loginLink, { bottom: botPad - 12 }]}
+          onPress={() => router.push("/auth?mode=login")}
+        >
+          <Text style={styles.loginText}>
+            Already have an account?{"  "}
+            <Text style={{ color: BRIGHT }}>Log in</Text>
+          </Text>
+        </Pressable>
+      )}
+      {isLast && (
+        <Pressable
+          style={[styles.loginLink, { bottom: botPad - 12 }]}
+          onPress={() => router.push("/auth?mode=login")}
+        >
+          <Text style={styles.loginText}>
+            <Text style={{ color: BRIGHT }}>Log in</Text>
+            {" "}to your account
+          </Text>
+        </Pressable>
+      )}
     </View>
   );
 }
 
+// ── Styles ────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-
-  topBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 24,
-    paddingBottom: 8,
-  },
-  logoImg: { width: 96, height: 38 },
-  flagRow: { flexDirection: "row", alignItems: "center", gap: 5 },
-  flag: { fontSize: 16 },
-  flagText: { fontSize: 12, fontFamily: "Inter_400Regular" },
-
-  slideList: { flex: 1 },
-  slide: {
+  container: {
     flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 40,
-    gap: 24,
-    paddingBottom: 20,
+    backgroundColor: BG,
+    overflow: "hidden",
   },
-  emojiWrap: {
-    width: 148,
-    height: 148,
-    borderRadius: 74,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 8,
+  rowsContainer: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    gap: 0,
+    paddingTop: 20,
+    overflow: "hidden",
   },
-  slideEmoji: { fontSize: 72 },
-  slideTitle: { fontSize: 34, fontFamily: "Inter_700Bold", textAlign: "center", lineHeight: 42 },
-  slideDesc: { fontSize: 16, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 25, maxWidth: 300 },
-
-  dots: { alignSelf: "center", flexDirection: "row", gap: 6, marginBottom: 24 },
-  dot: { height: 8, borderRadius: 4 },
-
-  actions: {
-    paddingHorizontal: 24,
-    gap: 12,
-  },
-  nextBig: {
+  row: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingVertical: 16,
-    borderRadius: 14,
+    paddingVertical: 4,
+    width: width * 8,
   },
-  nextBigText: { fontSize: 16, fontFamily: "Inter_600SemiBold" },
+  word: {
+    fontSize: 22,
+    fontFamily: "Inter_700Bold",
+    lineHeight: 38,
+  },
 
-  primaryBtn: { paddingVertical: 16, alignItems: "center", borderRadius: 14 },
-  primaryBtnText: { fontSize: 16, fontFamily: "Inter_600SemiBold" },
-  secondaryBtn: { paddingVertical: 16, alignItems: "center", borderRadius: 14, borderWidth: 1 },
-  secondaryBtnText: { fontSize: 16, fontFamily: "Inter_600SemiBold" },
+  // Bottom stat
+  bottom: {
+    position: "absolute",
+    left: 24,
+    bottom: 130,
+  },
+  stat: {
+    fontSize: 38,
+    fontFamily: "Inter_700Bold",
+    color: "#FFFFFF",
+    lineHeight: 46,
+  },
+  sub: {
+    fontSize: 34,
+    fontFamily: "Inter_700Bold",
+    color: "#FFFFFF",
+    lineHeight: 42,
+  },
 
-  alreadyHave: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center", paddingVertical: 4 },
+  // Dots
+  dots: {
+    position: "absolute",
+    left: 24,
+    flexDirection: "row",
+    gap: 6,
+    alignItems: "center",
+  },
+  dot: { height: 7, borderRadius: 4 },
+
+  // Button
+  btnRow: {
+    position: "absolute",
+    left: 24,
+    right: 24,
+  },
+  btn: {
+    backgroundColor: BTN_BG,
+    borderRadius: 50,
+    paddingVertical: 18,
+    alignItems: "center",
+  },
+  btnText: {
+    fontSize: 17,
+    fontFamily: "Inter_600SemiBold",
+    color: BTN_FG,
+  },
+
+  // Login link
+  loginLink: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    alignItems: "center",
+  },
+  loginText: {
+    fontSize: 14,
+    fontFamily: "Inter_400Regular",
+    color: "rgba(255,255,255,0.55)",
+  },
 });
