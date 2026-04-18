@@ -170,15 +170,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   ): Promise<boolean> => {
     // Prevent hijacking the admin account via registration
     if (email.toLowerCase() === "admin@sello.lu") return false;
-    try {
-      const id = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-      const { user: raw } = await apiRegister({ id, name, email, password, phone, city, avatar });
-      await saveSession(toUser(raw));
-      return true;
-    } catch (err: any) {
-      if (err?.message?.includes("already")) return false;
-      return false;
-    }
+    const id = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const { user: raw } = await apiRegister({ id, name, email, password, phone, city, avatar });
+    await saveSession(toUser(raw));
+    return true;
   };
 
   const logout = async () => {

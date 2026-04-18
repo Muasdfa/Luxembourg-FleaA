@@ -115,9 +115,18 @@ export default function AuthScreen() {
         if (!ok) setErrors({ email: "Invalid email or password" });
         else router.replace("/(tabs)");
       } else {
-        const ok = await register(name.trim(), email.trim(), password, "", city, avatar ?? undefined);
-        if (!ok) { setErrors({ email: "This email is already registered" }); }
-        else { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); setStep("phone"); }
+        try {
+          await register(name.trim(), email.trim(), password, "", city, avatar ?? undefined);
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          setStep("phone");
+        } catch (err: any) {
+          const msg = err?.message ?? "Something went wrong";
+          if (msg.toLowerCase().includes("already") || msg.toLowerCase().includes("registered")) {
+            setErrors({ email: "This email is already registered" });
+          } else {
+            setErrors({ email: msg });
+          }
+        }
       }
     } catch (err: any) {
       setErrors({ email: err?.message ?? "Something went wrong" });
