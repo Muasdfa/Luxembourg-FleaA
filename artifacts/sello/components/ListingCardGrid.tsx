@@ -58,9 +58,13 @@ export function ListingCardGrid({ listing, style }: Props) {
           {listing.title}
         </Text>
         <View style={styles.shippingRow}>
-          <Ionicons name="location-outline" size={13} color="#00A693" />
+          <Ionicons
+            name={listing.sellerVerified ? "shield-checkmark-outline" : "location-outline"}
+            size={13}
+            color="#00A693"
+          />
           <Text style={styles.shippingText} numberOfLines={1}>
-            Meet locally
+            {listing.sellerVerified ? "Verified Seller" : "Meet locally"}
           </Text>
         </View>
       </View>
