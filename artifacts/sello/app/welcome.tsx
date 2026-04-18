@@ -190,7 +190,7 @@ export default function WelcomeScreen() {
         ) : (
           <Pressable
             style={({ pressed }) => [styles.btn, { opacity: pressed ? 0.85 : 1 }]}
-            onPress={() => router.push("/auth?mode=register")}
+            onPress={() => router.push("/auth")}
           >
             <Text style={styles.btnText}>Get started</Text>
           </Pressable>
