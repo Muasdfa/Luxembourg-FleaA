@@ -84,8 +84,8 @@ const BANNERS = [
   },
 ];
 
-const CARD_GAP = 8;
-const CARD_W = (BANNER_W - CARD_GAP) / 2;
+const CARD_GAP = 4;
+const CARD_W = (width - CARD_GAP) / 2;
 
 export default function HomeScreen() {
   const colors = useColors();
@@ -372,9 +372,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: CARD_GAP,
     marginBottom: CARD_GAP,
-    marginHorizontal: SIDE,
   },
-  cell: { flex: 1, maxWidth: CARD_W },
+  cell: { width: CARD_W },
 
   // Empty
   emptyState: { alignItems: "center", paddingTop: 80, gap: 12 },

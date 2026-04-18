@@ -268,7 +268,7 @@ export default function SellerProfileScreen() {
             <View style={styles.grid}>
               {sellerListings.map((item) => (
                 <View key={item.id} style={styles.gridItem}>
-                  <ListingCardGrid listing={item} />
+                  <ListingCardGrid listing={item} style={{ width: "100%" }} />
                 </View>
               ))}
             </View>
@@ -397,8 +397,8 @@ const styles = StyleSheet.create({
   reviewerName: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
   reviewDate: { fontSize: 12, fontFamily: "Inter_400Regular" },
   reviewComment: { fontSize: 14, fontFamily: "Inter_400Regular", lineHeight: 20 },
-  grid: { flexDirection: "row", flexWrap: "wrap" },
-  gridItem: { width: "50%", padding: 3 },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 4, marginHorizontal: -16 },
+  gridItem: { width: "49.45%" },
   emptyBox: { alignItems: "center", paddingVertical: 40, gap: 10 },
   emptyText: { fontSize: 15, fontFamily: "Inter_400Regular" },
   modal: { flex: 1 },

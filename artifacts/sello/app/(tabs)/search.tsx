@@ -306,7 +306,7 @@ export default function SearchScreen() {
           numColumns={2}
           contentContainerStyle={styles.list}
           columnWrapperStyle={styles.colWrapper}
-          renderItem={({ item }) => <ListingCardGrid listing={item} style={{ width: (width - 3) / 2 }} />}
+          renderItem={({ item }) => <ListingCardGrid listing={item} style={{ width: (width - 4) / 2 }} />}
           ListHeaderComponent={
             results.length > 0 ? (
               <Text style={[styles.resultCount, { color: colors.mutedForeground }]}>
@@ -510,7 +510,7 @@ const styles = StyleSheet.create({
 
   // Results list
   list: { paddingBottom: 110 },
-  colWrapper: { gap: 3, marginBottom: 3 },
+  colWrapper: { gap: 4, marginBottom: 4 },
   resultCount: {
     fontSize: 13,
     fontFamily: "Inter_400Regular",

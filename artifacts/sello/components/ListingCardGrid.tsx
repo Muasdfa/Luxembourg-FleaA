@@ -6,21 +6,10 @@ import { Dimensions, Image, Pressable, StyleSheet, Text, View } from "react-nati
 import { useColors } from "@/hooks/useColors";
 import { Listing, useListings } from "@/context/ListingsContext";
 import { useSaved } from "@/context/SavedContext";
-import { isSuspiciousPrice, getDealScore } from "@/lib/pricingSuggestions";
+import { isSuspiciousPrice } from "@/lib/pricingSuggestions";
 
-const CARD_WIDTH = (Dimensions.get("window").width - 40) / 2;
-
-function timeAgo(dateStr: string): string {
-  const diff = Date.now() - new Date(dateStr).getTime();
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return "now";
-  if (mins < 60) return `${mins}m`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h`;
-  const days = Math.floor(hrs / 24);
-  if (days < 7) return `${days}d`;
-  return `${Math.floor(days / 7)}w`;
-}
+const GRID_GAP = 4;
+const CARD_WIDTH = (Dimensions.get("window").width - GRID_GAP) / 2;
 
 type Props = {
   listing: Listing;
@@ -35,17 +24,12 @@ export function ListingCardGrid({ listing, style }: Props) {
   const hasImage = listing.images && listing.images.length > 0;
   const saved = isSaved(listing.id);
   const suspicious = isSuspiciousPrice(listing.price, listing.category, listings);
-  const dealScore = getDealScore(listing.price, listing.category, listings);
-  const likes = getLikes(listing.id, listing.likes ?? 0);
-  const views = getViews(listing.id, listing.views ?? 0);
 
   const handleHeart = (e: any) => {
     e.stopPropagation?.();
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     toggleSave(listing.id, listing.likes ?? 0);
   };
-
-  const fmtCount = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
 
   return (
     <Pressable
@@ -87,72 +71,14 @@ export function ListingCardGrid({ listing, style }: Props) {
         </Pressable>
       </View>
 
-      {/* Info */}
       <View style={styles.info}>
-        {/* Title — bigger, bold */}
-        <Text style={[styles.title, { color: colors.foreground }]} numberOfLines={2}>
-          {listing.title}
-        </Text>
-
-        {/* Price + Deal Score */}
-        <View style={styles.priceRow}>
-          <Text style={[styles.price, { color: colors.primary }]} numberOfLines={1}>
+        <View style={styles.metaRow}>
+          <Text style={[styles.price, { color: colors.foreground }]} numberOfLines={1}>
             €{listing.price.toLocaleString()}
           </Text>
-          {dealScore && (() => {
-            const isGreat = dealScore.label === "Great Deal";
-            const isFair  = dealScore.label === "Fair Price";
-            const isOver  = dealScore.label === "Overpriced";
-            const DIM = "rgba(255,255,255,0.18)";
-            return (
-              <View style={styles.dealChip}>
-                <View style={[styles.dealBar, { backgroundColor: isGreat ? "#10B981" : isFair ? "#10B981" : isOver ? "#EF4444" : DIM }]} />
-                <View style={[styles.dealBar, { backgroundColor: isGreat ? "#10B981" : isFair ? "#10B981" : DIM }]} />
-                <View style={[styles.dealBar, { backgroundColor: isGreat ? "#10B981" : isFair ? "#F59E0B" : DIM }]} />
-                <View style={[styles.dealBar, { backgroundColor: isGreat ? "#10B981" : DIM }]} />
-              </View>
-            );
-          })()}
-        </View>
-
-        {/* Bottom row: seller name left | stats right */}
-        <View style={styles.bottomRow}>
-          <View style={styles.sellerRow}>
-            {listing.sellerAvatar ? (
-              <Image
-                source={{ uri: listing.sellerAvatar }}
-                style={[styles.sellerDot, { overflow: "hidden" }]}
-                resizeMode="cover"
-              />
-            ) : (
-              <View style={[styles.sellerDot, { backgroundColor: colors.primary + "55" }]}>
-                <Text style={[styles.sellerInitial, { color: colors.primary }]}>
-                  {(listing.sellerName ?? "?").charAt(0).toUpperCase()}
-                </Text>
-              </View>
-            )}
-            <Text style={[styles.sellerName, { color: colors.mutedForeground }]} numberOfLines={1}>
-              {listing.sellerName ?? "Seller"}
-            </Text>
-          </View>
-
-          <View style={styles.statsRow}>
-            {views > 0 && (
-              <View style={styles.stat}>
-                <Ionicons name="eye-outline" size={10} color={colors.mutedForeground} />
-                <Text style={[styles.statText, { color: colors.mutedForeground }]}>{fmtCount(views)}</Text>
-              </View>
-            )}
-            {likes > 0 && (
-              <View style={styles.stat}>
-                <Ionicons name="heart" size={10} color="#FF4060" />
-                <Text style={[styles.statText, { color: colors.mutedForeground }]}>{fmtCount(likes)}</Text>
-              </View>
-            )}
-            <Text style={[styles.timeText, { color: colors.mutedForeground }]}>
-              {timeAgo(listing.createdAt)}
-            </Text>
-          </View>
+          <Text style={[styles.title, { color: colors.foreground }]} numberOfLines={1}>
+            {listing.title}
+          </Text>
         </View>
       </View>
     </Pressable>
@@ -165,9 +91,9 @@ const styles = StyleSheet.create({
   },
   imageWrap: {
     width: "100%",
-    aspectRatio: 3 / 4,
+    aspectRatio: 1,
     overflow: "hidden",
-    borderRadius: 12,
+    borderRadius: 8,
   },
   image: {
     width: "100%",
@@ -192,9 +118,6 @@ const styles = StyleSheet.create({
     fontSize: 10,
     color: "#fff",
   },
-  priceRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  dealChip: { flexDirection: "row", gap: 2, alignItems: "center", backgroundColor: "rgba(0,0,0,0.65)", paddingHorizontal: 6, paddingVertical: 5, borderRadius: 10 },
-  dealBar: { width: 5, height: 8, borderRadius: 2 },
   scamBadge: {
     position: "absolute",
     bottom: 6,
@@ -216,68 +139,20 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   info: {
-    paddingTop: 7,
-    paddingHorizontal: 2,
-    paddingBottom: 10,
-    gap: 3,
+    paddingTop: 5,
+    paddingHorizontal: 4,
+    paddingBottom: 8,
   },
+  metaRow: { flexDirection: "row", alignItems: "center", gap: 4 },
   title: {
-    fontSize: 14,
+    flex: 1,
+    fontSize: 12,
     fontFamily: "Inter_600SemiBold",
-    lineHeight: 19,
+    lineHeight: 16,
   },
   price: {
-    fontSize: 15,
+    fontSize: 13,
     fontFamily: "Inter_700Bold",
-  },
-  bottomRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginTop: 2,
-    gap: 4,
-  },
-  sellerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    flex: 1,
-    minWidth: 0,
-  },
-  sellerDot: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    alignItems: "center",
-    justifyContent: "center",
     flexShrink: 0,
-  },
-  sellerInitial: {
-    fontSize: 9,
-    fontFamily: "Inter_700Bold",
-  },
-  sellerName: {
-    fontSize: 11,
-    fontFamily: "Inter_400Regular",
-    flex: 1,
-  },
-  statsRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    flexShrink: 0,
-  },
-  stat: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 2,
-  },
-  statText: {
-    fontSize: 10,
-    fontFamily: "Inter_400Regular",
-  },
-  timeText: {
-    fontSize: 10,
-    fontFamily: "Inter_400Regular",
   },
 });
