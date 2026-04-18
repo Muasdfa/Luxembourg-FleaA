@@ -353,19 +353,20 @@ export default function AuthScreen() {
                     {acceptTerms && <Ionicons name="checkmark" size={12} color="#fff" />}
                   </View>
                 </Pressable>
-                <Text style={[st.checkboxText, { color: colors.text }]}>
-                  {"I have read and accept SELLO's "}
-                  <Text
-                    style={{ color: GREEN, fontFamily: "Inter_600SemiBold" }}
-                    onPress={(e) => { e.stopPropagation?.(); router.push("/terms" as any); }}
-                  >Terms of use</Text>
-                  {" and "}
-                  <Text
-                    style={{ color: GREEN, fontFamily: "Inter_600SemiBold" }}
-                    onPress={(e) => { e.stopPropagation?.(); router.push("/privacy" as any); }}
-                  >Privacy policy</Text>
-                  {"."}
-                </Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={[st.checkboxText, { color: colors.text }]}>
+                    {"I have read and accept SELLO's Terms of use and Privacy policy."}
+                  </Text>
+                  <View style={st.termsLinks}>
+                    <Pressable onPress={() => router.push("/terms" as any)} hitSlop={8}>
+                      <Text style={[st.termsLink, { color: GREEN }]}>Terms of use</Text>
+                    </Pressable>
+                    <Text style={[st.checkboxText, { color: colors.mutedForeground }]}> · </Text>
+                    <Pressable onPress={() => router.push("/privacy" as any)} hitSlop={8}>
+                      <Text style={[st.termsLink, { color: GREEN }]}>Privacy policy</Text>
+                    </Pressable>
+                  </View>
+                </View>
               </View>
             </View>
           )}
@@ -560,6 +561,8 @@ const st = StyleSheet.create({
     flexShrink: 0,
   },
   checkboxText: { flex: 1, fontSize: 13, fontFamily: "Inter_400Regular", lineHeight: 19 },
+  termsLinks: { flexDirection: "row", alignItems: "center", marginTop: 2 },
+  termsLink: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
 
   // ── Forgot password
   forgotRow: { alignItems: "center", paddingTop: 8 },
