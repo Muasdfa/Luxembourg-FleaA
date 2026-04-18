@@ -267,9 +267,6 @@ export default function AuthScreen() {
     return (
       <KeyboardAvoidingView style={[st.flex, { backgroundColor: colors.background }]} behavior={Platform.OS === "ios" ? "padding" : "height"}>
         <StatusBar barStyle="default" />
-        <Pressable style={[st.navBtn, { top: topPad + 10, left: 16, position: "absolute" }]} onPress={() => { setStep("form"); setOtpError(""); }}>
-          <Ionicons name="arrow-back" size={20} color={colors.text} />
-        </Pressable>
 
         <ScrollView contentContainerStyle={[st.centerScroll, { paddingTop: topPad + 80, paddingBottom: botPad + 40 }]} keyboardShouldPersistTaps="handled">
           <View style={[st.otpIcon, { backgroundColor: GREEN + "18", borderColor: GREEN + "40" }]}>
@@ -323,6 +320,10 @@ export default function AuthScreen() {
           </View>
           <Text style={[st.mutedText, { color: colors.mutedForeground }]}>Code expires in 10 minutes</Text>
         </ScrollView>
+
+        <Pressable style={[st.navBtn, { top: topPad + 10, left: 16, position: "absolute" }]} onPress={() => { setStep("phone"); setOtpError(""); }}>
+          <Ionicons name="arrow-back" size={20} color={colors.text} />
+        </Pressable>
       </KeyboardAvoidingView>
     );
   }
