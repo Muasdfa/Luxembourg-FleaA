@@ -102,6 +102,7 @@ SELLO is a full-featured mobile marketplace app exclusively for Luxembourg, buil
 
 ## Dev Notes
 - Admin mock: `admin@sello.lu` bypasses DB check (MOCK_ADMIN in AuthContext)
+- AI support/pricing routes import OpenAI lazily so core marketplace APIs still start if the optional AI integration is not provisioned.
 - Stripe: Sandbox mode; test card 4242 4242 4242 4242 works for boost checkout
 - Webhook: `/api/stripe/webhook` — needs `STRIPE_WEBHOOK_SECRET` env var for production
 - Raw body middleware registered at `/api/stripe/webhook` BEFORE `express.json()`

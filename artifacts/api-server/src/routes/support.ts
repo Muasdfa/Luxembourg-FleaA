@@ -1,5 +1,4 @@
 import { Router } from "express";
-import { openai } from "@workspace/integrations-openai-ai-server";
 
 const router = Router();
 
@@ -31,6 +30,7 @@ router.post("/support/ask", async (req, res) => {
       { role: "user", content: question.slice(0, 500) },
     ];
 
+    const { openai } = await import("@workspace/integrations-openai-ai-server");
     const completion = await openai.chat.completions.create({
       model: "gpt-5-mini",
       max_completion_tokens: 8192,

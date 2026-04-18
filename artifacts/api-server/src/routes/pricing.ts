@@ -1,5 +1,4 @@
 import { Router } from "express";
-import { openai } from "@workspace/integrations-openai-ai-server";
 
 const router = Router();
 
@@ -40,6 +39,7 @@ Rules:
 Respond with exactly this JSON format:
 {"sellFast": <number>, "balanced": <number>, "maxProfit": <number>}`;
 
+    const { openai } = await import("@workspace/integrations-openai-ai-server");
     const completion = await openai.chat.completions.create({
       model: "gpt-5-mini",
       max_completion_tokens: 8192,
