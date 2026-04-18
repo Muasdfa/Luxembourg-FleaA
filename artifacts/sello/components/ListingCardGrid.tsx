@@ -66,9 +66,9 @@ export function ListingCardGrid({ listing, style }: Props) {
           {listing.title}
         </Text>
         <View style={styles.shippingRow}>
-          <Ionicons name="car-outline" size={13} color="#00A693" />
+          <Ionicons name="location-outline" size={13} color="#00A693" />
           <Text style={styles.shippingText} numberOfLines={1}>
-            Shipping available
+            Meet locally
           </Text>
         </View>
       </View>

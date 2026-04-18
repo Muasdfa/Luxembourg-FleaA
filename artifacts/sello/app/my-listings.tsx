@@ -143,9 +143,9 @@ export default function MyListingsScreen() {
                 </View>
                 <Text style={[styles.title, { color: colors.foreground }]} numberOfLines={1}>{listing.title}</Text>
                 <View style={styles.shippingRow}>
-                  <Ionicons name="car-outline" size={14} color={colors.boost} />
+                  <Ionicons name="location-outline" size={14} color={colors.boost} />
                   <Text style={[styles.meta, { color: colors.boost }]} numberOfLines={1}>
-                    Shipping available
+                    Meet locally
                   </Text>
                 </View>
               </Pressable>
