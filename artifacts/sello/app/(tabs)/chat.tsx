@@ -76,7 +76,7 @@ export default function ChatScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { backgroundColor: colors.card, borderBottomColor: colors.border, paddingTop: topInset + 8 }]}>
+      <View style={[styles.header, { backgroundColor: colors.background, borderBottomColor: colors.border, paddingTop: topInset + 8 }]}>
         <Text style={[styles.title, { color: colors.foreground }]}>{t.messages}</Text>
         {conversations.length > 0 && (
           <Pressable onPress={() => setEditMode((v) => !v)} hitSlop={12}>
