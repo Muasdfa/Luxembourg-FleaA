@@ -383,7 +383,7 @@ export default function SellScreen() {
           {/* Main photo slot */}
           {images.length > 0 ? (
             <Pressable
-              style={styles.photoMain}
+              style={[styles.photoMain, { borderColor: colors.border, backgroundColor: colors.muted }]}
               onPress={() => setImages((prev) => prev.filter((_, i) => i !== 0))}
             >
               <Image source={{ uri: images[0] }} style={styles.photoImg} resizeMode="cover" />
@@ -393,7 +393,7 @@ export default function SellScreen() {
             </Pressable>
           ) : (
             <Pressable
-              style={[styles.photoMain, { borderColor: colors.primary, borderWidth: 2 }]}
+              style={[styles.photoMain, { borderColor: colors.primary, borderWidth: 2, backgroundColor: colors.muted }]}
               onPress={pickImages}
             >
               <Ionicons name="images-outline" size={32} color={colors.primary} />
@@ -671,11 +671,11 @@ const styles = StyleSheet.create({
   form: { paddingHorizontal: 16, paddingTop: 16, gap: 0 },
 
   // Photos
-  photoStrip: { paddingHorizontal: 16, paddingBottom: 16, paddingTop: 4, gap: 8, flexDirection: "row", alignItems: "center" },
+  photoStrip: { paddingLeft: 0, paddingRight: 16, paddingBottom: 16, paddingTop: 4, gap: 8, flexDirection: "row", alignItems: "center" },
   photoMain: {
     width: 140, height: 110, borderRadius: 12, overflow: "hidden",
-    backgroundColor: "#F5F5F5", alignItems: "center", justifyContent: "center",
-    borderWidth: 1.5, borderStyle: "dashed", borderColor: "#EBEBEB",
+    alignItems: "center", justifyContent: "center",
+    borderWidth: 1.5, borderStyle: "dashed",
   },
   photoSlot: {
     width: 110, height: 110, borderRadius: 12, overflow: "hidden",
