@@ -271,21 +271,21 @@ export default function AuthScreen() {
           <View style={st.brandIntro}>
             <Image source={SELLO_LOGO} style={st.formLogo} resizeMode="contain" />
             <Text style={[st.formTitle, { color: colors.text }]}>
-              {mode === "login" ? "Welcome back" : "Create your SELLO account"}
+              {mode === "login" ? "Hello,\nWelcome back" : "Sign up"}
             </Text>
             <Text style={[st.formSubtitle, { color: colors.mutedForeground }]}>
               {mode === "login"
-                ? "Log in to manage your listings, messages, and saved finds."
-                : "Join Luxembourg's local marketplace in less than a minute."}
+                ? "Log in to manage your listings and messages."
+                : "Join SELLO to buy and sell around Luxembourg."}
             </Text>
           </View>
 
-          <View style={[st.formCard, { backgroundColor: colors.background, borderColor: colors.border }]}>
+          <View style={st.formCard}>
             {mode === "register" && (
               <View style={st.avatarWrap}>
                 <Pressable
                   onPress={pickAvatar}
-                  style={[st.avatarRing, { borderColor: avatar ? GREEN : colors.border, backgroundColor: colors.muted }]}
+                style={[st.avatarRing, { borderColor: avatar ? GREEN : colors.border, backgroundColor: colors.background }]}
                 >
                   {avatar
                     ? <Image source={{ uri: avatar }} style={st.avatarImg} />
@@ -316,7 +316,7 @@ export default function AuthScreen() {
 
             {mode === "register" && (
               <Pressable
-                style={[st.cleanField, { borderColor: colors.border, backgroundColor: colors.muted }]}
+                style={[st.cleanField, { borderColor: colors.border, backgroundColor: colors.background }]}
                 onPress={() => setShowCityModal(true)}
               >
                 <Text style={[st.cleanFieldText, { color: colors.text }]}>{city}</Text>
@@ -529,21 +529,13 @@ const st = StyleSheet.create({
   modePill: { borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
   modePillText: { fontSize: 13, fontFamily: "Inter_700Bold", color: DARK },
 
-  formScroll: { paddingHorizontal: 22, paddingTop: 8, gap: 18 },
-  brandIntro: { alignItems: "center", paddingHorizontal: 10, paddingTop: 2, paddingBottom: 4 },
-  formLogo: { width: 156, height: 42, marginBottom: 16 },
-  formTitle: { fontSize: 28, fontFamily: "Inter_700Bold", textAlign: "center", lineHeight: 34 },
-  formSubtitle: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 21, marginTop: 8 },
+  formScroll: { paddingHorizontal: 34, paddingTop: 16, gap: 22 },
+  brandIntro: { alignItems: "center", paddingHorizontal: 4, paddingTop: 8, paddingBottom: 18 },
+  formLogo: { width: 132, height: 34, marginBottom: 22 },
+  formTitle: { fontSize: 28, fontFamily: "Inter_700Bold", textAlign: "center", lineHeight: 35 },
+  formSubtitle: { fontSize: 13, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 20, marginTop: 12 },
   formCard: {
-    borderWidth: 1,
-    borderRadius: 24,
-    padding: 18,
-    gap: 13,
-    shadowColor: "#000",
-    shadowOpacity: 0.06,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 10 },
-    elevation: 3,
+    gap: 22,
   },
   switchPrompt: { flexDirection: "row", justifyContent: "center", alignItems: "center", paddingTop: 2 },
 
@@ -556,8 +548,8 @@ const st = StyleSheet.create({
   // Clean field
   cleanField: {
     flexDirection: "row", alignItems: "center",
-    borderWidth: 1, borderRadius: 16,
-    paddingHorizontal: 16, paddingVertical: 15, gap: 8,
+    borderBottomWidth: 1,
+    paddingHorizontal: 0, paddingTop: 8, paddingBottom: 9, gap: 8,
   },
   cleanFieldText: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular" },
   cleanInput: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular" },
