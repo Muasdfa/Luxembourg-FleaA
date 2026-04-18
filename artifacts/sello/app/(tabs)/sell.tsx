@@ -325,10 +325,7 @@ export default function SellScreen() {
         details: Object.keys(cleanDetails).length > 0 ? cleanDetails : undefined,
       });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      Alert.alert("🎉 Listed!", "Your item is now live on SELLO.", [
-        { text: "View my listings", onPress: () => router.push("/my-listings" as any) },
-        { text: "Done", onPress: () => router.push("/(tabs)") },
-      ]);
+      router.push("/(tabs)" as any);
     } finally {
       setLoading(false);
     }
