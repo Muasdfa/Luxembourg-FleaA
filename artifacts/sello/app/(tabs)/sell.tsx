@@ -7,6 +7,7 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -18,256 +19,226 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
-import { useLanguage } from "@/context/LanguageContext";
 import { Category, Condition, useListings } from "@/context/ListingsContext";
 import { apiSuggestPrice } from "@/lib/api";
 
-type AiPrices = { sellFast: number; balanced: number; maxProfit: number };
-
-const CATEGORIES: Category[] = [
-  "electronics","clothing","furniture","vehicles","sports",
-  "books","toys","garden","jewelry","art","music",
-  "baby_kids","health_beauty","pets","other",
+// ── Category list ─────────────────────────────────────────────────────────────
+const CATEGORY_LIST: { value: Category; label: string }[] = [
+  { value: "electronics",    label: "Technology & electronics" },
+  { value: "vehicles",       label: "Vehicles & cars" },
+  { value: "sports",         label: "Sports & leisure" },
+  { value: "furniture",      label: "Home & garden" },
+  { value: "clothing",       label: "Clothing & fashion" },
+  { value: "books",          label: "Movies, books & music" },
+  { value: "music",          label: "Music instruments" },
+  { value: "baby_kids",      label: "Baby & child" },
+  { value: "art",            label: "Collectibles & art" },
+  { value: "toys",           label: "Toys & games" },
+  { value: "jewelry",        label: "Jewelry & watches" },
+  { value: "health_beauty",  label: "Health & beauty" },
+  { value: "pets",           label: "Pets" },
+  { value: "garden",         label: "Garden & outdoor" },
+  { value: "other",          label: "Other" },
 ];
-const CONDITIONS: Condition[] = ["new","like_new","good","fair","poor"];
 
-const CAT_EMOJI: Record<Category, string> = {
-  electronics: "📱", clothing: "👕", furniture: "🛋️", vehicles: "🚗", sports: "⚽",
-  books: "📚", toys: "🎮", garden: "🌿", jewelry: "💎", art: "🎨", music: "🎸",
-  baby_kids: "👶", health_beauty: "💄", pets: "🐾", other: "📦",
-};
+const getCatLabel = (cat: Category) =>
+  CATEGORY_LIST.find((c) => c.value === cat)?.label ?? cat;
 
-// ── Category-specific field definitions ──────────────────────────────────────
+// ── Condition list ────────────────────────────────────────────────────────────
+const CONDITIONS: { value: Condition; label: string }[] = [
+  { value: "new",      label: "New" },
+  { value: "like_new", label: "Like new" },
+  { value: "good",     label: "Good" },
+  { value: "fair",     label: "Fair" },
+  { value: "poor",     label: "Poor" },
+];
 
-type FieldType = "text" | "chips";
-type FieldDef = {
-  key: string;
-  label: string;
-  type: FieldType;
-  placeholder?: string;
-  numeric?: boolean;
-  options?: string[];
-};
+// ── Vehicle-specific dropdown options ─────────────────────────────────────────
+const ENGINE_OPTS     = ["Petrol", "Diesel", "Electric", "Hybrid", "LPG", "CNG"];
+const GEARBOX_OPTS    = ["Manual", "Automatic", "Semi-automatic"];
+const ENV_BADGE_OPTS  = ["Euro 1", "Euro 2", "Euro 3", "Euro 4", "Euro 5", "Euro 6", "Euro 6d"];
+const CAR_TYPE_OPTS   = ["Sedan", "Hatchback", "SUV / 4x4", "Coupe", "Cabrio", "Van", "Pickup", "Estate", "Minivan", "Other"];
+const DOORS_OPTS      = ["2", "3", "4", "5", "6+"];
+const SEATS_OPTS      = ["2", "3", "4", "5", "6", "7", "7+"];
+const YEAR_OPTS       = Array.from({ length: 40 }, (_, i) => String(new Date().getFullYear() - i));
+const COLOR_OPTS      = ["Black", "White", "Silver", "Grey", "Blue", "Red", "Green", "Orange", "Yellow", "Brown", "Beige", "Other"];
 
-const CAT_FIELDS: Partial<Record<Category, FieldDef[]>> = {
-  vehicles: [
-    { key: "make",         label: "MAKE / BRAND",     type: "text",  placeholder: "e.g. BMW, Volkswagen" },
-    { key: "model",        label: "MODEL",             type: "text",  placeholder: "e.g. Golf, 3 Series" },
-    { key: "year",         label: "YEAR",              type: "text",  placeholder: "e.g. 2019", numeric: true },
-    { key: "kilometres",   label: "KILOMETRES",        type: "text",  placeholder: "e.g. 45000", numeric: true },
-    { key: "fuel",         label: "FUEL TYPE",         type: "chips", options: ["Petrol","Diesel","Electric","Hybrid","LPG"] },
-    { key: "transmission", label: "TRANSMISSION",      type: "chips", options: ["Automatic","Manual"] },
-    { key: "colour",       label: "COLOUR",            type: "text",  placeholder: "e.g. Black, Silver" },
-    { key: "doors",        label: "DOORS",             type: "chips", options: ["2","3","4","5"] },
-  ],
-  sports: [
-    { key: "sport",   label: "SPORT",      type: "chips", options: ["Football","Tennis","Cycling","Golf","Running","Fitness","Skiing","Swimming","Basketball","Other"] },
-    { key: "itemType",label: "ITEM TYPE",  type: "chips", options: ["Equipment","Clothing","Shoes","Accessories","Bike","Racket","Ball","Other"] },
-    { key: "brand",   label: "BRAND",      type: "text",  placeholder: "e.g. Nike, Adidas, Trek" },
-    { key: "size",    label: "SIZE",       type: "text",  placeholder: "e.g. L, EU 42, 54cm frame" },
-  ],
-  electronics: [
-    { key: "brand",   label: "BRAND",        type: "text",  placeholder: "e.g. Apple, Samsung" },
-    { key: "model",   label: "MODEL",        type: "text",  placeholder: "e.g. iPhone 14, Galaxy S23" },
-    { key: "storage", label: "STORAGE",      type: "chips", options: ["16GB","32GB","64GB","128GB","256GB","512GB","1TB","Other"] },
-    { key: "colour",  label: "COLOUR",       type: "text",  placeholder: "e.g. Space Grey, White" },
-    { key: "network", label: "NETWORK",      type: "chips", options: ["Unlocked","Orange","POST","Tango"] },
-  ],
-  clothing: [
-    { key: "brand",   label: "BRAND",        type: "text",  placeholder: "e.g. Zara, H&M, Levis" },
-    { key: "size",    label: "SIZE",         type: "chips", options: ["XS","S","M","L","XL","XXL","XXXL","Other"] },
-    { key: "gender",  label: "FOR",          type: "chips", options: ["Men","Women","Kids","Unisex"] },
-    { key: "colour",  label: "COLOUR",       type: "text",  placeholder: "e.g. Blue, Multicolour" },
-  ],
-  furniture: [
-    { key: "material",   label: "MATERIAL",   type: "chips", options: ["Wood","Metal","Fabric","Leather","Plastic","Glass","Other"] },
-    { key: "colour",     label: "COLOUR",     type: "text",  placeholder: "e.g. White, Oak" },
-    { key: "dimensions", label: "DIMENSIONS", type: "text",  placeholder: "e.g. 120×80×75 cm" },
-    { key: "brand",      label: "BRAND",      type: "text",  placeholder: "e.g. IKEA, Conforama" },
-  ],
-  books: [
-    { key: "author",   label: "AUTHOR",   type: "text",  placeholder: "e.g. J.K. Rowling" },
-    { key: "language", label: "LANGUAGE", type: "chips", options: ["English","Français","Deutsch","Lëtzebuergesch","Other"] },
-    { key: "genre",    label: "GENRE",    type: "chips", options: ["Fiction","Non-fiction","Children","Science","History","Art","Self-help","Other"] },
-  ],
-  music: [
-    { key: "instrument", label: "INSTRUMENT", type: "chips", options: ["Guitar","Piano","Drums","Bass","Violin","Trumpet","Flute","DJ Gear","Amplifier","Other"] },
-    { key: "brand",      label: "BRAND",      type: "text",  placeholder: "e.g. Fender, Yamaha, Roland" },
-    { key: "style",      label: "STYLE",      type: "chips", options: ["Acoustic","Electric","Classical","Other"] },
-  ],
-  pets: [
-    { key: "animal",      label: "ANIMAL",       type: "chips", options: ["Dog","Cat","Rabbit","Bird","Fish","Reptile","Other"] },
-    { key: "breed",       label: "BREED",        type: "text",  placeholder: "e.g. Labrador, Persian" },
-    { key: "age",         label: "AGE",          type: "text",  placeholder: "e.g. 2 years, 6 months" },
-    { key: "vaccinated",  label: "VACCINATED",   type: "chips", options: ["Yes","No","Partial"] },
-  ],
-  baby_kids: [
-    { key: "ageRange", label: "AGE RANGE", type: "chips", options: ["0–1 year","1–3 years","3–6 years","6–10 years","10–16 years"] },
-    { key: "gender",   label: "FOR",       type: "chips", options: ["Boy","Girl","Unisex"] },
-    { key: "brand",    label: "BRAND",     type: "text",  placeholder: "e.g. LEGO, Chicco, H&M Kids" },
-    { key: "size",     label: "SIZE",      type: "text",  placeholder: "e.g. 74cm, 18m, EU 28" },
-  ],
-  jewelry: [
-    { key: "material", label: "MATERIAL",  type: "chips", options: ["Gold","Silver","Platinum","Rose Gold","Stainless Steel","Other"] },
-    { key: "gemstone", label: "GEMSTONE",  type: "chips", options: ["Diamond","Ruby","Emerald","Sapphire","Pearl","None","Other"] },
-    { key: "brand",    label: "BRAND",     type: "text",  placeholder: "e.g. Pandora, Swarovski" },
-  ],
-};
-
-// ── Pill selector for chips ───────────────────────────────────────────────────
-
-function ChipSelector({
-  options,
-  value,
-  onChange,
+// ── Bottom-sheet dropdown modal ───────────────────────────────────────────────
+function DropdownSheet({
+  visible, title, options, selected, onSelect, onClose,
 }: {
+  visible: boolean;
+  title: string;
   options: string[];
-  value: string;
-  onChange: (v: string) => void;
+  selected: string;
+  onSelect: (v: string) => void;
+  onClose: () => void;
 }) {
   const colors = useColors();
+  const insets = useSafeAreaInsets();
   return (
-    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
-      {options.map((opt) => {
-        const active = value === opt;
-        return (
-          <Pressable
-            key={opt}
-            onPress={() => onChange(active ? "" : opt)}
-            style={[
-              chipStyles.chip,
-              {
-                backgroundColor: active ? colors.primary : colors.muted,
-                borderColor: active ? colors.primary : colors.border,
-              },
-            ]}
-          >
-            <Text style={[chipStyles.chipText, { color: active ? colors.primaryForeground : colors.foreground }]}>
-              {opt}
-            </Text>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable style={ds.overlay} onPress={onClose} />
+      <View style={[ds.sheet, { backgroundColor: colors.card, paddingBottom: insets.bottom + 12 }]}>
+        <View style={[ds.sheetHandle, { backgroundColor: colors.border }]} />
+        <View style={[ds.sheetHeader, { borderBottomColor: colors.border }]}>
+          <Text style={[ds.sheetTitle, { color: colors.foreground }]}>{title}</Text>
+          <Pressable onPress={onClose} hitSlop={12}>
+            <Ionicons name="close" size={22} color={colors.mutedForeground} />
           </Pressable>
-        );
-      })}
-    </View>
+        </View>
+        <ScrollView showsVerticalScrollIndicator={false}>
+          {options.map((opt) => {
+            const active = selected === opt;
+            return (
+              <Pressable
+                key={opt}
+                style={[ds.sheetRow, { borderBottomColor: colors.border }]}
+                onPress={() => { Haptics.selectionAsync(); onSelect(opt); onClose(); }}
+              >
+                <Text style={[ds.sheetRowText, { color: colors.foreground }]}>{opt}</Text>
+                {active && <Ionicons name="checkmark" size={20} color={colors.primary} />}
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </View>
+    </Modal>
   );
 }
 
-const chipStyles = StyleSheet.create({
-  chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 20,
-    borderWidth: 1.5,
-  },
-  chipText: { fontSize: 13, fontFamily: "Inter_500Medium" },
+const ds = StyleSheet.create({
+  overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)" },
+  sheet: { borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: "65%", position: "absolute", bottom: 0, left: 0, right: 0 },
+  sheetHandle: { width: 36, height: 4, borderRadius: 2, alignSelf: "center", marginTop: 10, marginBottom: 4 },
+  sheetHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth },
+  sheetTitle: { fontSize: 17, fontFamily: "Inter_700Bold" },
+  sheetRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth },
+  sheetRowText: { fontSize: 15, fontFamily: "Inter_400Regular" },
 });
 
-// ── Dynamic category fields block ─────────────────────────────────────────────
-
-function CategoryFields({
-  category,
-  details,
-  onChange,
+// ── Input box components ──────────────────────────────────────────────────────
+function FieldInput({
+  label, value, onChangeText, placeholder, numeric, multiline, maxLength, required, counter,
 }: {
-  category: Category;
-  details: Record<string, string>;
-  onChange: (key: string, value: string) => void;
+  label: string; value: string; onChangeText: (v: string) => void;
+  placeholder?: string; numeric?: boolean; multiline?: boolean;
+  maxLength?: number; required?: boolean; counter?: boolean;
 }) {
   const colors = useColors();
-  const fields = CAT_FIELDS[category];
-  if (!fields || fields.length === 0) return null;
-
   return (
-    <View style={{ marginTop: 4 }}>
-      {fields.map((field) => (
-        <View key={field.key} style={[dfStyles.fieldGroup, { borderColor: colors.border }]}>
-          <Text style={[dfStyles.label, { color: colors.mutedForeground }]}>{field.label}</Text>
-          {field.type === "text" ? (
-            <TextInput
-              style={[dfStyles.input, { color: colors.foreground }]}
-              placeholder={field.placeholder ?? ""}
-              placeholderTextColor={colors.mutedForeground}
-              value={details[field.key] ?? ""}
-              onChangeText={(v) => onChange(field.key, v)}
-              keyboardType={field.numeric ? "number-pad" : "default"}
-            />
-          ) : (
-            <ChipSelector
-              options={field.options ?? []}
-              value={details[field.key] ?? ""}
-              onChange={(v) => onChange(field.key, v)}
-            />
-          )}
-        </View>
-      ))}
+    <View style={[fi.box, { borderColor: colors.border, backgroundColor: colors.background }]}>
+      <Text style={[fi.label, { color: colors.mutedForeground }]}>
+        {label}{required ? "*" : ""}
+      </Text>
+      <TextInput
+        style={[fi.input, { color: colors.foreground }, multiline && fi.multilineInput]}
+        placeholder={placeholder ?? ""}
+        placeholderTextColor={colors.mutedForeground}
+        value={value}
+        onChangeText={onChangeText}
+        keyboardType={numeric ? "number-pad" : "default"}
+        multiline={multiline}
+        textAlignVertical={multiline ? "top" : "center"}
+        maxLength={maxLength}
+      />
+      {counter && maxLength && (
+        <Text style={[fi.counter, { color: colors.mutedForeground }]}>
+          {value.length}/{maxLength}
+        </Text>
+      )}
     </View>
   );
 }
 
-const dfStyles = StyleSheet.create({
-  fieldGroup: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    gap: 2,
-  },
-  label: { fontSize: 11, fontFamily: "Inter_600SemiBold", letterSpacing: 0.6 },
-  input: { fontSize: 15, fontFamily: "Inter_400Regular", paddingTop: 6 },
+function DropdownInput({
+  label, value, placeholder, onPress, required,
+}: {
+  label: string; value: string; placeholder: string; onPress: () => void; required?: boolean;
+}) {
+  const colors = useColors();
+  return (
+    <Pressable
+      style={[fi.box, { borderColor: colors.border, backgroundColor: colors.background }]}
+      onPress={onPress}
+    >
+      <Text style={[fi.label, { color: colors.mutedForeground }]}>
+        {label}{required ? "*" : ""}
+      </Text>
+      <View style={fi.dropRow}>
+        <Text style={[fi.dropValue, { color: value ? colors.foreground : colors.mutedForeground }]}>
+          {value || placeholder}
+        </Text>
+        <Ionicons name="chevron-down" size={18} color={colors.mutedForeground} />
+      </View>
+    </Pressable>
+  );
+}
+
+const fi = StyleSheet.create({
+  box: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12, marginBottom: 10 },
+  label: { fontSize: 12, fontFamily: "Inter_400Regular", marginBottom: 4 },
+  input: { fontSize: 15, fontFamily: "Inter_400Regular", padding: 0 },
+  multilineInput: { minHeight: 90, marginTop: 2 },
+  counter: { fontSize: 11, fontFamily: "Inter_400Regular", textAlign: "right", marginTop: 4 },
+  dropRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  dropValue: { fontSize: 15, fontFamily: "Inter_400Regular", flex: 1 },
 });
 
 // ── Main screen ───────────────────────────────────────────────────────────────
-
 export default function SellScreen() {
-  const colors = useColors();
-  const { t } = useLanguage();
+  const colors   = useColors();
   const { user } = useAuth();
-  const { addListing, listings } = useListings();
-  const router = useRouter();
-  const insets = useSafeAreaInsets();
-  const topInset = Platform.OS === "web" ? 67 : insets.top;
+  const { addListing } = useListings();
+  const router   = useRouter();
+  const insets   = useSafeAreaInsets();
+  const topPad   = Platform.OS === "web" ? 60 : insets.top;
+  const botPad   = Platform.OS === "web" ? 20 : insets.bottom;
 
-  const [title, setTitle] = useState("");
+  // Form state
+  const [title,       setTitle]       = useState("");
   const [description, setDescription] = useState("");
-  const [price, setPrice] = useState("");
-  const [category, setCategory] = useState<Category>("electronics");
-  const [condition, setCondition] = useState<Condition>("good");
-  const [images, setImages] = useState<string[]>([]);
-  const [details, setDetails] = useState<Record<string, string>>({});
-  const [loading, setLoading] = useState(false);
-  const [showPricing, setShowPricing] = useState(false);
-  const [aiPrices, setAiPrices] = useState<AiPrices | null>(null);
+  const [price,       setPrice]       = useState("");
+  const [financed,    setFinanced]    = useState("");
+  const [category,    setCategory]    = useState<Category>("vehicles");
+  const [condition,   setCondition]   = useState<Condition>("good");
+  const [images,      setImages]      = useState<string[]>([]);
+  const [loading,     setLoading]     = useState(false);
+
+  // Vehicle-specific
+  const [brand,     setBrand]     = useState("");
+  const [model,     setModel]     = useState("");
+  const [year,      setYear]      = useState("");
+  const [version,   setVersion]   = useState("");
+  const [seats,     setSeats]     = useState("");
+  const [doors,     setDoors]     = useState("");
+  const [hp,        setHp]        = useState("");
+  const [carType,   setCarType]   = useState("");
+  const [km,        setKm]        = useState("");
+  const [engine,    setEngine]    = useState("");
+  const [gearbox,   setGearbox]   = useState("");
+  const [envBadge,  setEnvBadge]  = useState("");
+  const [color,     setColor]     = useState("");
+
+  // Generic extra fields (non-vehicle)
+  const [extraBrand, setExtraBrand] = useState("");
+  const [extraSize,  setExtraSize]  = useState("");
+  const [extraColor, setExtraColor] = useState("");
+
+  // UI state
+  const [showCategoryPicker, setShowCategoryPicker] = useState(false);
+  const [dropdown, setDropdown] = useState<{ title: string; options: string[]; value: string; setter: (v: string) => void } | null>(null);
+
+  // AI pricing
   const [aiLoading, setAiLoading] = useState(false);
 
-  const setDetail = useCallback((key: string, value: string) => {
-    setDetails((prev) => ({ ...prev, [key]: value }));
-  }, []);
-
-  const handleCategoryChange = (cat: Category) => {
-    setCategory(cat);
-    setDetails({});
-    setAiPrices(null);
+  const openDropdown = (title: string, options: string[], value: string, setter: (v: string) => void) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setDropdown({ title, options, value, setter });
   };
 
-  const handleSuggestPrice = useCallback(async () => {
-    if (!title.trim()) return;
-    setAiLoading(true);
-    setShowPricing(true);
-    setAiPrices(null);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    try {
-      const result = await apiSuggestPrice(title.trim(), condition, category);
-      setAiPrices(result);
-    } catch {
-      Alert.alert("Could not get suggestions", "Check your connection and try again.");
-      setShowPricing(false);
-    } finally {
-      setAiLoading(false);
-    }
-  }, [title, condition, category]);
-
   const pickImages = useCallback(async () => {
-    if (images.length >= 20) { Alert.alert(t.maxPhotos); return; }
+    if (images.length >= 20) { Alert.alert("Max 20 photos"); return; }
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"] as any,
       allowsMultipleSelection: true,
@@ -280,25 +251,28 @@ export default function SellScreen() {
       );
       setImages((prev) => [...prev, ...newUris].slice(0, 20));
     }
-  }, [images, t]);
+  }, [images]);
 
-  const getCatLabel = (cat: Category): string => {
-    const map: Record<Category, string> = {
-      electronics: t.catElectronics, clothing: t.catClothing, furniture: t.catFurniture,
-      vehicles: t.catVehicles, sports: t.catSports, books: t.catBooks, toys: t.catToys,
-      garden: t.catGarden, jewelry: t.catJewelry, art: t.catArt, music: t.catMusic,
-      baby_kids: t.catBabyKids, health_beauty: t.catHealthBeauty, pets: t.catPets, other: t.catOther,
-    };
-    return map[cat];
-  };
-
-  const getCondLabel = (cond: Condition): string => {
-    const map: Record<Condition, string> = {
-      new: t.conditionNew, like_new: t.conditionLikeNew, good: t.conditionGood,
-      fair: t.conditionFair, poor: t.conditionPoor,
-    };
-    return map[cond];
-  };
+  const handleSuggestPrice = useCallback(async () => {
+    if (!title.trim()) return;
+    setAiLoading(true);
+    try {
+      const result = await apiSuggestPrice(title.trim(), condition, category);
+      Alert.alert(
+        "✨ AI Price Suggestions",
+        `⚡ Sell Fast: €${result.sellFast}\n⚖️ Balanced: €${result.balanced}\n💰 Max Profit: €${result.maxProfit}`,
+        [
+          { text: "Use Balanced", onPress: () => setPrice(String(result.balanced)) },
+          { text: "Use Max Profit", onPress: () => setPrice(String(result.maxProfit)) },
+          { text: "Cancel", style: "cancel" },
+        ]
+      );
+    } catch {
+      Alert.alert("Could not get suggestions", "Check your connection and try again.");
+    } finally {
+      setAiLoading(false);
+    }
+  }, [title, condition, category]);
 
   const handlePublish = async () => {
     if (!user) { router.push("/auth"); return; }
@@ -307,8 +281,26 @@ export default function SellScreen() {
     setLoading(true);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     try {
-      const cleanDetails: Record<string, string> = {};
-      Object.entries(details).forEach(([k, v]) => { if (v.trim()) cleanDetails[k] = v.trim(); });
+      const details: Record<string, string> = {};
+      if (category === "vehicles") {
+        if (brand)    details.make         = brand;
+        if (model)    details.model        = model;
+        if (year)     details.year         = year;
+        if (version)  details.version      = version;
+        if (seats)    details.seats        = seats;
+        if (doors)    details.doors        = doors;
+        if (hp)       details.horsepower   = hp;
+        if (carType)  details.carType      = carType;
+        if (km)       details.kilometres   = km;
+        if (engine)   details.fuel         = engine;
+        if (gearbox)  details.transmission = gearbox;
+        if (envBadge) details.envBadge     = envBadge;
+        if (color)    details.colour       = color;
+      } else {
+        if (extraBrand) details.brand  = extraBrand;
+        if (extraSize)  details.size   = extraSize;
+        if (extraColor) details.colour = extraColor;
+      }
       await addListing({
         sellerId: user.id,
         sellerName: user.name,
@@ -322,7 +314,7 @@ export default function SellScreen() {
         images,
         location: user.city || "Luxembourg City",
         active: true,
-        details: Object.keys(cleanDetails).length > 0 ? cleanDetails : undefined,
+        details: Object.keys(details).length > 0 ? details : undefined,
       });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       router.push("/(tabs)" as any);
@@ -331,9 +323,10 @@ export default function SellScreen() {
     }
   };
 
+  // ── Not logged in ────────────────────────────────────────────────────────────
   if (!user) {
     return (
-      <View style={[styles.authWall, { backgroundColor: colors.background, paddingTop: topInset + 60 }]}>
+      <View style={[styles.authWall, { backgroundColor: colors.background, paddingTop: topPad + 60 }]}>
         <Ionicons name="storefront-outline" size={64} color={colors.mutedForeground} />
         <Text style={[styles.authTitle, { color: colors.foreground }]}>Start Selling</Text>
         <Text style={[styles.authSub, { color: colors.mutedForeground }]}>Create an account to list your items</Text>
@@ -344,255 +337,363 @@ export default function SellScreen() {
     );
   }
 
-  const hasCatFields = !!(CAT_FIELDS[category]?.length);
+  // ── Category picker full screen ──────────────────────────────────────────────
+  if (showCategoryPicker) {
+    return (
+      <View style={[styles.flex, { backgroundColor: colors.background }]}>
+        <View style={[styles.cpHeader, { paddingTop: topPad + 8, borderBottomColor: colors.border }]}>
+          <Pressable onPress={() => setShowCategoryPicker(false)} hitSlop={12}>
+            <Ionicons name="arrow-back" size={22} color={colors.foreground} />
+          </Pressable>
+        </View>
+        <ScrollView contentContainerStyle={{ paddingBottom: botPad + 100 }}>
+          <Text style={[styles.cpTitle, { color: colors.foreground }]}>Select a category</Text>
+          {CATEGORY_LIST.map((cat, i) => {
+            const active = category === cat.value;
+            return (
+              <Pressable
+                key={cat.value}
+                style={[styles.cpRow, { borderBottomColor: colors.border }]}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setCategory(cat.value);
+                  // Reset category-specific fields
+                  setBrand(""); setModel(""); setYear(""); setVersion("");
+                  setSeats(""); setDoors(""); setHp(""); setCarType("");
+                  setKm(""); setEngine(""); setGearbox(""); setEnvBadge(""); setColor("");
+                  setExtraBrand(""); setExtraSize(""); setExtraColor("");
+                }}
+              >
+                <Text style={[styles.cpRowText, { color: colors.foreground }]}>{cat.label}</Text>
+                {active ? (
+                  <View style={[styles.cpRadioActive, { borderColor: colors.primary }]}>
+                    <View style={[styles.cpRadioDot, { backgroundColor: colors.primary }]} />
+                  </View>
+                ) : (
+                  <Ionicons name="chevron-forward" size={18} color={colors.mutedForeground} />
+                )}
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+        <View style={[styles.bottomBar, { paddingBottom: botPad + 12, backgroundColor: colors.background, borderTopColor: colors.border }]}>
+          <Pressable
+            style={[styles.bottomBtn, { backgroundColor: colors.primary }]}
+            onPress={() => setShowCategoryPicker(false)}
+          >
+            <Text style={[styles.bottomBtnText, { color: colors.primaryForeground }]}>Continue</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
+
+  // ── Main form ────────────────────────────────────────────────────────────────
+  const isVehicle = category === "vehicles";
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
+    <View style={[styles.flex, { backgroundColor: colors.background }]}>
       {/* Header */}
-      <View style={[styles.header, { backgroundColor: colors.card, borderBottomColor: colors.border, paddingTop: topInset + 8 }]}>
-        <Pressable onPress={() => router.back()}>
-          <Ionicons name="close" size={24} color={colors.foreground} />
-        </Pressable>
-        <Text style={[styles.headerTitle, { color: colors.foreground }]}>New Listing</Text>
-        <Pressable
-          style={({ pressed }) => [styles.publishBtnSmall, { backgroundColor: loading ? colors.muted : colors.primary, opacity: pressed ? 0.85 : 1 }]}
-          onPress={handlePublish}
-          disabled={loading}
-        >
-          <Text style={[styles.publishSmallText, { color: loading ? colors.mutedForeground : colors.primaryForeground }]}>
-            {loading ? "Posting…" : "Post"}
-          </Text>
+      <View style={[styles.header, { paddingTop: topPad + 8, borderBottomColor: colors.border }]}>
+        <Text style={[styles.headerTitle, { color: colors.foreground }]}>Item details</Text>
+        <Pressable onPress={() => router.back()} hitSlop={12}>
+          <Text style={[styles.exitBtn, { color: colors.foreground }]}>Exit</Text>
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-
-        {/* ── Section 1: Photos ── */}
-        <View style={styles.photoSection}>
-          <View style={styles.photoLabelRow}>
-            <Text style={[styles.sectionCardLabel, { color: colors.foreground }]}>📷 Photos</Text>
-            <Text style={[styles.photoCount, { color: colors.mutedForeground }]}>{images.length}/20</Text>
-          </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photoRow}>
-            {images.map((uri, i) => (
-              <Pressable
-                key={i}
-                style={styles.photoThumb}
-                onPress={() => setImages(images.filter((_, idx) => idx !== i))}
-              >
-                <Image source={{ uri }} style={styles.thumbImg} resizeMode="cover" />
-                <View style={styles.removeBtn}>
-                  <Ionicons name="close" size={12} color="#fff" />
-                </View>
-                {i === 0 && (
-                  <View style={[styles.coverLabel, { backgroundColor: colors.primary }]}>
-                    <Text style={styles.coverText}>Cover</Text>
-                  </View>
-                )}
-              </Pressable>
-            ))}
-            {images.length < 20 && (
-              <Pressable
-                style={[styles.addPhotoBtn, { backgroundColor: colors.muted, borderColor: colors.border }]}
-                onPress={() => pickImages()}
-              >
-                <Ionicons name="camera-outline" size={26} color={colors.mutedForeground} />
-                <Text style={[styles.addPhotoText, { color: colors.mutedForeground }]}>
-                  {images.length === 0 ? "Add Photos" : "More"}
-                </Text>
-              </Pressable>
-            )}
-          </ScrollView>
-          {images.length === 0 && (
-            <Text style={[styles.photoHint, { color: colors.mutedForeground }]}>
-              Add up to 20 photos — tap a photo to remove it
-            </Text>
-          )}
-        </View>
-
-        {/* ── Section 2: Item Details ── */}
-        <View style={[styles.sectionCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <Text style={[styles.sectionCardLabel, { color: colors.foreground }]}>📋 Item Details</Text>
-
-          {/* Title */}
-          <View style={[styles.fieldRow, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
-            <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>TITLE *</Text>
-            <TextInput
-              style={[styles.fieldInput, { color: colors.foreground }]}
-              placeholder="What are you selling?"
-              placeholderTextColor={colors.mutedForeground}
-              value={title}
-              onChangeText={setTitle}
-              maxLength={80}
-            />
-          </View>
-
-          {/* Category */}
-          <View style={[styles.fieldBlock, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
-            <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>CATEGORY</Text>
-            <View style={styles.catGrid}>
-              {CATEGORIES.map((cat) => {
-                const active = category === cat;
-                return (
-                  <Pressable
-                    key={cat}
-                    style={[styles.catPill, { backgroundColor: active ? colors.primary : colors.muted, borderColor: active ? colors.primary : colors.border }]}
-                    onPress={() => handleCategoryChange(cat)}
-                  >
-                    <Text style={styles.catPillEmoji}>{CAT_EMOJI[cat]}</Text>
-                    <Text style={[styles.catPillLabel, { color: active ? colors.primaryForeground : colors.foreground }]}>
-                      {getCatLabel(cat)}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-
-          {/* Condition */}
-          <View style={[styles.fieldBlock, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
-            <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>CONDITION</Text>
-            <View style={styles.condRow}>
-              {CONDITIONS.map((cond) => {
-                const active = condition === cond;
-                return (
-                  <Pressable
-                    key={cond}
-                    style={[styles.condChip, { backgroundColor: active ? colors.foreground : colors.muted, borderColor: active ? colors.foreground : colors.border }]}
-                    onPress={() => setCondition(cond)}
-                  >
-                    <Text style={[styles.condText, { color: active ? colors.background : colors.foreground }]}>
-                      {getCondLabel(cond)}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-        </View>
-
-        {/* ── Section 3: Description ── */}
-        <View style={[styles.sectionCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <Text style={[styles.sectionCardLabel, { color: colors.foreground }]}>📝 Description</Text>
-          <View style={[styles.fieldRow, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
-            <TextInput
-              style={[styles.fieldInput, styles.textarea, { color: colors.foreground }]}
-              placeholder="Describe your item — size, brand, defects, reason for selling…"
-              placeholderTextColor={colors.mutedForeground}
-              value={description}
-              onChangeText={setDescription}
-              multiline
-              numberOfLines={4}
-              textAlignVertical="top"
-            />
-          </View>
-        </View>
-
-        {/* ── Section 4: Pricing ── */}
-        <View style={[styles.sectionCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <View style={styles.priceLabelRow}>
-            <Text style={[styles.sectionCardLabel, { color: colors.foreground }]}>💰 Price</Text>
+      <ScrollView
+        contentContainerStyle={[styles.form, { paddingBottom: botPad + 100 }]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        {/* ── Photo strip ─── */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.photoStrip}
+        >
+          {/* Main photo slot */}
+          {images.length > 0 ? (
             <Pressable
-              onPress={handleSuggestPrice}
-              disabled={!title.trim() || aiLoading}
-              style={[
-                styles.suggestBtn,
-                { backgroundColor: colors.primary + "15", borderColor: colors.primary + "40" },
-                (!title.trim() || aiLoading) && { opacity: 0.4 },
-              ]}
+              style={styles.photoMain}
+              onPress={() => setImages((prev) => prev.filter((_, i) => i !== 0))}
             >
-              {aiLoading ? (
-                <ActivityIndicator size="small" color={colors.primary} style={{ marginHorizontal: 4 }} />
-              ) : (
-                <Text style={[styles.suggestBtnText, { color: colors.primary }]}>✨ AI Suggest</Text>
-              )}
+              <Image source={{ uri: images[0] }} style={styles.photoImg} resizeMode="cover" />
+              <View style={[styles.mainPhotoLabel, { backgroundColor: "rgba(0,0,0,0.42)" }]}>
+                <Text style={styles.mainPhotoText}>Main photo</Text>
+              </View>
             </Pressable>
+          ) : (
+            <Pressable
+              style={[styles.photoMain, { borderColor: colors.primary, borderWidth: 2 }]}
+              onPress={pickImages}
+            >
+              <Ionicons name="images-outline" size={32} color={colors.primary} />
+              <View style={[styles.mainPhotoLabel, { backgroundColor: colors.primary + "CC" }]}>
+                <Text style={styles.mainPhotoText}>Main photo</Text>
+              </View>
+            </Pressable>
+          )}
+
+          {/* Additional images */}
+          {images.slice(1).map((uri, i) => (
+            <Pressable
+              key={i}
+              style={[styles.photoSlot, { borderColor: colors.border }]}
+              onPress={() => setImages((prev) => prev.filter((_, idx) => idx !== i + 1))}
+            >
+              <Image source={{ uri }} style={styles.photoImg} resizeMode="cover" />
+            </Pressable>
+          ))}
+
+          {/* Empty slots + add button */}
+          {images.length < 20 && [0, 1].map((_, i) => {
+            if (images.length - 1 + i >= 2) return null;
+            return (
+              <Pressable
+                key={`empty-${i}`}
+                style={[styles.photoSlot, { borderColor: colors.border, backgroundColor: colors.muted }]}
+                onPress={pickImages}
+              >
+                <Ionicons name="image-outline" size={28} color={colors.mutedForeground} />
+              </Pressable>
+            );
+          })}
+
+          {/* Add more */}
+          {images.length >= 2 && images.length < 20 && (
+            <Pressable
+              style={[styles.photoSlot, { borderColor: colors.border, backgroundColor: colors.muted }]}
+              onPress={pickImages}
+            >
+              <Ionicons name="add" size={28} color={colors.mutedForeground} />
+            </Pressable>
+          )}
+        </ScrollView>
+
+        {/* ── Basic information ─── */}
+        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Basic information</Text>
+
+        {/* Category */}
+        <DropdownInput
+          label="Category"
+          value={getCatLabel(category)}
+          placeholder="Select a category"
+          required
+          onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setShowCategoryPicker(true); }}
+        />
+
+        {/* Condition */}
+        <DropdownInput
+          label="Condition"
+          value={CONDITIONS.find((c) => c.value === condition)?.label ?? ""}
+          placeholder="Select condition"
+          required
+          onPress={() => openDropdown("Condition", CONDITIONS.map((c) => c.label), CONDITIONS.find((c) => c.value === condition)?.label ?? "", (v) => {
+            const found = CONDITIONS.find((c) => c.label === v);
+            if (found) setCondition(found.value);
+          })}
+        />
+
+        {/* Vehicle-specific basic fields */}
+        {isVehicle && (
+          <>
+            <DropdownInput
+              label="Brand"
+              value={brand}
+              placeholder="Select brand"
+              required
+              onPress={() => openDropdown("Brand", ["Audi","BMW","Citroën","Dacia","Ferrari","Fiat","Ford","Honda","Hyundai","Kia","Lamborghini","Land Rover","Mazda","Mercedes-Benz","Mini","Mitsubishi","Nissan","Opel","Peugeot","Porsche","Renault","SEAT","Skoda","Suzuki","Toyota","Volkswagen","Volvo","Other"], brand, setBrand)}
+            />
+            <FieldInput label="Model" value={model} onChangeText={setModel} placeholder="e.g. Golf, 3 Series" required />
+            <DropdownInput
+              label="Year"
+              value={year}
+              placeholder="Select year"
+              required
+              onPress={() => openDropdown("Year", YEAR_OPTS, year, setYear)}
+            />
+          </>
+        )}
+
+        {/* Non-vehicle brand */}
+        {!isVehicle && (
+          <FieldInput label="Brand" value={extraBrand} onChangeText={setExtraBrand} placeholder="e.g. Apple, Nike, IKEA" />
+        )}
+
+        {/* ── Title ─── */}
+        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Title</Text>
+        <FieldInput
+          label="Title"
+          value={title}
+          onChangeText={setTitle}
+          placeholder="What are you selling?"
+          required
+          maxLength={50}
+          counter
+        />
+
+        {/* ── Category details ─── */}
+        {isVehicle && (
+          <>
+            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Car details</Text>
+            <DropdownInput
+              label="Version"
+              value={version}
+              placeholder="e.g. GTI, TDI Sport"
+              onPress={() => openDropdown("Version", ["Base","Sport","Comfort","Luxury","GT","GTI","TDI","TSI","Other"], version, setVersion)}
+            />
+            <DropdownInput
+              label="Number of seats"
+              value={seats}
+              placeholder="Select seats"
+              required
+              onPress={() => openDropdown("Number of seats", SEATS_OPTS, seats, setSeats)}
+            />
+            <DropdownInput
+              label="Number of doors"
+              value={doors}
+              placeholder="Select doors"
+              onPress={() => openDropdown("Number of doors", DOORS_OPTS, doors, setDoors)}
+            />
+            <FieldInput label="Horsepower" value={hp} onChangeText={setHp} placeholder="e.g. 150" numeric />
+            <DropdownInput
+              label="Car type"
+              value={carType}
+              placeholder="Select type"
+              onPress={() => openDropdown("Car type", CAR_TYPE_OPTS, carType, setCarType)}
+            />
+            <FieldInput label="Km" value={km} onChangeText={setKm} placeholder="e.g. 45000" numeric />
+            <DropdownInput
+              label="Engine"
+              value={engine}
+              placeholder="Select engine"
+              onPress={() => openDropdown("Engine", ENGINE_OPTS, engine, setEngine)}
+            />
+            <DropdownInput
+              label="Gear box"
+              value={gearbox}
+              placeholder="Select gearbox"
+              onPress={() => openDropdown("Gear box", GEARBOX_OPTS, gearbox, setGearbox)}
+            />
+            <DropdownInput
+              label="Environmental badge"
+              value={envBadge}
+              placeholder="Select badge"
+              onPress={() => openDropdown("Environmental badge", ENV_BADGE_OPTS, envBadge, setEnvBadge)}
+            />
+            <DropdownInput
+              label="Color"
+              value={color}
+              placeholder="Select color"
+              onPress={() => openDropdown("Color", COLOR_OPTS, color, setColor)}
+            />
+          </>
+        )}
+
+        {/* Non-vehicle extra fields */}
+        {!isVehicle && (
+          <>
+            <FieldInput label="Size" value={extraSize} onChangeText={setExtraSize} placeholder="e.g. L, EU 42, 120×80cm" />
+            <FieldInput label="Colour" value={extraColor} onChangeText={setExtraColor} placeholder="e.g. Black, White" />
+          </>
+        )}
+
+        {/* ── Description ─── */}
+        <View style={[fi.box, { borderColor: colors.border, backgroundColor: colors.background }]}>
+          <Text style={[fi.label, { color: colors.mutedForeground }]}>Description</Text>
+          <TextInput
+            style={[fi.input, fi.multilineInput, { color: colors.foreground }]}
+            placeholder="Describe your item — condition, defects, reason for selling…"
+            placeholderTextColor={colors.mutedForeground}
+            value={description}
+            onChangeText={setDescription}
+            multiline
+            textAlignVertical="top"
+            maxLength={2000}
+          />
+          <Text style={[fi.counter, { color: colors.mutedForeground }]}>{description.length}/2000</Text>
+        </View>
+
+        {/* ── Price ─── */}
+        <View style={[fi.box, { borderColor: colors.border, backgroundColor: colors.background }]}>
+          <Text style={[fi.label, { color: colors.mutedForeground }]}>Price*</Text>
+          <View style={styles.priceRow}>
+            <TextInput
+              style={[fi.input, { flex: 1, color: colors.foreground }]}
+              placeholder="0"
+              placeholderTextColor={colors.mutedForeground}
+              value={price}
+              onChangeText={setPrice}
+              keyboardType="decimal-pad"
+            />
+            <Text style={[styles.currency, { color: colors.mutedForeground }]}>€</Text>
           </View>
-          <View style={[styles.fieldRow, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
+        </View>
+
+        {/* Financed price (vehicles only) */}
+        {isVehicle && (
+          <View style={[fi.box, { borderColor: colors.border, backgroundColor: colors.background }]}>
+            <Text style={[fi.label, { color: colors.mutedForeground }]}>Financed price</Text>
             <View style={styles.priceRow}>
-              <Text style={[styles.currencySign, { color: colors.foreground }]}>€</Text>
               <TextInput
-                style={[styles.fieldInput, styles.priceInput, { color: colors.foreground }]}
+                style={[fi.input, { flex: 1, color: colors.foreground }]}
                 placeholder="0"
                 placeholderTextColor={colors.mutedForeground}
-                value={price}
-                onChangeText={setPrice}
+                value={financed}
+                onChangeText={setFinanced}
                 keyboardType="decimal-pad"
               />
-            </View>
-          </View>
-          {showPricing && (
-            <View style={[styles.pricingPanel, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
-              {aiLoading ? (
-                <View style={{ alignItems: "center", paddingVertical: 16 }}>
-                  <ActivityIndicator size="small" color={colors.primary} />
-                  <Text style={[styles.pricingSub, { color: colors.mutedForeground, marginTop: 8 }]}>
-                    Analysing "{title.trim()}"…
-                  </Text>
-                </View>
-              ) : aiPrices ? (
-                [
-                  { label: "Sell Fast", sublabel: "Aggressive undercut — quick sale within days", price: aiPrices.sellFast, emoji: "⚡", color: "#EF4444" },
-                  { label: "Balanced", sublabel: "Fair market value — sells within 1–2 weeks", price: aiPrices.balanced, emoji: "⚖️", color: "#5BC984" },
-                  { label: "Max Profit", sublabel: "Top of market — takes longer but earns more", price: aiPrices.maxProfit, emoji: "💰", color: "#F59E0B" },
-                ].map((s) => (
-                  <Pressable
-                    key={s.label}
-                    style={[styles.pricingOption, { backgroundColor: s.color + "12", borderColor: s.color + "40" }]}
-                    onPress={() => { setPrice(String(s.price)); setShowPricing(false); Haptics.selectionAsync(); }}
-                  >
-                    <Text style={styles.pricingEmoji}>{s.emoji}</Text>
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.pricingLabel, { color: colors.foreground }]}>{s.label}</Text>
-                      <Text style={[styles.pricingSub, { color: colors.mutedForeground }]} numberOfLines={1}>{s.sublabel}</Text>
-                    </View>
-                    <Text style={[styles.pricingPrice, { color: s.color }]}>€{s.price}</Text>
-                  </Pressable>
-                ))
-              ) : null}
-            </View>
-          )}
-        </View>
-
-        {/* ── Section 5: Category Specs (optional) ── */}
-        {hasCatFields && (
-          <View style={[styles.sectionCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <View style={styles.specHeaderRow}>
-              <Text style={[styles.sectionCardLabel, { color: colors.foreground }]}>🔍 {getCatLabel(category)} Details</Text>
-              <View style={[styles.optionalBadge, { backgroundColor: colors.primary + "15" }]}>
-                <Text style={[styles.optionalText, { color: colors.primary }]}>Optional — helps sell faster</Text>
-              </View>
-            </View>
-            <View style={{ borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }}>
-              <CategoryFields category={category} details={details} onChange={setDetail} />
+              <Text style={[styles.currency, { color: colors.mutedForeground }]}>€</Text>
             </View>
           </View>
         )}
 
-        {/* Cash only note */}
-        <View style={[styles.cashNote, { backgroundColor: colors.warning + "12", borderColor: colors.warning + "30" }]}>
-          <Ionicons name="cash-outline" size={16} color={colors.warning} />
-          <Text style={[styles.cashText, { color: colors.warning }]}>Cash on pickup only — meet in person in Luxembourg</Text>
-        </View>
-
-        {/* Publish */}
+        {/* AI suggestion */}
         <Pressable
-          style={({ pressed }) => [styles.publishBtn, { backgroundColor: colors.primary, opacity: pressed || loading ? 0.85 : 1 }]}
+          style={[styles.aiBtn, { backgroundColor: colors.primary + "18", borderColor: colors.primary + "50" }]}
+          onPress={handleSuggestPrice}
+          disabled={!title.trim() || aiLoading}
+        >
+          {aiLoading
+            ? <ActivityIndicator size="small" color={colors.primary} />
+            : <Text style={[styles.aiBtnText, { color: colors.primary }]}>✨ AI price suggestion</Text>
+          }
+        </Pressable>
+      </ScrollView>
+
+      {/* Fixed bottom button */}
+      <View style={[styles.bottomBar, { paddingBottom: botPad + 12, backgroundColor: colors.background, borderTopColor: colors.border }]}>
+        <Pressable
+          style={({ pressed }) => [styles.bottomBtn, { backgroundColor: colors.primary, opacity: pressed || loading ? 0.85 : 1 }]}
           onPress={handlePublish}
           disabled={loading}
         >
-          <Ionicons name="checkmark-circle-outline" size={20} color={colors.primaryForeground} />
-          <Text style={[styles.publishText, { color: colors.primaryForeground }]}>
-            {loading ? "Posting…" : "Post Listing"}
-          </Text>
+          {loading
+            ? <ActivityIndicator size="small" color={colors.primaryForeground} />
+            : <Text style={[styles.bottomBtnText, { color: colors.primaryForeground }]}>Post Listing</Text>
+          }
         </Pressable>
-      </ScrollView>
+      </View>
+
+      {/* Dropdown bottom sheet */}
+      {dropdown && (
+        <DropdownSheet
+          visible={!!dropdown}
+          title={dropdown.title}
+          options={dropdown.options}
+          selected={dropdown.value}
+          onSelect={dropdown.setter}
+          onClose={() => setDropdown(null)}
+        />
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
+  flex: { flex: 1 },
+
   authWall: { flex: 1, alignItems: "center", paddingHorizontal: 32, gap: 16 },
   authTitle: { fontSize: 24, fontFamily: "Inter_700Bold" },
   authSub: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center" },
@@ -602,130 +703,72 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 18,
+    paddingBottom: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  headerTitle: { fontSize: 20, fontFamily: "Inter_700Bold" },
+  exitBtn: { fontSize: 16, fontFamily: "Inter_400Regular" },
+
+  form: { paddingHorizontal: 16, paddingTop: 16, gap: 0 },
+
+  // Photos
+  photoStrip: { paddingHorizontal: 16, paddingBottom: 16, paddingTop: 4, gap: 8, flexDirection: "row", alignItems: "center" },
+  photoMain: {
+    width: 140, height: 110, borderRadius: 12, overflow: "hidden",
+    backgroundColor: "#F5F5F5", alignItems: "center", justifyContent: "center",
+    borderWidth: 1.5, borderStyle: "dashed", borderColor: "#EBEBEB",
+  },
+  photoSlot: {
+    width: 110, height: 110, borderRadius: 12, overflow: "hidden",
+    alignItems: "center", justifyContent: "center",
+    borderWidth: 1.5, borderStyle: "dashed",
+  },
+  photoImg: { width: "100%", height: "100%", position: "absolute" },
+  mainPhotoLabel: {
+    position: "absolute", bottom: 0, left: 0, right: 0,
+    paddingVertical: 5, alignItems: "center",
+  },
+  mainPhotoText: { color: "#fff", fontSize: 12, fontFamily: "Inter_600SemiBold" },
+
+  sectionTitle: { fontSize: 18, fontFamily: "Inter_700Bold", marginBottom: 12, marginTop: 8 },
+
+  priceRow: { flexDirection: "row", alignItems: "center" },
+  currency: { fontSize: 17, fontFamily: "Inter_400Regular", paddingLeft: 8 },
+
+  aiBtn: {
+    borderWidth: 1, borderRadius: 12, paddingVertical: 12,
+    alignItems: "center", marginTop: 8, marginBottom: 8,
+  },
+  aiBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
+
+  bottomBar: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  bottomBtn: {
+    borderRadius: 50, paddingVertical: 16,
+    alignItems: "center", justifyContent: "center",
+  },
+  bottomBtnText: { fontSize: 16, fontFamily: "Inter_700Bold" },
+
+  // Category picker
+  cpHeader: {
+    flexDirection: "row",
+    alignItems: "center",
     paddingHorizontal: 16,
     paddingBottom: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    gap: 12,
   },
-  headerTitle: { flex: 1, fontSize: 17, fontFamily: "Inter_700Bold" },
-  publishBtnSmall: { borderRadius: 20, paddingHorizontal: 16, paddingVertical: 7 },
-  publishSmallText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
-
-  form: { paddingBottom: 120, gap: 12 },
-
-  photoSection: { paddingHorizontal: 16, paddingTop: 16 },
-  photoLabelRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
-  photoCount: { fontSize: 13, fontFamily: "Inter_400Regular" },
-  photoRow: { gap: 8, paddingBottom: 8 },
-  addPhotoBtn: {
-    width: 100,
-    height: 100,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    borderStyle: "dashed",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
+  cpTitle: { fontSize: 24, fontFamily: "Inter_700Bold", marginHorizontal: 16, marginTop: 24, marginBottom: 8 },
+  cpRow: {
+    flexDirection: "row", alignItems: "center", justifyContent: "space-between",
+    paddingHorizontal: 16, paddingVertical: 16,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  addPhotoText: { fontSize: 11, fontFamily: "Inter_400Regular", textAlign: "center" },
-  photoThumb: { width: 100, height: 100, borderRadius: 12, overflow: "hidden" },
-  thumbImg: { width: "100%", height: "100%" },
-  removeBtn: {
-    position: "absolute",
-    top: 5,
-    right: 5,
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    backgroundColor: "rgba(0,0,0,0.65)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  coverLabel: {
-    position: "absolute",
-    bottom: 5,
-    left: 5,
-    borderRadius: 4,
-    paddingHorizontal: 5,
-    paddingVertical: 2,
-  },
-  coverText: { fontSize: 9, fontFamily: "Inter_600SemiBold", color: "#fff" },
-  photoHint: { fontSize: 12, fontFamily: "Inter_400Regular", textAlign: "center", paddingHorizontal: 24, paddingTop: 4, paddingBottom: 8 },
-
-  sectionCard: {
-    marginHorizontal: 16,
-    borderRadius: 16,
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: "hidden",
-    paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 14,
-    gap: 0,
-  },
-  sectionCardLabel: { fontSize: 16, fontFamily: "Inter_700Bold", marginBottom: 4 },
-  fieldRow: { paddingVertical: 12, gap: 4 },
-  fieldBlock: { paddingVertical: 12, gap: 8 },
-  fieldLabel: { fontSize: 11, fontFamily: "Inter_600SemiBold", letterSpacing: 0.6 },
-  fieldInput: { fontSize: 16, fontFamily: "Inter_400Regular", paddingTop: 4 },
-  textarea: { height: 80 },
-  specHeaderRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 6 },
-  optionalBadge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
-  optionalText: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
-  priceLabelRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 2 },
-  suggestBtn: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10, borderWidth: 1 },
-  suggestBtnText: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
-  pricingPanel: { marginTop: 4, paddingTop: 12, gap: 8 },
-  pricingOption: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    padding: 10,
-    borderRadius: 12,
-    borderWidth: 1.5,
-  },
-  pricingEmoji: { fontSize: 20 },
-  pricingLabel: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
-  pricingSub: { fontSize: 11, fontFamily: "Inter_400Regular", marginTop: 1 },
-  pricingPrice: { fontSize: 18, fontFamily: "Inter_700Bold" },
-  priceRow: { flexDirection: "row", alignItems: "center", gap: 4 },
-  currencySign: { fontSize: 18, fontFamily: "Inter_600SemiBold" },
-  priceInput: { flex: 1, fontSize: 18, fontFamily: "Inter_600SemiBold" },
-
-  catGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  catPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 11,
-    paddingVertical: 7,
-    borderRadius: 20,
-    borderWidth: 1.5,
-  },
-  catPillEmoji: { fontSize: 13 },
-  catPillLabel: { fontSize: 13, fontFamily: "Inter_500Medium" },
-  condRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  condChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, borderWidth: 1.5 },
-  condText: { fontSize: 13, fontFamily: "Inter_500Medium" },
-
-  cashNote: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    marginHorizontal: 16,
-    padding: 12,
-    borderRadius: 10,
-    borderWidth: 1,
-  },
-  cashText: { flex: 1, fontSize: 13, fontFamily: "Inter_400Regular" },
-
-  publishBtn: {
-    marginHorizontal: 16,
-    borderRadius: 14,
-    paddingVertical: 16,
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 8,
-  },
-  publishText: { fontSize: 16, fontFamily: "Inter_700Bold" },
+  cpRowText: { fontSize: 15, fontFamily: "Inter_400Regular" },
+  cpRadioActive: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: "center", justifyContent: "center" },
+  cpRadioDot: { width: 10, height: 10, borderRadius: 5 },
 });
