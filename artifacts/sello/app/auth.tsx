@@ -309,7 +309,7 @@ export default function AuthScreen() {
 
           {!!otpError && <Text style={{ color: "#EF4444", fontSize: 13, fontFamily: "Inter_400Regular", textAlign: "center" }}>{otpError}</Text>}
 
-          <Pressable style={({ pressed }) => [st.solidBtn, { opacity: pressed || loading ? 0.82 : 1 }]} onPress={handleVerify} disabled={loading}>
+          <Pressable style={({ pressed }) => [st.solidBtn, { opacity: pressed || loading ? 0.82 : 1, alignSelf: "stretch" }]} onPress={handleVerify} disabled={loading}>
             <Text style={st.solidBtnText}>{loading ? "Verifying…" : "Verify & Create Account"}</Text>
           </Pressable>
 
