@@ -229,7 +229,7 @@ export default function MoreScreen() {
 
         {/* ── Log out ── */}
         <View style={[styles.section, { backgroundColor: colors.background, marginTop: 20 }]}>
-          <Row icon="log-out-outline" label={t.logOut} danger onPress={logout} last />
+          <Row icon="log-out-outline" label={t.logout} danger onPress={logout} last />
         </View>
 
         <Footer />
