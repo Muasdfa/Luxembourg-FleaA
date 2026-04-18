@@ -347,17 +347,26 @@ export default function AuthScreen() {
                 </Text>
               </Pressable>
 
-              <Pressable style={st.checkboxRow} onPress={() => setAcceptTerms(!acceptTerms)}>
-                <View style={[st.checkbox, { borderColor: acceptTerms ? GREEN : colors.border, backgroundColor: acceptTerms ? GREEN : "transparent" }]}>
-                  {acceptTerms && <Ionicons name="checkmark" size={12} color="#fff" />}
-                </View>
+              <View style={st.checkboxRow}>
+                <Pressable onPress={() => setAcceptTerms(!acceptTerms)}>
+                  <View style={[st.checkbox, { borderColor: acceptTerms ? GREEN : colors.border, backgroundColor: acceptTerms ? GREEN : "transparent" }]}>
+                    {acceptTerms && <Ionicons name="checkmark" size={12} color="#fff" />}
+                  </View>
+                </Pressable>
                 <Text style={[st.checkboxText, { color: colors.text }]}>
-                  I have read and accept SELLO's{" "}
-                  <Text style={{ color: GREEN, fontFamily: "Inter_600SemiBold" }} onPress={() => router.push("/terms" as any)}>Terms of use</Text>
-                  {" "}and{" "}
-                  <Text style={{ color: GREEN, fontFamily: "Inter_600SemiBold" }} onPress={() => router.push("/privacy" as any)}>Privacy policy</Text>.
+                  {"I have read and accept SELLO's "}
+                  <Text
+                    style={{ color: GREEN, fontFamily: "Inter_600SemiBold" }}
+                    onPress={(e) => { e.stopPropagation?.(); router.push("/terms" as any); }}
+                  >Terms of use</Text>
+                  {" and "}
+                  <Text
+                    style={{ color: GREEN, fontFamily: "Inter_600SemiBold" }}
+                    onPress={(e) => { e.stopPropagation?.(); router.push("/privacy" as any); }}
+                  >Privacy policy</Text>
+                  {"."}
                 </Text>
-              </Pressable>
+              </View>
             </View>
           )}
 
