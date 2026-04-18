@@ -252,15 +252,6 @@ export default function AuthScreen() {
           <Pressable style={st.navBtn} onPress={() => setStep("landing")}>
             <Ionicons name="arrow-back" size={20} color={colors.text} />
           </Pressable>
-          <View style={st.formHeaderSpacer} />
-          <Pressable
-            style={[st.modePill, { backgroundColor: GREEN + "18" }]}
-            onPress={() => { setMode(mode === "login" ? "register" : "login"); setErrors({}); }}
-          >
-            <Text style={st.modePillText}>
-              {mode === "login" ? "Create account" : "Log in"}
-            </Text>
-          </Pressable>
         </View>
 
         <ScrollView
