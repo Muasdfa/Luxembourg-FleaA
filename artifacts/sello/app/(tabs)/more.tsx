@@ -93,13 +93,8 @@ export default function MoreScreen() {
   if (!user) {
     return (
       <View style={[styles.flex, { backgroundColor: colors.background }]}>
-        {/* Green banner (slim) */}
-        <View style={[styles.banner, { backgroundColor: colors.primary, paddingTop: topPad }]}>
-          <Text style={styles.bannerBrand}>SELLO</Text>
-        </View>
-
-        <ScrollView contentContainerStyle={{ paddingBottom: botPad + 80 }}>
-          <View style={[styles.guestCard, { backgroundColor: colors.card }]}>
+        <ScrollView contentContainerStyle={{ paddingTop: topPad, paddingBottom: botPad + 80 }}>
+          <View style={[styles.guestCard, { backgroundColor: colors.background }]}>
             <View style={[styles.guestAvatarWrap, { backgroundColor: colors.primary + "20" }]}>
               <Ionicons name="person-outline" size={40} color={colors.primary} />
             </View>
@@ -113,7 +108,7 @@ export default function MoreScreen() {
             </Pressable>
           </View>
 
-          <View style={[styles.section, { backgroundColor: colors.card }]}>
+          <View style={[styles.section, { backgroundColor: colors.background }]}>
             <Row icon="language-outline" label={t.language} value={LANGUAGES.find((l) => l.code === language)?.name} onPress={() => setLangModal(true)} />
             <Row icon="moon-outline" label={t.appearance} value={themeMode === "dark" ? t.dark : themeMode === "light" ? t.light : t.systemDefault} onPress={() => setThemeModal(true)} />
             <Row icon="help-circle-outline" label={t.helpSupport} onPress={() => router.push("/support" as any)} />
@@ -134,22 +129,8 @@ export default function MoreScreen() {
   return (
     <View style={[styles.flex, { backgroundColor: colors.background }]}>
 
-      {/* ── Green banner ── */}
-      <View style={[styles.banner, { backgroundColor: colors.primary, paddingTop: topPad }]}>
-        {/* Points badge top right */}
-        <View style={[styles.pointsBadge, { top: topPad + 10 }]}>
-          <Ionicons name="star" size={13} color={colors.primary} />
-          <Text style={styles.pointsText}>{xp} points</Text>
-        </View>
-
-        {/* Decorative emoji coins */}
-        <Text style={styles.coinEmoji1}>💰</Text>
-        <Text style={styles.coinEmoji2}>💶</Text>
-        <Text style={styles.coinEmoji3}>🪙</Text>
-      </View>
-
       <ScrollView
-        contentContainerStyle={[styles.scroll, { paddingBottom: botPad + 80 }]}
+        contentContainerStyle={[styles.scroll, { paddingTop: topPad, paddingBottom: botPad + 80 }]}
         showsVerticalScrollIndicator={false}
       >
         {/* ── Profile row ── */}
@@ -194,14 +175,14 @@ export default function MoreScreen() {
 
         {/* ── My Activity ── */}
         <SectionLabel label="My activity" />
-        <View style={[styles.section, { backgroundColor: colors.card }]}>
+        <View style={[styles.section, { backgroundColor: colors.background }]}>
           <Row icon="bag-handle-outline"  label={t.myListings}  onPress={() => router.push("/my-listings" as any)} />
           <Row icon="heart-outline"       label={t.savedItems}  onPress={() => router.push("/saved" as any)} last />
         </View>
 
         {/* ── Account ── */}
         <SectionLabel label="Account" />
-        <View style={[styles.section, { backgroundColor: colors.card }]}>
+        <View style={[styles.section, { backgroundColor: colors.background }]}>
           <Row icon="rocket-outline"        label={t.boostListing}   onPress={() => router.push("/my-listings" as any)} />
           <Row icon="people-outline"        label={t.inviteFriends}  badge={t.freeBoosts} onPress={() => router.push("/invite")} />
           <Row
@@ -222,7 +203,7 @@ export default function MoreScreen() {
 
         {/* ── Preferences ── */}
         <SectionLabel label="Preferences" />
-        <View style={[styles.section, { backgroundColor: colors.card }]}>
+        <View style={[styles.section, { backgroundColor: colors.background }]}>
           <Row
             icon="language-outline"
             label={t.language}
@@ -240,14 +221,14 @@ export default function MoreScreen() {
 
         {/* ── Support & Legal ── */}
         <SectionLabel label="Support" />
-        <View style={[styles.section, { backgroundColor: colors.card }]}>
+        <View style={[styles.section, { backgroundColor: colors.background }]}>
           <Row icon="help-circle-outline"   label={t.helpSupport}    onPress={() => router.push("/support" as any)} />
           <Row icon="document-text-outline" label={t.privacyPolicy}  onPress={() => router.push("/privacy")} />
           <Row icon="newspaper-outline"     label={t.termsOfService} onPress={() => router.push("/terms")} last />
         </View>
 
         {/* ── Log out ── */}
-        <View style={[styles.section, { backgroundColor: colors.card, marginTop: 20 }]}>
+        <View style={[styles.section, { backgroundColor: colors.background, marginTop: 20 }]}>
           <Row icon="log-out-outline" label={t.logOut} danger onPress={logout} last />
         </View>
 
@@ -331,31 +312,6 @@ function ThemePickerModal({ visible, onClose, themeMode, setThemeMode, options, 
 // ── Styles ────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-
-  // Banner
-  banner: {
-    height: 130,
-    paddingHorizontal: 16,
-    paddingBottom: 16,
-    overflow: "hidden",
-  },
-  bannerBrand: { color: "#fff", fontSize: 22, fontFamily: "Inter_700Bold", marginTop: 8 },
-  pointsBadge: {
-    position: "absolute",
-    top: 16,
-    right: 16,
-    backgroundColor: "#fff",
-    borderRadius: 20,
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    gap: 5,
-  },
-  pointsText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#1A1A1A" },
-  coinEmoji1: { position: "absolute", bottom: 12, left: 20,  fontSize: 28, opacity: 0.85 },
-  coinEmoji2: { position: "absolute", bottom: 28, left: 70,  fontSize: 22, opacity: 0.7 },
-  coinEmoji3: { position: "absolute", bottom: 14, left: 110, fontSize: 18, opacity: 0.6 },
 
   // Scroll
   scroll: { paddingTop: 0 },
