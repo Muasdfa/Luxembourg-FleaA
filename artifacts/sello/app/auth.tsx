@@ -48,23 +48,23 @@ export default function AuthScreen() {
   const [step, setStep] = useState<"landing" | "form" | "otp">("landing");
   const [mode, setMode] = useState<"login" | "register">("login");
 
-  // Form state
-  const [name, setName]           = useState("");
-  const [email, setEmail]         = useState("");
-  const [phone, setPhone]         = useState("+352 ");
-  const [password, setPassword]   = useState("");
-  const [city, setCity]           = useState("Luxembourg City");
-  const [loading, setLoading]     = useState(false);
-  const [showPass, setShowPass]   = useState(false);
-  const [errors, setErrors]       = useState<Record<string, string>>({});
-  const [avatar, setAvatar]       = useState<string | null>(null);
+  const [name, setName]         = useState("");
+  const [email, setEmail]       = useState("");
+  const [phone, setPhone]       = useState("+352 ");
+  const [password, setPassword] = useState("");
+  const [city, setCity]         = useState("Luxembourg City");
+  const [loading, setLoading]   = useState(false);
+  const [showPass, setShowPass] = useState(false);
+  const [errors, setErrors]     = useState<Record<string, string>>({});
+  const [avatar, setAvatar]     = useState<string | null>(null);
+  const [acceptTerms, setAcceptTerms]   = useState(false);
+  const [acceptMarketing, setAcceptMarketing] = useState(false);
   const [showCityModal, setShowCityModal] = useState(false);
   const [citySearch, setCitySearch]       = useState("");
 
-  // OTP state
-  const [otpDigits, setOtpDigits]       = useState(["", "", "", "", "", ""]);
-  const [otpError, setOtpError]         = useState("");
-  const [devCode, setDevCode]           = useState<string | undefined>();
+  const [otpDigits, setOtpDigits]           = useState(["", "", "", "", "", ""]);
+  const [otpError, setOtpError]             = useState("");
+  const [devCode, setDevCode]               = useState<string | undefined>();
   const [resendCooldown, setResendCooldown] = useState(0);
   const cooldownRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const otpRefs     = useRef<(TextInput | null)[]>([]);
@@ -172,15 +172,12 @@ export default function AuthScreen() {
   const topPad = Platform.OS === "web" ? 24 : insets.top;
   const botPad = Platform.OS === "ios" ? insets.bottom : 16;
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // OTP PAGE
-  // ─────────────────────────────────────────────────────────────────────────────
+  // ── OTP PAGE ─────────────────────────────────────────────────────────────────
   if (step === "otp") {
     return (
       <KeyboardAvoidingView style={[st.flex, { backgroundColor: colors.background }]} behavior={Platform.OS === "ios" ? "padding" : "height"}>
         <StatusBar barStyle="default" />
-        {/* Back */}
-        <Pressable style={[st.navBtn, { top: topPad + 10, left: 16 }]} onPress={() => { setStep("form"); setOtpError(""); }}>
+        <Pressable style={[st.navBtn, { top: topPad + 10, left: 16, position: "absolute" }]} onPress={() => { setStep("form"); setOtpError(""); }}>
           <Ionicons name="arrow-back" size={20} color={colors.text} />
         </Pressable>
 
@@ -240,128 +237,147 @@ export default function AuthScreen() {
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // FORM PAGE (full screen, not modal)
-  // ─────────────────────────────────────────────────────────────────────────────
+  // ── FORM PAGE ────────────────────────────────────────────────────────────────
   if (step === "form") {
     return (
-      <KeyboardAvoidingView style={[st.flex, { backgroundColor: colors.background }]} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-        <StatusBar barStyle="default" />
+      <KeyboardAvoidingView
+        style={[st.flex, { backgroundColor: colors.background }]}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+      >
+        <StatusBar barStyle="dark-content" />
 
-        <View style={[st.formHeader, { paddingTop: topPad + 12 }]}>
-          <Pressable style={st.navBtn} onPress={() => setStep("landing")}>
-            <Ionicons name="arrow-back" size={20} color={colors.text} />
+        {/* Header */}
+        <View style={[st.formHeader, { paddingTop: topPad + 6 }]}>
+          {mode === "register" ? (
+            <Pressable style={st.headerIconBtn} onPress={() => setStep("landing")}>
+              <Ionicons name="arrow-back" size={22} color={colors.text} />
+            </Pressable>
+          ) : (
+            <View style={st.headerIconBtn} />
+          )}
+          <Pressable style={st.headerIconBtn} onPress={() => setStep("landing")}>
+            <Ionicons name="close" size={22} color={colors.text} />
           </Pressable>
         </View>
 
         <ScrollView
-          contentContainerStyle={[st.formScroll, { paddingBottom: botPad + 90 }]}
+          contentContainerStyle={[st.formScroll, { paddingBottom: botPad + 110 }]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={st.brandIntro}>
-            <Image source={SELLO_LOGO} style={st.formLogo} resizeMode="contain" />
-            <Text style={[st.formTitle, { color: colors.text }]}>
-              {mode === "login" ? "Hello,\nWelcome back" : "Sign up"}
-            </Text>
-            <Text style={[st.formSubtitle, { color: colors.mutedForeground }]}>
-              {mode === "login"
-                ? "Log in to manage your listings and messages."
-                : "Join SELLO to buy and sell around Luxembourg."}
-            </Text>
-          </View>
+          {/* Title */}
+          <Text style={[st.formTitle, { color: colors.text }]}>
+            {mode === "login" ? "Welcome to SELLO!" : "Join SELLO!"}
+          </Text>
 
-          <View style={st.formCard}>
+          {/* Fields */}
+          <View style={st.fields}>
             {mode === "register" && (
-              <View style={st.avatarWrap}>
-                <Pressable
-                  onPress={pickAvatar}
-                style={[st.avatarRing, { borderColor: avatar ? GREEN : colors.border, backgroundColor: colors.background }]}
-                >
-                  {avatar
-                    ? <Image source={{ uri: avatar }} style={st.avatarImg} />
-                    : <Ionicons name="camera-outline" size={24} color={colors.mutedForeground} />
-                  }
-                  <View style={[st.avatarBadge, { backgroundColor: GREEN }]}>
-                    <Ionicons name="add" size={11} color="#fff" />
-                  </View>
-                </Pressable>
-                <Text style={{ fontSize: 12, fontFamily: "Inter_400Regular", color: colors.mutedForeground }}>
-                  {avatar ? "Change photo" : "Add profile photo (optional)"}
-                </Text>
-              </View>
+              <OutlineField
+                label="Name and surname"
+                value={name}
+                onChangeText={(v: string) => { setName(v); setErrors((e) => ({ ...e, name: "" })); }}
+                autoCapitalize="words"
+                error={errors.name}
+                colors={colors}
+              />
             )}
 
-            {mode === "register" && (
-              <CleanField label="Full name" value={name} onChangeText={(v: string) => { setName(v); setErrors((e) => ({ ...e, name: "" })); }}
-                autoCapitalize="words" error={errors.name} colors={colors} />
-            )}
+            <OutlineField
+              label="Email address"
+              value={email}
+              onChangeText={(v: string) => { setEmail(v); setErrors((e) => ({ ...e, email: "" })); }}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              error={errors.email}
+              colors={colors}
+            />
 
-            <CleanField label="Email address" value={email} onChangeText={(v: string) => { setEmail(v); setErrors((e) => ({ ...e, email: "" })); }}
-              keyboardType="email-address" autoCapitalize="none" autoCorrect={false} error={errors.email} colors={colors} />
-
             {mode === "register" && (
-              <CleanField label="Phone (+352 …)" value={phone} onChangeText={(v: string) => { setPhone(v); setErrors((e) => ({ ...e, phone: "" })); }}
-                keyboardType="phone-pad" error={errors.phone} colors={colors} />
+              <OutlineField
+                label="Phone (+352 …)"
+                value={phone}
+                onChangeText={(v: string) => { setPhone(v); setErrors((e) => ({ ...e, phone: "" })); }}
+                keyboardType="phone-pad"
+                error={errors.phone}
+                colors={colors}
+              />
             )}
 
             {mode === "register" && (
               <Pressable
-                style={[st.cleanField, { borderColor: colors.border, backgroundColor: colors.background }]}
+                style={[st.outlineField, { borderColor: colors.border }]}
                 onPress={() => setShowCityModal(true)}
               >
-                <Text style={[st.cleanFieldText, { color: colors.text }]}>{city}</Text>
+                <Text style={[st.outlineFieldText, { color: colors.text }]}>{city}</Text>
                 <Ionicons name="chevron-down" size={16} color={colors.mutedForeground} />
               </Pressable>
             )}
 
-            <CleanField
-              label={mode === "register" ? "Password (min. 6 chars)" : "Password"}
-              value={password}
-              onChangeText={(v: string) => { setPassword(v); setErrors((e) => ({ ...e, password: "" })); }}
-              secureTextEntry={!showPass}
-              error={errors.password}
-              colors={colors}
-              right={
-                <Pressable onPress={() => setShowPass(!showPass)} hitSlop={10}>
-                  <Ionicons name={showPass ? "eye-off-outline" : "eye-outline"} size={18} color={colors.mutedForeground} />
-                </Pressable>
-              }
-            />
-
-            {mode === "login" && (
-              <Pressable style={st.forgotRow}>
-                <Text style={{ fontSize: 13, fontFamily: "Inter_600SemiBold", color: GREEN }}>Forgotten your password?</Text>
-              </Pressable>
-            )}
-
-            {mode === "register" && (
-              <View style={[st.secureNote, { backgroundColor: GREEN + "12", borderColor: GREEN + "30" }]}>
-                <Ionicons name="shield-checkmark-outline" size={13} color={GREEN} />
-                <Text style={{ fontSize: 12, fontFamily: "Inter_400Regular", color: GREEN, flex: 1 }}>
-                  We'll send a verification code to your phone number
-                </Text>
-              </View>
-            )}
-          </View>
-
-          <View style={st.switchPrompt}>
-            <Text style={{ fontSize: 14, fontFamily: "Inter_400Regular", color: colors.mutedForeground }}>
-              {mode === "login" ? "New to SELLO?" : "Already have an account?"}
-            </Text>
-            <Pressable onPress={() => { setMode(mode === "login" ? "register" : "login"); setErrors({}); }}>
-              <Text style={{ fontSize: 14, fontFamily: "Inter_700Bold", color: GREEN }}>
-                {mode === "login" ? " Create account" : " Log in"}
+            <View>
+              <OutlineField
+                label="Password"
+                value={password}
+                onChangeText={(v: string) => { setPassword(v); setErrors((e) => ({ ...e, password: "" })); }}
+                secureTextEntry={!showPass}
+                error={errors.password}
+                colors={colors}
+                right={
+                  <Pressable onPress={() => setShowPass(!showPass)} hitSlop={10}>
+                    <Ionicons name={showPass ? "eye-off-outline" : "eye-outline"} size={20} color={colors.mutedForeground} />
+                  </Pressable>
+                }
+              />
+              <Text style={[st.fieldHint, { color: colors.mutedForeground }]}>
+                {mode === "register" ? "Password must have at least 6 characters." : ""}
               </Text>
-            </Pressable>
+            </View>
           </View>
+
+          {/* Register checkboxes */}
+          {mode === "register" && (
+            <View style={st.checkboxGroup}>
+              <Pressable style={st.checkboxRow} onPress={() => setAcceptMarketing(!acceptMarketing)}>
+                <View style={[st.checkbox, { borderColor: acceptMarketing ? GREEN : colors.border, backgroundColor: acceptMarketing ? GREEN : "transparent" }]}>
+                  {acceptMarketing && <Ionicons name="checkmark" size={12} color="#fff" />}
+                </View>
+                <Text style={[st.checkboxText, { color: colors.text }]}>
+                  I want to receive communications about SELLO news and promotions.
+                </Text>
+              </Pressable>
+
+              <Pressable style={st.checkboxRow} onPress={() => setAcceptTerms(!acceptTerms)}>
+                <View style={[st.checkbox, { borderColor: acceptTerms ? GREEN : colors.border, backgroundColor: acceptTerms ? GREEN : "transparent" }]}>
+                  {acceptTerms && <Ionicons name="checkmark" size={12} color="#fff" />}
+                </View>
+                <Text style={[st.checkboxText, { color: colors.text }]}>
+                  I have read and accept SELLO's{" "}
+                  <Text style={{ color: GREEN, fontFamily: "Inter_600SemiBold" }} onPress={() => router.push("/terms" as any)}>Terms of use</Text>
+                  {" "}and{" "}
+                  <Text style={{ color: GREEN, fontFamily: "Inter_600SemiBold" }} onPress={() => router.push("/privacy" as any)}>Privacy policy</Text>.
+                </Text>
+              </Pressable>
+            </View>
+          )}
+
+          {/* Forgot password */}
+          {mode === "login" && (
+            <View style={st.forgotRow}>
+              <Text style={[st.forgotText, { color: GREEN }]}>Forgotten your password?</Text>
+            </View>
+          )}
         </ScrollView>
 
-        {/* Pinned submit button */}
-        <View style={[st.submitBar, { paddingBottom: botPad + 12, borderTopColor: colors.border, backgroundColor: colors.background }]}>
-          <Pressable style={({ pressed }) => [st.solidBtn, { opacity: pressed || loading ? 0.82 : 1 }]} onPress={handleSubmit} disabled={loading}>
+        {/* Pinned bottom button */}
+        <View style={[st.submitBar, { paddingBottom: botPad + 12, backgroundColor: colors.background }]}>
+          <Pressable
+            style={({ pressed }) => [st.solidBtn, { opacity: pressed || loading ? 0.82 : 1 }]}
+            onPress={handleSubmit}
+            disabled={loading}
+          >
             <Text style={st.solidBtnText}>
-              {loading ? "Please wait…" : mode === "login" ? "Log in" : "Create account"}
+              {loading ? "Please wait…" : mode === "login" ? "Access SELLO" : "Create an account"}
             </Text>
           </Pressable>
         </View>
@@ -393,9 +409,7 @@ export default function AuthScreen() {
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // LANDING PAGE
-  // ─────────────────────────────────────────────────────────────────────────────
+  // ── LANDING PAGE ─────────────────────────────────────────────────────────────
   const MOSAIC_H = H * 0.44;
 
   return (
@@ -404,20 +418,16 @@ export default function AuthScreen() {
 
       <View style={[st.mosaic, { height: MOSAIC_H }]}>
         {HERO_IMAGES.map((item) => (
-          <View
-            key={item.src}
-            style={[st.heroCard, st[item.style]]}
-          >
+          <View key={item.src} style={[st.heroCard, st[item.style]]}>
             <Image source={{ uri: item.src }} style={st.heroImage} resizeMode="cover" />
           </View>
         ))}
       </View>
 
-      {/* CTA area */}
       <View style={[st.landingBottom, { paddingBottom: botPad + 20 }]}>
         <View style={{ gap: 2 }}>
           <Text style={[st.headBlack, { color: colors.text }]}>Sign up or log in.</Text>
-          <Text style={[st.headGreen]}>We're waiting for you!</Text>
+          <Text style={st.headGreen}>We're waiting for you!</Text>
         </View>
 
         <View style={{ gap: 12 }}>
@@ -437,29 +447,26 @@ export default function AuthScreen() {
             <Text style={[st.outlineBtnText, { color: colors.text }]}>Log in with email</Text>
           </Pressable>
         </View>
-
-        <View style={st.alreadyRow}>
-          <Text style={{ fontSize: 14, fontFamily: "Inter_400Regular", color: colors.mutedForeground }}>Already have an account?</Text>
-          <Pressable onPress={() => openForm("login")}>
-            <Text style={{ fontSize: 14, fontFamily: "Inter_600SemiBold", color: GREEN }}>  Log in</Text>
-          </Pressable>
-        </View>
       </View>
     </View>
   );
 }
 
-// ── Clean input field ──────────────────────────────────────────────────────────
-function CleanField({ label, value, onChangeText, keyboardType, autoCapitalize, autoCorrect, secureTextEntry, error, colors, right }: any) {
+// ── Outlined input field ───────────────────────────────────────────────────────
+function OutlineField({ label, value, onChangeText, keyboardType, autoCapitalize, autoCorrect, secureTextEntry, error, colors, right }: any) {
   const anim = useRef(new Animated.Value(0)).current;
   const onFocus = () => Animated.timing(anim, { toValue: 1, duration: 150, useNativeDriver: false }).start();
   const onBlur  = () => Animated.timing(anim, { toValue: 0, duration: 150, useNativeDriver: false }).start();
-  const border  = anim.interpolate({ inputRange: [0, 1], outputRange: [error ? "#EF4444" : colors.border, error ? "#EF4444" : GREEN] });
+  const borderColor = anim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [error ? "#EF4444" : colors.border, error ? "#EF4444" : GREEN],
+  });
+
   return (
     <View style={{ gap: 4 }}>
-      <Animated.View style={[st.cleanField, { borderColor: border, backgroundColor: colors.background }]}>
+      <Animated.View style={[st.outlineField, { borderColor }]}>
         <TextInput
-          style={[st.cleanInput, { color: colors.text }]}
+          style={[st.outlineInput, { color: colors.text }]}
           placeholder={label}
           placeholderTextColor={colors.mutedForeground}
           value={value}
@@ -473,7 +480,11 @@ function CleanField({ label, value, onChangeText, keyboardType, autoCapitalize, 
         />
         {right}
       </Animated.View>
-      {!!error && <Text style={{ color: "#EF4444", fontSize: 12, fontFamily: "Inter_400Regular", marginLeft: 4 }}>{error}</Text>}
+      {!!error && (
+        <Text style={{ color: "#EF4444", fontSize: 12, fontFamily: "Inter_400Regular", marginLeft: 4 }}>
+          {error}
+        </Text>
+      )}
     </View>
   );
 }
@@ -481,83 +492,83 @@ function CleanField({ label, value, onChangeText, keyboardType, autoCapitalize, 
 // ── Styles ─────────────────────────────────────────────────────────────────────
 const st = StyleSheet.create({
   flex: { flex: 1 },
-
   navBtn: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
 
-  // Mosaic
-  mosaic: { width: "100%", overflow: "hidden" },
-  heroCard: {
-    position: "absolute",
-    overflow: "hidden",
-    borderRadius: 18,
-    backgroundColor: "#FFFFFF",
-    padding: 4,
-  },
-  heroTopLeft: { width: W * 0.33, height: H * 0.19, top: 14, left: -10 },
-  heroTopCenter: { width: W * 0.29, height: H * 0.19, top: 7, left: W * 0.355 },
-  heroTopRight: { width: W * 0.35, height: H * 0.19, top: 16, right: -10 },
-  heroBottomLeft: { width: W * 0.49, height: H * 0.18, top: H * 0.255, left: -6 },
-  heroBottomRight: { width: W * 0.42, height: H * 0.18, top: H * 0.255, right: 10 },
-  heroImage: { width: "100%", height: "100%", borderRadius: 14 },
-
-  // Landing
-  landingBottom: { flex: 1, paddingHorizontal: 28, paddingTop: 4, gap: 24, justifyContent: "center" },
-  headBlack: { fontSize: 28, fontFamily: "Inter_700Bold", lineHeight: 36 },
-  headGreen: { fontSize: 28, fontFamily: "Inter_700Bold", color: GREEN, lineHeight: 36 },
-  outlineBtn: {
-    flexDirection: "row", alignItems: "center", justifyContent: "center",
-    gap: 10, borderRadius: 50, paddingVertical: 16, borderWidth: 1.5,
-  },
-  outlineBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
-  alreadyRow: { flexDirection: "row", justifyContent: "center", alignItems: "center" },
-
-  // Form header
+  // ── Form header
   formHeader: {
-    flexDirection: "row", alignItems: "center",
-    paddingHorizontal: 18, paddingBottom: 8, gap: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingBottom: 4,
   },
-  formHeaderSpacer: { flex: 1 },
-  modePill: { borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
-  modePillText: { fontSize: 13, fontFamily: "Inter_700Bold", color: DARK },
-
-  formScroll: { paddingHorizontal: 34, paddingTop: 16, gap: 22 },
-  brandIntro: { alignItems: "center", paddingHorizontal: 4, paddingTop: 8, paddingBottom: 18 },
-  formLogo: { width: 132, height: 34, marginBottom: 22 },
-  formTitle: { fontSize: 28, fontFamily: "Inter_700Bold", textAlign: "center", lineHeight: 35 },
-  formSubtitle: { fontSize: 13, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 20, marginTop: 12 },
-  formCard: {
-    gap: 22,
+  headerIconBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  switchPrompt: { flexDirection: "row", justifyContent: "center", alignItems: "center", paddingTop: 2 },
 
-  // Avatar
-  avatarWrap: { alignItems: "center", gap: 8, paddingBottom: 4 },
-  avatarRing: { width: 76, height: 76, borderRadius: 38, borderWidth: 2, alignItems: "center", justifyContent: "center" },
-  avatarImg: { width: 72, height: 72, borderRadius: 36 },
-  avatarBadge: { position: "absolute", bottom: 0, right: 0, width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center" },
-
-  // Clean field
-  cleanField: {
-    flexDirection: "row", alignItems: "center",
-    borderBottomWidth: 1,
-    paddingHorizontal: 0, paddingTop: 8, paddingBottom: 9, gap: 8,
+  // ── Form scroll
+  formScroll: {
+    paddingHorizontal: 24,
+    paddingTop: 20,
+    gap: 28,
   },
-  cleanFieldText: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular" },
-  cleanInput: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular" },
+  formTitle: {
+    fontSize: 28,
+    fontFamily: "Inter_700Bold",
+    lineHeight: 36,
+  },
+  fields: { gap: 16 },
 
-  forgotRow: { alignItems: "flex-end" },
-  secureNote: { flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1, borderRadius: 9, padding: 11 },
+  // ── Outlined field
+  outlineField: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderWidth: 1.5,
+    borderRadius: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    gap: 10,
+  },
+  outlineFieldText: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular" },
+  outlineInput: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular" },
+  fieldHint: { fontSize: 12, fontFamily: "Inter_400Regular", marginLeft: 4, marginTop: 4 },
 
-  // Submit bar
+  // ── Checkboxes
+  checkboxGroup: { gap: 16 },
+  checkboxRow: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+  checkbox: {
+    width: 20,
+    height: 20,
+    borderRadius: 4,
+    borderWidth: 1.5,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 1,
+    flexShrink: 0,
+  },
+  checkboxText: { flex: 1, fontSize: 13, fontFamily: "Inter_400Regular", lineHeight: 19 },
+
+  // ── Forgot password
+  forgotRow: { alignItems: "center", paddingTop: 8 },
+  forgotText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
+
+  // ── Submit bar
   solidBtn: { borderRadius: 50, backgroundColor: GREEN, paddingVertical: 17, alignItems: "center" },
   solidBtnText: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: DARK },
   submitBar: {
-    position: "absolute", bottom: 0, left: 0, right: 0,
-    paddingHorizontal: 24, paddingTop: 12,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    paddingHorizontal: 24,
+    paddingTop: 12,
   },
 
-  // OTP
+  // ── OTP
   centerScroll: { paddingHorizontal: 28, gap: 20, alignItems: "center" },
   otpIcon: { width: 60, height: 60, borderRadius: 30, alignItems: "center", justifyContent: "center", borderWidth: 1 },
   bigTitle: { fontSize: 22, fontFamily: "Inter_700Bold", textAlign: "center" },
@@ -568,7 +579,25 @@ const st = StyleSheet.create({
   resendRow: { flexDirection: "row", gap: 6, alignItems: "center" },
   mutedText: { fontSize: 13, fontFamily: "Inter_400Regular" },
 
-  // City modal
+  // ── Mosaic / Landing
+  mosaic: { width: "100%", overflow: "hidden" },
+  heroCard: { position: "absolute", overflow: "hidden", borderRadius: 18, backgroundColor: "#FFFFFF", padding: 4 },
+  heroTopLeft:    { width: W * 0.33, height: H * 0.19, top: 14, left: -10 },
+  heroTopCenter:  { width: W * 0.29, height: H * 0.19, top: 7,  left: W * 0.355 },
+  heroTopRight:   { width: W * 0.35, height: H * 0.19, top: 16, right: -10 },
+  heroBottomLeft: { width: W * 0.49, height: H * 0.18, top: H * 0.255, left: -6 },
+  heroBottomRight:{ width: W * 0.42, height: H * 0.18, top: H * 0.255, right: 10 },
+  heroImage: { width: "100%", height: "100%", borderRadius: 14 },
+  landingBottom: { flex: 1, paddingHorizontal: 28, paddingTop: 4, gap: 24, justifyContent: "center" },
+  headBlack: { fontSize: 28, fontFamily: "Inter_700Bold", lineHeight: 36 },
+  headGreen: { fontSize: 28, fontFamily: "Inter_700Bold", color: GREEN, lineHeight: 36 },
+  outlineBtn: {
+    flexDirection: "row", alignItems: "center", justifyContent: "center",
+    gap: 10, borderRadius: 50, paddingVertical: 16, borderWidth: 1.5,
+  },
+  outlineBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
+
+  // ── City modal
   modalHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: 20, borderBottomWidth: StyleSheet.hairlineWidth },
   citySearch: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingVertical: 10 },
   cityInput: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular" },
