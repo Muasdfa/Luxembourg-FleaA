@@ -45,12 +45,12 @@ export default function AuthScreen() {
   const insets  = useSafeAreaInsets();
   const params  = useLocalSearchParams<{ mode?: string }>();
 
-  const [step, setStep] = useState<"landing" | "form" | "otp">("landing");
+  const [step, setStep] = useState<"landing" | "form" | "phone" | "otp">("landing");
   const [mode, setMode] = useState<"login" | "register">("login");
 
   const [name, setName]         = useState("");
   const [email, setEmail]       = useState("");
-  const [phone, setPhone]       = useState("+352 ");
+  const [phone, setPhone]       = useState("");
   const [password, setPassword] = useState("");
   const [city, setCity]         = useState("Luxembourg City");
   const [loading, setLoading]   = useState(false);
@@ -100,7 +100,6 @@ export default function AuthScreen() {
     const e: Record<string, string> = {};
     if (mode === "register" && !name.trim()) e.name = "Name is required";
     if (!email.trim() || !email.includes("@")) e.email = "Valid email required";
-    if (mode === "register" && phone.trim().replace(/\D/g, "").length < 8) e.phone = "Valid phone required";
     if (!password || password.length < 6) e.password = "Minimum 6 characters";
     setErrors(e);
     return Object.keys(e).length === 0;
@@ -116,17 +115,30 @@ export default function AuthScreen() {
         if (!ok) setErrors({ email: "Invalid email or password" });
         else router.replace("/(tabs)");
       } else {
-        const { devCode: dc } = await apiSendOtp(phone.trim());
-        setDevCode(dc);
-        setOtpDigits(["", "", "", "", "", ""]);
-        setOtpError("");
-        setStep("otp");
-        startCooldown();
-        setTimeout(() => otpRefs.current[0]?.focus(), 300);
+        const ok = await register(name.trim(), email.trim(), password, "", city, avatar ?? undefined);
+        if (!ok) { setErrors({ email: "This email is already registered" }); }
+        else { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); setStep("phone"); }
       }
     } catch (err: any) {
       setErrors({ email: err?.message ?? "Something went wrong" });
     } finally { setLoading(false); }
+  };
+
+  const handleSendOtp = async () => {
+    const cleaned = phone.trim();
+    if (cleaned.replace(/\D/g, "").length < 8) { setOtpError("Please enter a valid phone number"); return; }
+    setLoading(true);
+    setOtpError("");
+    try {
+      const { devCode: dc } = await apiSendOtp(cleaned);
+      setDevCode(dc);
+      setOtpDigits(["", "", "", "", "", ""]);
+      setOtpError("");
+      setStep("otp");
+      startCooldown();
+      setTimeout(() => otpRefs.current[0]?.focus(), 300);
+    } catch (err: any) { setOtpError(err?.message ?? "Could not send code"); }
+    finally { setLoading(false); }
   };
 
   const handleResend = async () => {
@@ -159,9 +171,8 @@ export default function AuthScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     try {
       await apiVerifyOtp(phone.trim(), code);
-      const ok = await register(name.trim(), email.trim(), password, phone.trim(), city, avatar ?? undefined);
-      if (!ok) setOtpError("This email is already registered");
-      else { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); router.replace("/(tabs)"); }
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      router.replace("/(tabs)");
     } catch (err: any) {
       setOtpError(err?.message ?? "Incorrect code. Try again.");
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
@@ -171,6 +182,85 @@ export default function AuthScreen() {
   const filteredCities = LUXEMBOURG_CITIES_SORTED.filter((c) => c.toLowerCase().includes(citySearch.toLowerCase()));
   const topPad = Platform.OS === "web" ? 24 : insets.top;
   const botPad = Platform.OS === "ios" ? insets.bottom : 16;
+
+  // ── PHONE COLLECTION PAGE ────────────────────────────────────────────────────
+  if (step === "phone") {
+    const phoneDigits = phone.replace(/\D/g, "").length;
+    return (
+      <KeyboardAvoidingView style={[st.flex, { backgroundColor: colors.background }]} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+        <StatusBar barStyle="default" />
+        <View style={{ height: topPad }} />
+
+        <ScrollView contentContainerStyle={[st.phoneScroll, { paddingBottom: botPad + 30 }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          {/* Phone illustration */}
+          <View style={st.phoneIllustration}>
+            <View style={[st.phoneDevice, { borderColor: GREEN, backgroundColor: GREEN + "18" }]}>
+              <View style={[st.phoneScreen, { backgroundColor: GREEN + "30" }]} />
+              <View style={[st.phoneHome, { backgroundColor: GREEN }]} />
+              <View style={[st.phoneRingLeft, { borderColor: GREEN }]} />
+              <View style={[st.phoneRingRight, { borderColor: GREEN }]} />
+            </View>
+          </View>
+
+          <Text style={[st.phoneBigTitle, { color: colors.text }]}>
+            Verify your phone number to protect your account
+          </Text>
+          <Text style={[st.phoneSubtitle, { color: colors.mutedForeground }]}>
+            We'll send a code to this number.
+          </Text>
+
+          {/* Country + phone row */}
+          <View style={st.phoneInputRow}>
+            <View style={[st.countryBox, { borderColor: colors.border, backgroundColor: colors.background }]}>
+              <Text style={[st.countryText, { color: colors.mutedForeground }]}>Country</Text>
+              <Text style={[st.countryCode, { color: colors.text }]}>🇱🇺 +352</Text>
+            </View>
+            <View style={[st.phoneBox, { borderColor: otpError ? "#EF4444" : colors.border, backgroundColor: colors.background, flex: 1 }]}>
+              <TextInput
+                style={[st.phoneInput, { color: colors.text }]}
+                placeholder="Phone number"
+                placeholderTextColor={colors.mutedForeground}
+                value={phone}
+                onChangeText={(v) => { setPhone(v); setOtpError(""); }}
+                keyboardType="phone-pad"
+                autoFocus
+                maxLength={15}
+              />
+            </View>
+          </View>
+
+          {/* Counter */}
+          <Text style={[st.phoneCounter, { color: colors.mutedForeground }]}>{phoneDigits}/15</Text>
+
+          {!!otpError && (
+            <Text style={{ color: "#EF4444", fontSize: 13, fontFamily: "Inter_400Regular", marginBottom: 8, paddingHorizontal: 24 }}>{otpError}</Text>
+          )}
+
+          {/* Privacy note */}
+          <View style={st.phonePrivacyRow}>
+            <Ionicons name="lock-closed-outline" size={16} color={colors.mutedForeground} />
+            <Text style={[st.phonePrivacyText, { color: colors.mutedForeground }]}>
+              Your number is private and won't be shown in your profile. We only use it to verify your account.
+            </Text>
+          </View>
+        </ScrollView>
+
+        {/* Skip + Verify buttons */}
+        <View style={[st.phoneFooter, { paddingBottom: botPad + 12, backgroundColor: colors.background }]}>
+          <Pressable onPress={() => router.replace("/(tabs)")}>
+            <Text style={[st.skipText, { color: GREEN }]}>Skip for now</Text>
+          </Pressable>
+          <Pressable
+            style={({ pressed }) => [st.solidBtn, { opacity: pressed || loading ? 0.82 : 1 }]}
+            onPress={handleSendOtp}
+            disabled={loading}
+          >
+            <Text style={st.solidBtnText}>{loading ? "Sending…" : "Verify"}</Text>
+          </Pressable>
+        </View>
+      </KeyboardAvoidingView>
+    );
+  }
 
   // ── OTP PAGE ─────────────────────────────────────────────────────────────────
   if (step === "otp") {
@@ -293,17 +383,6 @@ export default function AuthScreen() {
               error={errors.email}
               colors={colors}
             />
-
-            {mode === "register" && (
-              <OutlineField
-                label="Phone (+352 …)"
-                value={phone}
-                onChangeText={(v: string) => { setPhone(v); setErrors((e) => ({ ...e, phone: "" })); }}
-                keyboardType="phone-pad"
-                error={errors.phone}
-                colors={colors}
-              />
-            )}
 
             {mode === "register" && (
               <Pressable
@@ -611,4 +690,132 @@ const st = StyleSheet.create({
   citySearch: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingVertical: 10 },
   cityInput: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular" },
   cityRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth },
+
+  // ── Phone step
+  phoneScroll: {
+    paddingHorizontal: 24,
+    paddingTop: 32,
+    gap: 20,
+  },
+  phoneIllustration: {
+    alignItems: "center",
+    marginBottom: 8,
+  },
+  phoneDevice: {
+    width: 72,
+    height: 110,
+    borderRadius: 14,
+    borderWidth: 3,
+    alignItems: "center",
+    justifyContent: "flex-end",
+    paddingBottom: 10,
+    position: "relative",
+  },
+  phoneScreen: {
+    position: "absolute",
+    top: 14,
+    left: 8,
+    right: 8,
+    bottom: 28,
+    borderRadius: 6,
+  },
+  phoneHome: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    opacity: 0.8,
+  },
+  phoneRingLeft: {
+    position: "absolute",
+    left: -20,
+    top: "30%",
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    borderWidth: 2.5,
+    opacity: 0.6,
+  },
+  phoneRingRight: {
+    position: "absolute",
+    right: -20,
+    top: "30%",
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    borderWidth: 2.5,
+    opacity: 0.6,
+  },
+  phoneBigTitle: {
+    fontSize: 22,
+    fontFamily: "Inter_700Bold",
+    lineHeight: 30,
+    textAlign: "left",
+  },
+  phoneSubtitle: {
+    fontSize: 14,
+    fontFamily: "Inter_400Regular",
+    lineHeight: 21,
+  },
+  phoneInputRow: {
+    flexDirection: "row",
+    gap: 10,
+    marginTop: 4,
+  },
+  countryBox: {
+    borderWidth: 1.5,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 14,
+    alignItems: "flex-start",
+    justifyContent: "center",
+    gap: 2,
+    minWidth: 110,
+  },
+  countryText: {
+    fontSize: 11,
+    fontFamily: "Inter_400Regular",
+  },
+  countryCode: {
+    fontSize: 14,
+    fontFamily: "Inter_600SemiBold",
+  },
+  phoneBox: {
+    borderWidth: 1.5,
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+    justifyContent: "center",
+  },
+  phoneInput: {
+    fontSize: 15,
+    fontFamily: "Inter_400Regular",
+  },
+  phoneCounter: {
+    fontSize: 12,
+    fontFamily: "Inter_400Regular",
+    textAlign: "right",
+    marginTop: -12,
+  },
+  phonePrivacyRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
+    marginTop: 4,
+  },
+  phonePrivacyText: {
+    fontSize: 13,
+    fontFamily: "Inter_400Regular",
+    lineHeight: 19,
+    flex: 1,
+  },
+  phoneFooter: {
+    paddingHorizontal: 24,
+    paddingTop: 12,
+    gap: 12,
+  },
+  skipText: {
+    fontSize: 15,
+    fontFamily: "Inter_600SemiBold",
+    textAlign: "center",
+  },
 });
