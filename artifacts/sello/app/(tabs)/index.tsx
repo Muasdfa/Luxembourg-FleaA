@@ -84,8 +84,8 @@ const BANNERS = [
   },
 ];
 
-const CARD_GAP = 4;
-const CARD_W = (width - CARD_GAP) / 2;
+const CARD_GAP = 10;
+const CARD_W = (width - SIDE * 2 - CARD_GAP) / 2;
 
 export default function HomeScreen() {
   const colors = useColors();
@@ -367,11 +367,12 @@ const styles = StyleSheet.create({
   dotActive: { width: 16 },
 
   // Grid — each row is constrained to BANNER_W, cards use flex:1
-  gridContent: { paddingBottom: 110 },
+  gridContent: { paddingBottom: 110, paddingTop: 4 },
   row: {
     flexDirection: "row",
     gap: CARD_GAP,
-    marginBottom: CARD_GAP,
+    marginHorizontal: SIDE,
+    marginBottom: 6,
   },
   cell: { width: CARD_W },
 

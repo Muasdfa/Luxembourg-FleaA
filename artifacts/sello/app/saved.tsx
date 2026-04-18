@@ -41,7 +41,7 @@ export default function SavedScreen() {
         numColumns={2}
         columnWrapperStyle={styles.row}
         contentContainerStyle={styles.content}
-        renderItem={({ item }) => <ListingCardGrid listing={item} />}
+        renderItem={({ item }) => <ListingCardGrid listing={item} style={{ width: "100%" }} />}
         ListEmptyComponent={
           <View style={styles.empty}>
             <Ionicons name="heart-outline" size={52} color={colors.mutedForeground} />
@@ -66,8 +66,8 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   header: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingBottom: 12, borderBottomWidth: 1, gap: 12 },
   title: { flex: 1, fontSize: 17, fontFamily: "Inter_700Bold", textAlign: "center" },
-  content: { paddingBottom: 80 },
-  row: { gap: 4, marginBottom: 4 },
+  content: { paddingHorizontal: 10, paddingBottom: 80 },
+  row: { gap: 10, marginBottom: 6 },
   empty: { alignItems: "center", paddingTop: 80, gap: 10, paddingHorizontal: 32 },
   emptyTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold" },
   emptySub: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 20 },

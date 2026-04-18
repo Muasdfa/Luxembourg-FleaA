@@ -61,7 +61,7 @@ SELLO is a full-featured mobile marketplace app exclusively for Luxembourg, buil
 - `invite.tsx` — Invite friends + referral code
 - `listing/[id].tsx` — Listing detail (images, seller info, save button, views/likes, Boost button for own listings)
 - `listing/edit/[id].tsx` — Edit/delete listing
-- `my-listings.tsx` — Seller’s own listings in a two-column marketplace grid with themed search, quick edit/delete actions, and boost shortcut
+- `my-listings.tsx` — Seller’s own listings in a two-column Wallapop-style marketplace grid with themed search
 - `saved.tsx` — Saved/liked listings
 - `chat/[id].tsx` — Conversation + offer system
 - `boost/[id].tsx` — Boost listing page (€2.99/7d, €4.99/14d, €7.99/30d) → Stripe Checkout
@@ -77,6 +77,9 @@ SELLO is a full-featured mobile marketplace app exclusively for Luxembourg, buil
 - `ListingsContext.tsx` — CRUD via API; DB listings merged with local SEED_LISTINGS for demo content; seed IDs start with "seed_"
 - `ChatContext.tsx` — conversations, messages, offers (accept/decline)
 - `SavedContext.tsx` — saved/liked listing IDs (AsyncStorage)
+
+### Shared Components
+- `components/ListingCardGrid.tsx` — Wallapop-style listing card used by listing grids: square image, price row with heart, title, and shipping line; respects light/dark theme.
 
 ### API Client (`artifacts/sello/lib/api.ts`)
 - All calls go through `https://${EXPO_PUBLIC_DOMAIN}/api`

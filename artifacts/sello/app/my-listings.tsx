@@ -128,20 +128,6 @@ export default function MyListingsScreen() {
                       <Text style={styles.boostText}>Boosted</Text>
                     </View>
                   )}
-                  <View style={styles.imageActions}>
-                    <Pressable
-                      style={[styles.imageActionBtn, { backgroundColor: colors.card }]}
-                      onPress={() => router.push(`/listing/edit/${listing.id}` as any)}
-                    >
-                      <Ionicons name="pencil-outline" size={15} color={colors.foreground} />
-                    </Pressable>
-                    <Pressable
-                      style={[styles.imageActionBtn, { backgroundColor: colors.card }]}
-                      onPress={() => handleDelete(listing.id)}
-                    >
-                      <Ionicons name="trash-outline" size={15} color={colors.destructive} />
-                    </Pressable>
-                  </View>
                 </View>
               </Pressable>
 
@@ -150,21 +136,18 @@ export default function MyListingsScreen() {
                   <Text style={[styles.price, { color: colors.foreground }]}>{formatPrice(listing.price)}</Text>
                   <Pressable
                     style={styles.boostIcon}
-                    onPress={() => router.push(`/boost/${listing.id}` as any)}
+                    onPress={() => router.push(`/listing/${listing.id}` as any)}
                   >
-                    <Ionicons name="rocket-outline" size={20} color={listing.boosted ? colors.boost : colors.foreground} />
+                    <Ionicons name="heart-outline" size={26} color={colors.foreground} />
                   </Pressable>
                 </View>
                 <Text style={[styles.title, { color: colors.foreground }]} numberOfLines={1}>{listing.title}</Text>
                 <View style={styles.shippingRow}>
-                  <Ionicons name="car-outline" size={13} color={listing.active ? colors.boost : colors.mutedForeground} />
-                  <Text style={[styles.meta, { color: listing.active ? colors.boost : colors.mutedForeground }]} numberOfLines={1}>
-                    {listing.active ? "Active listing" : "Inactive listing"}
+                  <Ionicons name="car-outline" size={14} color={colors.boost} />
+                  <Text style={[styles.meta, { color: colors.boost }]} numberOfLines={1}>
+                    Shipping available
                   </Text>
                 </View>
-                <Text style={[styles.analyticsTxt, { color: colors.mutedForeground }]} numberOfLines={1}>
-                  {(listing.views ?? 0)} views · {(listing.likes ?? 0)} likes · {CAT_LABELS[listing.category] ?? listing.category}
-                </Text>
               </Pressable>
             </View>
             ))}
@@ -234,25 +217,6 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   boostText: { fontSize: 10, color: "#fff", fontFamily: "Inter_700Bold" },
-  imageActions: {
-    position: "absolute",
-    top: 7,
-    right: 7,
-    flexDirection: "row",
-    gap: 6,
-  },
-  imageActionBtn: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#000",
-    shadowOpacity: 0.16,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 3,
-  },
   info: { paddingTop: 9, gap: 4 },
   priceRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   price: { fontSize: 21, fontFamily: "Inter_700Bold", letterSpacing: -0.2 },
@@ -260,7 +224,6 @@ const styles = StyleSheet.create({
   title: { fontSize: 14, fontFamily: "Inter_400Regular", lineHeight: 18 },
   shippingRow: { flexDirection: "row", alignItems: "center", gap: 4 },
   meta: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
-  analyticsTxt: { fontSize: 11, fontFamily: "Inter_400Regular" },
 
   // Empty state
   empty: { alignItems: "center", paddingTop: 100, paddingHorizontal: 40, gap: 12 },

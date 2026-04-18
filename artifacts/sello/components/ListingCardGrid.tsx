@@ -46,38 +46,33 @@ export function ListingCardGrid({ listing, style }: Props) {
           </View>
         )}
 
-        {listing.boosted && (
-          <View style={[styles.boostBadge, { backgroundColor: colors.boost }]}>
-            <Text style={styles.boostText}>⚡</Text>
-          </View>
-        )}
-
         {suspicious && (
           <View style={styles.scamBadge}>
             <Text style={styles.scamText}>⚠️ Very low</Text>
           </View>
         )}
-
-        <Pressable
-          style={[styles.heartBtn, { backgroundColor: "rgba(0,0,0,0.28)" }]}
-          onPress={handleHeart}
-          hitSlop={8}
-        >
-          <Ionicons
-            name={saved ? "heart" : "heart-outline"}
-            size={16}
-            color={saved ? "#FF4060" : "#fff"}
-          />
-        </Pressable>
       </View>
 
       <View style={styles.info}>
-        <View style={styles.metaRow}>
+        <View style={styles.priceRow}>
           <Text style={[styles.price, { color: colors.foreground }]} numberOfLines={1}>
-            €{listing.price.toLocaleString()}
+            {Math.round(listing.price).toLocaleString("de-DE")} €
           </Text>
-          <Text style={[styles.title, { color: colors.foreground }]} numberOfLines={1}>
-            {listing.title}
+          <Pressable style={styles.heartBtn} onPress={handleHeart} hitSlop={10}>
+            <Ionicons
+              name={saved ? "heart" : "heart-outline"}
+              size={26}
+              color={saved ? "#FF4060" : colors.foreground}
+            />
+          </Pressable>
+        </View>
+        <Text style={[styles.title, { color: colors.foreground }]} numberOfLines={1}>
+          {listing.title}
+        </Text>
+        <View style={styles.shippingRow}>
+          <Ionicons name="car-outline" size={14} color={colors.boost} />
+          <Text style={[styles.shippingText, { color: colors.boost }]} numberOfLines={1}>
+            Shipping available
           </Text>
         </View>
       </View>
@@ -93,7 +88,7 @@ const styles = StyleSheet.create({
     width: "100%",
     aspectRatio: 1,
     overflow: "hidden",
-    borderRadius: 8,
+    borderRadius: 7,
   },
   image: {
     width: "100%",
@@ -103,20 +98,6 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-  },
-  boostBadge: {
-    position: "absolute",
-    top: 6,
-    left: 6,
-    borderRadius: 50,
-    width: 26,
-    height: 26,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  boostText: {
-    fontSize: 10,
-    color: "#fff",
   },
   scamBadge: {
     position: "absolute",
@@ -129,30 +110,29 @@ const styles = StyleSheet.create({
   },
   scamText: { fontSize: 9, color: "#fff", fontFamily: "Inter_600SemiBold" },
   heartBtn: {
-    position: "absolute",
-    top: 6,
-    right: 6,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 34,
+    height: 30,
     alignItems: "center",
     justifyContent: "center",
   },
   info: {
-    paddingTop: 5,
-    paddingHorizontal: 4,
-    paddingBottom: 8,
+    paddingTop: 8,
+    paddingHorizontal: 8,
+    paddingBottom: 18,
+    gap: 3,
   },
-  metaRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+  priceRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 6 },
   title: {
-    flex: 1,
-    fontSize: 12,
-    fontFamily: "Inter_600SemiBold",
-    lineHeight: 16,
+    fontSize: 15,
+    fontFamily: "Inter_400Regular",
+    lineHeight: 19,
   },
   price: {
-    fontSize: 13,
+    fontSize: 22,
     fontFamily: "Inter_700Bold",
     flexShrink: 0,
+    letterSpacing: -0.3,
   },
+  shippingRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+  shippingText: { fontSize: 13, fontFamily: "Inter_600SemiBold", lineHeight: 17 },
 });
