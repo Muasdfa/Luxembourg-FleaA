@@ -4,9 +4,8 @@ import { useRouter } from "expo-router";
 import React from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { useColors } from "@/hooks/useColors";
-import { Listing, useListings } from "@/context/ListingsContext";
+import { Listing } from "@/context/ListingsContext";
 import { useSaved } from "@/context/SavedContext";
-import { isSuspiciousPrice } from "@/lib/pricingSuggestions";
 
 type Props = {
   listing: Listing;
@@ -16,11 +15,9 @@ type Props = {
 export function ListingCardGrid({ listing, style }: Props) {
   const colors = useColors();
   const router = useRouter();
-  const { isSaved, toggleSave, getLikes, getViews } = useSaved();
-  const { listings } = useListings();
+  const { isSaved, toggleSave } = useSaved();
   const hasImage = listing.images && listing.images.length > 0;
   const saved = isSaved(listing.id);
-  const suspicious = isSuspiciousPrice(listing.price, listing.category, listings);
 
   const handleHeart = (e: any) => {
     e.stopPropagation?.();
@@ -40,11 +37,6 @@ export function ListingCardGrid({ listing, style }: Props) {
         ) : (
           <View style={styles.noImage}>
             <Ionicons name="image-outline" size={30} color={colors.mutedForeground} />
-          </View>
-        )}
-        {suspicious && (
-          <View style={styles.scamBadge}>
-            <Text style={styles.scamText}>⚠️ Very low</Text>
           </View>
         )}
       </View>
@@ -96,16 +88,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  scamBadge: {
-    position: "absolute",
-    bottom: 6,
-    left: 6,
-    backgroundColor: "rgba(239,68,68,0.88)",
-    borderRadius: 6,
-    paddingHorizontal: 5,
-    paddingVertical: 2,
-  },
-  scamText: { fontSize: 9, color: "#fff", fontFamily: "Inter_600SemiBold" },
   info: {
     paddingTop: 7,
     paddingHorizontal: 2,
