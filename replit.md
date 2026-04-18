@@ -61,6 +61,7 @@ SELLO is a full-featured mobile marketplace app exclusively for Luxembourg, buil
 - `invite.tsx` — Invite friends + referral code
 - `listing/[id].tsx` — Listing detail (images, seller info, save button, views/likes, Boost button for own listings)
 - `listing/edit/[id].tsx` — Edit/delete listing
+- `my-listings.tsx` — Seller’s own listings in a two-column marketplace grid with themed search, quick edit/delete actions, and boost shortcut
 - `saved.tsx` — Saved/liked listings
 - `chat/[id].tsx` — Conversation + offer system
 - `boost/[id].tsx` — Boost listing page (€2.99/7d, €4.99/14d, €7.99/30d) → Stripe Checkout
