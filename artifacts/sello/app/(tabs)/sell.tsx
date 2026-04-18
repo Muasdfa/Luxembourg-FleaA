@@ -346,9 +346,9 @@ export default function SellScreen() {
             <Ionicons name="arrow-back" size={22} color={colors.foreground} />
           </Pressable>
         </View>
-        <ScrollView contentContainerStyle={{ paddingBottom: botPad + 100 }}>
+        <ScrollView contentContainerStyle={{ paddingBottom: botPad + 24 }}>
           <Text style={[styles.cpTitle, { color: colors.foreground }]}>Select a category</Text>
-          {CATEGORY_LIST.map((cat, i) => {
+          {CATEGORY_LIST.map((cat) => {
             const active = category === cat.value;
             return (
               <Pressable
@@ -357,11 +357,11 @@ export default function SellScreen() {
                 onPress={() => {
                   Haptics.selectionAsync();
                   setCategory(cat.value);
-                  // Reset category-specific fields
                   setBrand(""); setModel(""); setYear(""); setVersion("");
                   setSeats(""); setDoors(""); setHp(""); setCarType("");
                   setKm(""); setEngine(""); setGearbox(""); setEnvBadge(""); setColor("");
                   setExtraBrand(""); setExtraSize(""); setExtraColor("");
+                  setShowCategoryPicker(false);
                 }}
               >
                 <Text style={[styles.cpRowText, { color: colors.foreground }]}>{cat.label}</Text>
@@ -376,14 +376,6 @@ export default function SellScreen() {
             );
           })}
         </ScrollView>
-        <View style={[styles.bottomBar, { paddingBottom: botPad + 12, backgroundColor: colors.background, borderTopColor: colors.border }]}>
-          <Pressable
-            style={[styles.bottomBtn, { backgroundColor: colors.primary }]}
-            onPress={() => setShowCategoryPicker(false)}
-          >
-            <Text style={[styles.bottomBtnText, { color: colors.primaryForeground }]}>Continue</Text>
-          </Pressable>
-        </View>
       </View>
     );
   }
