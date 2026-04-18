@@ -2,7 +2,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
-  Dimensions,
   Platform,
   Pressable,
   RefreshControl,
@@ -16,16 +15,14 @@ import { ListingCardGrid } from "@/components/ListingCardGrid";
 import { useColors } from "@/hooks/useColors";
 import { useListings } from "@/context/ListingsContext";
 
-const { width } = Dimensions.get("window");
-const SIDE     = 8;
-const CARD_GAP = 4;
-const CARD_W   = (width - SIDE * 2 - CARD_GAP) / 2;
+const SIDE = 8;
+const GAP  = 4;
 
 export default function HomeScreen() {
   const colors = useColors();
   const { listings, refreshListings } = useListings();
-  const router  = useRouter();
-  const insets  = useSafeAreaInsets();
+  const router   = useRouter();
+  const insets   = useSafeAreaInsets();
   const [refreshing, setRefreshing] = useState(false);
   const topInset = Platform.OS === "web" ? 0 : insets.top;
 
@@ -54,18 +51,14 @@ export default function HomeScreen() {
       <View
         style={[
           styles.header,
-          {
-            paddingTop: topInset + 10,
-            backgroundColor: colors.background,
-            borderBottomColor: colors.border,
-          },
+          { paddingTop: topInset + 12, backgroundColor: colors.background },
         ]}
       >
         <Pressable
-          style={[styles.searchBar, { backgroundColor: colors.muted }]}
+          style={[styles.searchBar, { backgroundColor: colors.muted, borderColor: colors.border }]}
           onPress={() => router.push("/(tabs)/search" as any)}
         >
-          <Ionicons name="search-outline" size={18} color={colors.mutedForeground} />
+          <Ionicons name="search" size={17} color={colors.mutedForeground} />
           <Text style={[styles.searchPlaceholder, { color: colors.mutedForeground }]}>
             Search in Luxembourg…
           </Text>
@@ -93,12 +86,16 @@ export default function HomeScreen() {
         ) : (
           rows.map((row, ri) => (
             <View key={ri} style={styles.row}>
-              {row.map((item) => (
-                <View key={item.id} style={styles.cell}>
-                  <ListingCardGrid listing={item} />
+              <View style={styles.cell}>
+                <ListingCardGrid listing={row[0]} />
+              </View>
+              {row[1] ? (
+                <View style={styles.cell}>
+                  <ListingCardGrid listing={row[1]} />
                 </View>
-              ))}
-              {row.length === 1 && <View style={styles.cell} />}
+              ) : (
+                <View style={styles.cell} />
+              )}
             </View>
           ))
         )}
@@ -113,7 +110,6 @@ const styles = StyleSheet.create({
   header: {
     paddingHorizontal: SIDE,
     paddingBottom: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   searchBar: {
     flexDirection: "row",
@@ -122,17 +118,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderRadius: 30,
+    borderWidth: 1,
   },
-  searchPlaceholder: { fontSize: 15, fontFamily: "Inter_400Regular", flex: 1 },
+  searchPlaceholder: {
+    fontSize: 15,
+    fontFamily: "Inter_400Regular",
+    flex: 1,
+  },
 
-  gridContent: { paddingBottom: 110, paddingTop: 6 },
+  gridContent: { paddingBottom: 110, paddingTop: 4 },
   row: {
     flexDirection: "row",
-    gap: CARD_GAP,
+    gap: GAP,
     marginHorizontal: SIDE,
-    marginBottom: CARD_GAP,
+    marginBottom: GAP,
   },
-  cell: { width: CARD_W },
+  cell: { flex: 1 },
 
   emptyState: { alignItems: "center", paddingTop: 80, gap: 12 },
   emptyIconWrap: {
