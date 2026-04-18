@@ -86,7 +86,7 @@ export default function ListingDetailScreen() {
   const colors = useColors();
   const { t } = useLanguage();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { getListing, listings: allListings } = useListings();
+  const { getListing, listings: allListings, deleteListing } = useListings();
   const { user } = useAuth();
   const { getOrCreateConversation } = useChat();
   const { isSaved, toggleSave, getLikes, getViews, incrementViews } = useSaved();
@@ -119,6 +119,29 @@ export default function ListingDetailScreen() {
   }
 
   const isOwnListing = user?.id === listing.sellerId;
+  const isAdmin = !!user?.isAdmin;
+
+  const handleAdminDelete = () => {
+    Alert.alert(
+      "Delete Listing",
+      `Are you sure you want to delete "${listing.title}"? This cannot be undone.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await deleteListing(listing.id);
+              router.back();
+            } catch {
+              Alert.alert("Error", "Failed to delete listing. Please try again.");
+            }
+          },
+        },
+      ]
+    );
+  };
   const saved = isSaved(listing.id);
   const likeCount = getLikes(listing.id, listing.likes ?? 0);
   const viewCount = getViews(listing.id, listing.views ?? 0);
@@ -162,10 +185,20 @@ export default function ListingDetailScreen() {
       {/* Save heart button */}
       {!isOwnListing && (
         <Pressable
-          style={[styles.heartBtn, { top: insets.top + 8, backgroundColor: colors.card }]}
+          style={[styles.heartBtn, { top: insets.top + 8, backgroundColor: colors.card, right: isAdmin ? 64 : 16 }]}
           onPress={handleSave}
         >
           <Ionicons name={saved ? "heart" : "heart-outline"} size={22} color={saved ? "#FF4060" : colors.foreground} />
+        </Pressable>
+      )}
+
+      {/* Admin trash button — visible on any listing */}
+      {isAdmin && (
+        <Pressable
+          style={[styles.heartBtn, { top: insets.top + 8, right: 16, backgroundColor: "#FEE2E2" }]}
+          onPress={handleAdminDelete}
+        >
+          <Ionicons name="trash-outline" size={20} color="#EF4444" />
         </Pressable>
       )}
 
