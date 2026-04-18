@@ -20,7 +20,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
 import { Category, Condition, useListings } from "@/context/ListingsContext";
-import { apiSuggestPrice } from "@/lib/api";
 
 // ── Category list ─────────────────────────────────────────────────────────────
 const CATEGORY_LIST: { value: Category; label: string }[] = [
@@ -229,9 +228,6 @@ export default function SellScreen() {
   const [showCategoryPicker, setShowCategoryPicker] = useState(false);
   const [dropdown, setDropdown] = useState<{ title: string; options: string[]; value: string; setter: (v: string) => void } | null>(null);
 
-  // AI pricing
-  const [aiLoading, setAiLoading] = useState(false);
-
   const openDropdown = (title: string, options: string[], value: string, setter: (v: string) => void) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setDropdown({ title, options, value, setter });
@@ -253,26 +249,6 @@ export default function SellScreen() {
     }
   }, [images]);
 
-  const handleSuggestPrice = useCallback(async () => {
-    if (!title.trim()) return;
-    setAiLoading(true);
-    try {
-      const result = await apiSuggestPrice(title.trim(), condition, category);
-      Alert.alert(
-        "✨ AI Price Suggestions",
-        `⚡ Sell Fast: €${result.sellFast}\n⚖️ Balanced: €${result.balanced}\n💰 Max Profit: €${result.maxProfit}`,
-        [
-          { text: "Use Balanced", onPress: () => setPrice(String(result.balanced)) },
-          { text: "Use Max Profit", onPress: () => setPrice(String(result.maxProfit)) },
-          { text: "Cancel", style: "cancel" },
-        ]
-      );
-    } catch {
-      Alert.alert("Could not get suggestions", "Check your connection and try again.");
-    } finally {
-      setAiLoading(false);
-    }
-  }, [title, condition, category]);
 
   const handlePublish = async () => {
     if (!user) { router.push("/auth"); return; }
@@ -641,17 +617,6 @@ export default function SellScreen() {
           </View>
         )}
 
-        {/* AI suggestion */}
-        <Pressable
-          style={[styles.aiBtn, { backgroundColor: colors.primary + "18", borderColor: colors.primary + "50" }]}
-          onPress={handleSuggestPrice}
-          disabled={!title.trim() || aiLoading}
-        >
-          {aiLoading
-            ? <ActivityIndicator size="small" color={colors.primary} />
-            : <Text style={[styles.aiBtnText, { color: colors.primary }]}>✨ AI price suggestion</Text>
-          }
-        </Pressable>
       </ScrollView>
 
       {/* Fixed bottom button */}
@@ -728,12 +693,6 @@ const styles = StyleSheet.create({
 
   priceRow: { flexDirection: "row", alignItems: "center" },
   currency: { fontSize: 17, fontFamily: "Inter_400Regular", paddingLeft: 8 },
-
-  aiBtn: {
-    borderWidth: 1, borderRadius: 12, paddingVertical: 12,
-    alignItems: "center", marginTop: 8, marginBottom: 8,
-  },
-  aiBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
 
   bottomBar: {
     paddingHorizontal: 16,
