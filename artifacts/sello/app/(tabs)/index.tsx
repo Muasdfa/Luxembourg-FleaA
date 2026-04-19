@@ -69,18 +69,18 @@ export default function HomeScreen() {
     AsyncStorage.removeItem(RECENT_KEY).catch(() => {});
   };
 
-  // Animate Cancel button in/out
+  // Animate Cancel button in/out (opacity only — no layout shift)
   const activateSearch = () => {
+    if (isSearchActive) return;
     setSearchActive(true);
-    Animated.spring(cancelAnim, { toValue: 1, useNativeDriver: false, tension: 120, friction: 14 }).start();
-    setTimeout(() => inputRef.current?.focus(), 50);
+    Animated.timing(cancelAnim, { toValue: 1, duration: 180, useNativeDriver: true }).start();
   };
 
   const deactivateSearch = () => {
     setQuery("");
     setSearchActive(false);
     inputRef.current?.blur();
-    Animated.spring(cancelAnim, { toValue: 0, useNativeDriver: false, tension: 120, friction: 14 }).start();
+    Animated.timing(cancelAnim, { toValue: 0, duration: 140, useNativeDriver: true }).start();
   };
 
   const handleSubmit = () => {
@@ -112,7 +112,6 @@ export default function HomeScreen() {
     ? searchListings(query.trim(), undefined, undefined)
     : [];
 
-  const cancelWidth = cancelAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 70] });
   const cancelOpacity = cancelAnim;
 
   // ── Render ─────────────────────────────────────────────────────────────────
@@ -123,9 +122,8 @@ export default function HomeScreen() {
       <View style={[styles.header, { paddingTop: topInset + 12, backgroundColor: colors.background }]}>
         <View style={styles.searchRow}>
           {/* Search box */}
-          <Pressable
+          <View
             style={[styles.searchBar, { backgroundColor: colors.muted, borderColor: isSearchActive ? colors.primary : "transparent", borderWidth: 1.5 }]}
-            onPress={activateSearch}
           >
             <Ionicons name="search" size={17} color={isSearchActive ? colors.primary : colors.mutedForeground} />
             <TextInput
@@ -146,10 +144,10 @@ export default function HomeScreen() {
                 <Ionicons name="close-circle" size={17} color={colors.mutedForeground} />
               </Pressable>
             )}
-          </Pressable>
+          </View>
 
-          {/* Cancel button — animates in */}
-          <Animated.View style={{ width: cancelWidth, opacity: cancelOpacity, overflow: "hidden" }}>
+          {/* Cancel button — always in layout, fades in/out */}
+          <Animated.View style={[styles.cancelWrap, { opacity: cancelOpacity }]} pointerEvents={isSearchActive ? "auto" : "none"}>
             <Pressable onPress={deactivateSearch} hitSlop={6}>
               <Text style={[styles.cancelText, { color: colors.primary }]}>Cancel</Text>
             </Pressable>
@@ -283,7 +281,8 @@ const styles = StyleSheet.create({
     borderRadius: 30,
   },
   searchInput: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular", padding: 0 },
-  cancelText: { fontSize: 15, fontFamily: "Inter_500Medium", paddingLeft: 4 },
+  cancelWrap: { width: 64, alignItems: "flex-end", justifyContent: "center" },
+  cancelText: { fontSize: 15, fontFamily: "Inter_500Medium" },
 
   // Recent searches
   recentContainer: { paddingTop: 4, paddingBottom: 120 },
