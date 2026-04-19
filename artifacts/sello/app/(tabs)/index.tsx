@@ -1,6 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import { useRouter } from "expo-router";
 import React, { useRef, useState, useEffect, useCallback } from "react";
 import {
   Animated,
@@ -25,28 +24,53 @@ const GAP  = 4;
 const RECENT_KEY = "sello_recent_searches";
 const MAX_RECENT = 8;
 
+type SortOption   = "newest" | "price_asc" | "price_desc";
+type PriceRange   = "any" | "0_50" | "50_200" | "200_500" | "500_plus";
+
+const SORT_LABELS: Record<SortOption, string> = {
+  newest: "Newest",
+  price_asc: "Price ↑",
+  price_desc: "Price ↓",
+};
+
+const PRICE_OPTIONS: { id: PriceRange; label: string }[] = [
+  { id: "any",      label: "Any price" },
+  { id: "0_50",     label: "Under €50" },
+  { id: "50_200",   label: "€50–€200" },
+  { id: "200_500",  label: "€200–€500" },
+  { id: "500_plus", label: "€500+" },
+];
+
 export default function HomeScreen() {
-  const colors  = useColors();
+  const colors   = useColors();
   const { listings, searchListings, refreshListings } = useListings();
-  const router  = useRouter();
-  const insets  = useSafeAreaInsets();
+  const insets   = useSafeAreaInsets();
   const topInset = Platform.OS === "web" ? 0 : insets.top;
 
-  const [refreshing, setRefreshing]       = useState(false);
-  const [isSearchActive, setSearchActive] = useState(false);
-  const [query, setQuery]                 = useState("");
+  // Search state
+  const [refreshing, setRefreshing]         = useState(false);
+  const [isSearchActive, setSearchActive]   = useState(false);
+  const [query, setQuery]                   = useState("");
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
-  const inputRef = useRef<TextInput>(null);
+  const inputRef   = useRef<TextInput>(null);
   const cancelAnim = useRef(new Animated.Value(0)).current;
 
-  // Load recent searches
+  // Filter state
+  const [showFilters, setShowFilters] = useState(false);
+  const [sort, setSort]               = useState<SortOption>("newest");
+  const [priceRange, setPriceRange]   = useState<PriceRange>("any");
+  const filterAnim = useRef(new Animated.Value(0)).current;
+
+  const activeFilterCount = [sort !== "newest", priceRange !== "any"].filter(Boolean).length;
+
+  // ── Recent searches ────────────────────────────────────────────────────────
   useEffect(() => {
     AsyncStorage.getItem(RECENT_KEY).then((raw) => {
       if (raw) setRecentSearches(JSON.parse(raw));
     }).catch(() => {});
   }, []);
 
-  const saveRecent = useCallback(async (term: string) => {
+  const saveRecent = useCallback((term: string) => {
     const trimmed = term.trim();
     if (!trimmed) return;
     setRecentSearches((prev) => {
@@ -69,10 +93,11 @@ export default function HomeScreen() {
     AsyncStorage.removeItem(RECENT_KEY).catch(() => {});
   };
 
-  // Animate Cancel button in/out (opacity only — no layout shift)
+  // ── Search activation ──────────────────────────────────────────────────────
   const activateSearch = () => {
     if (isSearchActive) return;
     setSearchActive(true);
+    setShowFilters(false);
     Animated.timing(cancelAnim, { toValue: 1, duration: 180, useNativeDriver: true }).start();
   };
 
@@ -93,38 +118,75 @@ export default function HomeScreen() {
     Haptics.selectionAsync();
   };
 
+  // ── Filters ────────────────────────────────────────────────────────────────
+  const toggleFilters = () => {
+    Haptics.selectionAsync();
+    const next = !showFilters;
+    setShowFilters(next);
+    Animated.timing(filterAnim, {
+      toValue: next ? 1 : 0,
+      duration: 200,
+      useNativeDriver: true,
+    }).start();
+  };
+
+  const clearFilters = () => {
+    setSort("newest");
+    setPriceRange("any");
+  };
+
+  // ── Pull to refresh ────────────────────────────────────────────────────────
   const onRefresh = async () => {
     setRefreshing(true);
     await refreshListings();
     setRefreshing(false);
   };
 
-  // ── Derive display listings ────────────────────────────────────────────────
+  // ── Compute display listings ───────────────────────────────────────────────
   const activeListings = listings.filter((l) => l.active);
-  const displayListings = [
+  let displayListings = [
     ...activeListings.filter((l) => l.boosted),
-    ...activeListings
-      .filter((l) => !l.boosted)
-      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()),
+    ...activeListings.filter((l) => !l.boosted),
   ];
 
+  // Apply price filter
+  if (priceRange !== "any") {
+    displayListings = displayListings.filter((l) => {
+      if (priceRange === "0_50")     return l.price < 50;
+      if (priceRange === "50_200")   return l.price >= 50 && l.price < 200;
+      if (priceRange === "200_500")  return l.price >= 200 && l.price < 500;
+      if (priceRange === "500_plus") return l.price >= 500;
+      return true;
+    });
+  }
+
+  // Apply sort
+  if (sort === "price_asc")  displayListings = [...displayListings].sort((a, b) => a.price - b.price);
+  else if (sort === "price_desc") displayListings = [...displayListings].sort((a, b) => b.price - a.price);
+  else displayListings = displayListings.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+  // Search results
   const searchResults = query.trim().length > 0
     ? searchListings(query.trim(), undefined, undefined)
     : [];
 
-  const cancelOpacity = cancelAnim;
+  const filterPanelOpacity = filterAnim;
+  const filterPanelTranslate = filterAnim.interpolate({ inputRange: [0, 1], outputRange: [-8, 0] });
 
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
 
-      {/* ── Search header ── */}
+      {/* ── Header ── */}
       <View style={[styles.header, { paddingTop: topInset + 12, backgroundColor: colors.background }]}>
         <View style={styles.searchRow}>
-          {/* Search box */}
-          <View
-            style={[styles.searchBar, { backgroundColor: colors.muted, borderColor: isSearchActive ? colors.primary : "transparent", borderWidth: 1.5 }]}
-          >
+
+          {/* Search bar */}
+          <View style={[styles.searchBar, {
+            backgroundColor: colors.muted,
+            borderColor: isSearchActive ? colors.primary : "transparent",
+            borderWidth: 1.5,
+          }]}>
             <Ionicons name="search" size={17} color={isSearchActive ? colors.primary : colors.mutedForeground} />
             <TextInput
               ref={inputRef}
@@ -146,19 +208,87 @@ export default function HomeScreen() {
             )}
           </View>
 
-          {/* Cancel button — always in layout, fades in/out */}
-          <Animated.View style={[styles.cancelWrap, { opacity: cancelOpacity }]} pointerEvents={isSearchActive ? "auto" : "none"}>
-            <Pressable onPress={deactivateSearch} hitSlop={6}>
-              <Text style={[styles.cancelText, { color: colors.primary }]}>Cancel</Text>
+          {/* Filter button — hidden when search is active */}
+          {!isSearchActive && (
+            <Pressable
+              style={[
+                styles.filterBtn,
+                { backgroundColor: activeFilterCount > 0 ? colors.primary : colors.muted },
+              ]}
+              onPress={toggleFilters}
+            >
+              <Ionicons
+                name="options-outline"
+                size={19}
+                color={activeFilterCount > 0 ? "#fff" : colors.mutedForeground}
+              />
+              {activeFilterCount > 0 && (
+                <View style={[styles.filterBadge, { backgroundColor: "#fff" }]}>
+                  <Text style={[styles.filterBadgeText, { color: colors.primary }]}>
+                    {activeFilterCount}
+                  </Text>
+                </View>
+              )}
             </Pressable>
-          </Animated.View>
+          )}
+
+          {/* Cancel button — fades in when search is active */}
+          {isSearchActive && (
+            <Animated.View style={[styles.cancelWrap, { opacity: cancelAnim }]} pointerEvents="auto">
+              <Pressable onPress={deactivateSearch} hitSlop={6}>
+                <Text style={[styles.cancelText, { color: colors.primary }]}>Cancel</Text>
+              </Pressable>
+            </Animated.View>
+          )}
         </View>
+
+        {/* ── Filter panel ── */}
+        {showFilters && !isSearchActive && (
+          <Animated.View style={{ opacity: filterPanelOpacity, transform: [{ translateY: filterPanelTranslate }] }}>
+            {/* Sort */}
+            <Text style={[styles.filterSectionLabel, { color: colors.mutedForeground }]}>Sort by</Text>
+            <View style={styles.chipRow}>
+              {(["newest", "price_asc", "price_desc"] as SortOption[]).map((s) => (
+                <Pressable
+                  key={s}
+                  style={[styles.chip, { backgroundColor: sort === s ? colors.foreground : colors.muted }]}
+                  onPress={() => { setSort(s); Haptics.selectionAsync(); }}
+                >
+                  <Text style={[styles.chipText, { color: sort === s ? colors.background : colors.foreground }]}>
+                    {SORT_LABELS[s]}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+
+            {/* Price */}
+            <Text style={[styles.filterSectionLabel, { color: colors.mutedForeground, marginTop: 12 }]}>Price</Text>
+            <View style={styles.chipRow}>
+              {PRICE_OPTIONS.map((p) => (
+                <Pressable
+                  key={p.id}
+                  style={[styles.chip, { backgroundColor: priceRange === p.id ? colors.primary : colors.muted }]}
+                  onPress={() => { setPriceRange(p.id); Haptics.selectionAsync(); }}
+                >
+                  <Text style={[styles.chipText, { color: priceRange === p.id ? "#fff" : colors.foreground }]}>
+                    {p.label}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+
+            {activeFilterCount > 0 && (
+              <Pressable onPress={clearFilters} style={styles.clearBtn}>
+                <Text style={[styles.clearText, { color: colors.destructive }]}>Clear filters</Text>
+              </Pressable>
+            )}
+          </Animated.View>
+        )}
       </View>
 
-      {/* ── Search active overlay ── */}
+      {/* ── Search overlay ── */}
       {isSearchActive ? (
         query.trim().length > 0 ? (
-          /* Live results */
           <FlatList
             data={searchResults}
             keyExtractor={(i) => i.id}
@@ -183,13 +313,10 @@ export default function HomeScreen() {
               </View>
             }
             renderItem={({ item }) => (
-              <View style={styles.resultCell}>
-                <ListingCardGrid listing={item} />
-              </View>
+              <View style={styles.resultCell}><ListingCardGrid listing={item} /></View>
             )}
           />
         ) : (
-          /* Recent searches */
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.recentContainer}>
             {recentSearches.length > 0 ? (
               <>
@@ -206,9 +333,7 @@ export default function HomeScreen() {
                     onPress={() => handleRecentTap(term)}
                   >
                     <Ionicons name="time-outline" size={18} color={colors.mutedForeground} />
-                    <Text style={[styles.recentTerm, { color: colors.foreground }]} numberOfLines={1}>
-                      {term}
-                    </Text>
+                    <Text style={[styles.recentTerm, { color: colors.foreground }]} numberOfLines={1}>{term}</Text>
                     <Pressable onPress={() => removeRecent(term)} hitSlop={10}>
                       <Ionicons name="close" size={16} color={colors.mutedForeground} />
                     </Pressable>
@@ -218,9 +343,7 @@ export default function HomeScreen() {
             ) : (
               <View style={styles.emptyState}>
                 <Ionicons name="search-outline" size={40} color={colors.border} />
-                <Text style={[styles.emptySubtitle, { color: colors.mutedForeground }]}>
-                  No recent searches
-                </Text>
+                <Text style={[styles.emptySubtitle, { color: colors.mutedForeground }]}>No recent searches</Text>
               </View>
             )}
           </ScrollView>
@@ -269,8 +392,8 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
 
   // Header
-  header: { paddingHorizontal: SIDE, paddingBottom: 10 },
-  searchRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  header: { paddingHorizontal: SIDE, paddingBottom: 10, gap: 10 },
+  searchRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   searchBar: {
     flex: 1,
     flexDirection: "row",
@@ -281,26 +404,50 @@ const styles = StyleSheet.create({
     borderRadius: 30,
   },
   searchInput: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular", padding: 0 },
+
+  // Filter button
+  filterBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  filterBadge: {
+    position: "absolute",
+    top: 6,
+    right: 6,
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  filterBadgeText: { fontSize: 9, fontFamily: "Inter_700Bold" },
+
+  // Cancel
   cancelWrap: { width: 64, alignItems: "flex-end", justifyContent: "center" },
   cancelText: { fontSize: 15, fontFamily: "Inter_500Medium" },
+
+  // Filter panel
+  filterSectionLabel: { fontSize: 11, fontFamily: "Inter_600SemiBold", letterSpacing: 0.8, marginBottom: 8 },
+  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  chip: { paddingHorizontal: 13, paddingVertical: 7, borderRadius: 20 },
+  chipText: { fontSize: 13, fontFamily: "Inter_500Medium" },
+  clearBtn: { marginTop: 10, alignSelf: "flex-start" },
+  clearText: { fontSize: 13, fontFamily: "Inter_500Medium" },
 
   // Recent searches
   recentContainer: { paddingTop: 4, paddingBottom: 120 },
   recentHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    flexDirection: "row", alignItems: "center", justifyContent: "space-between",
+    paddingHorizontal: 16, paddingVertical: 12,
   },
   recentTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
   clearAll: { fontSize: 13, fontFamily: "Inter_500Medium" },
   recentRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    flexDirection: "row", alignItems: "center", gap: 12,
+    paddingHorizontal: 16, paddingVertical: 14,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   recentTerm: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular" },
