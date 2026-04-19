@@ -169,6 +169,43 @@ export async function apiBoostListing(id: string, days: number) {
   });
 }
 
+export async function apiUpdateListingStatus(id: string, status: "active" | "reserved" | "sold") {
+  return request<{ listing: any }>(`/listings/${id}/status`, {
+    method: "PATCH",
+    body: JSON.stringify({ status }),
+  });
+}
+
+export async function apiCloneListing(id: string, sellerId: string) {
+  return request<{ listing: any }>(`/listings/${id}/clone`, {
+    method: "POST",
+    body: JSON.stringify({ sellerId }),
+  });
+}
+
+export async function apiRepostListing(id: string) {
+  return request<{ listing: any }>(`/listings/${id}/repost`, {
+    method: "PATCH",
+    body: JSON.stringify({}),
+  });
+}
+
+export async function apiIncrementChats(id: string) {
+  return request<{ ok: boolean }>(`/listings/${id}/increment-chats`, {
+    method: "PATCH",
+    body: JSON.stringify({}),
+  }).catch(() => ({ ok: true }));
+}
+
+export async function apiUpdateListingsBulk(ids: string[], action: "delete" | "sold" | "active" | "repost", extra?: any) {
+  return Promise.all(ids.map(async (id) => {
+    if (action === "delete") return apiDeleteListing(id);
+    if (action === "sold") return apiUpdateListingStatus(id, "sold");
+    if (action === "active") return apiUpdateListingStatus(id, "active");
+    if (action === "repost") return apiRepostListing(id);
+  }));
+}
+
 // ── Chat ─────────────────────────────────────────────────────────────────────
 
 export async function apiGetConversations(userId: string) {

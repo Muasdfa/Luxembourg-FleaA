@@ -1,8 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
-import { useRouter } from "expo-router";
-import React, { useCallback, useState } from "react";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -188,9 +188,10 @@ const fi = StyleSheet.create({
 export default function SellScreen() {
   const colors   = useColors();
   const { user } = useAuth();
-  const { addListing } = useListings();
+  const { addListing, getListing } = useListings();
   const router   = useRouter();
   const insets   = useSafeAreaInsets();
+  const params   = useLocalSearchParams<{ cloneId?: string }>();
   const topPad   = Platform.OS === "web" ? 60 : insets.top;
   const botPad   = Platform.OS === "web" ? 20 : insets.bottom;
 
@@ -203,6 +204,8 @@ export default function SellScreen() {
   const [condition,   setCondition]   = useState<Condition>("good");
   const [images,      setImages]      = useState<string[]>([]);
   const [loading,     setLoading]     = useState(false);
+  const [autoRepost,     setAutoRepost]     = useState(false);
+  const [autoRepostDays, setAutoRepostDays] = useState("7");
 
   // Vehicle-specific
   const [brand,     setBrand]     = useState("");
@@ -227,6 +230,39 @@ export default function SellScreen() {
   // UI state
   const [showCategoryPicker, setShowCategoryPicker] = useState(false);
   const [dropdown, setDropdown] = useState<{ title: string; options: string[]; value: string; setter: (v: string) => void } | null>(null);
+
+  // Pre-fill form from clone params
+  useEffect(() => {
+    if (params.cloneId) {
+      const src = getListing(params.cloneId);
+      if (src) {
+        setTitle(`${src.title} (Copy)`);
+        setDescription(src.description ?? "");
+        setPrice(String(src.price));
+        setCategory(src.category as Category);
+        setCondition((src.condition ?? "good") as Condition);
+        setImages(src.images ?? []);
+        if (src.details) {
+          setBrand(src.details.make ?? "");
+          setModel(src.details.model ?? "");
+          setYear(src.details.year ?? "");
+          setVersion(src.details.version ?? "");
+          setSeats(src.details.seats ?? "");
+          setDoors(src.details.doors ?? "");
+          setHp(src.details.horsepower ?? "");
+          setCarType(src.details.carType ?? "");
+          setKm(src.details.kilometres ?? "");
+          setEngine(src.details.fuel ?? "");
+          setGearbox(src.details.transmission ?? "");
+          setEnvBadge(src.details.envBadge ?? "");
+          setColor(src.details.colour ?? "");
+          setExtraBrand(src.details.brand ?? "");
+          setExtraSize(src.details.size ?? "");
+          setExtraColor(src.details.colour ?? "");
+        }
+      }
+    }
+  }, [params.cloneId]);
 
   const openDropdown = (title: string, options: string[], value: string, setter: (v: string) => void) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -262,6 +298,7 @@ export default function SellScreen() {
     setSeats(""); setDoors(""); setHp(""); setCarType("");
     setKm(""); setEngine(""); setGearbox(""); setEnvBadge(""); setColor("");
     setExtraBrand(""); setExtraSize(""); setExtraColor("");
+    setAutoRepost(false); setAutoRepostDays("7");
   };
 
   const handlePublish = async () => {
@@ -304,6 +341,8 @@ export default function SellScreen() {
         images,
         location: user.city || "Luxembourg City",
         active: true,
+        autoRepost,
+        autoRepostDays: autoRepost ? parseInt(autoRepostDays, 10) || 7 : undefined,
         details: Object.keys(details).length > 0 ? details : undefined,
       });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -632,6 +671,37 @@ export default function SellScreen() {
           </View>
         )}
 
+        {/* Auto-repost toggle */}
+        <View style={[styles.repostBox, { borderColor: colors.border, backgroundColor: colors.card }]}>
+          <View style={styles.repostLeft}>
+            <Ionicons name="refresh-circle-outline" size={22} color={colors.primary} />
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.repostTitle, { color: colors.foreground }]}>Auto-Repost</Text>
+              <Text style={[styles.repostSub, { color: colors.mutedForeground }]}>Automatically repost this listing every {autoRepostDays} days</Text>
+            </View>
+          </View>
+          <Pressable
+            style={[styles.toggle, { backgroundColor: autoRepost ? colors.primary : colors.border }]}
+            onPress={() => { Haptics.selectionAsync(); setAutoRepost((v) => !v); }}
+          >
+            <View style={[styles.toggleThumb, { transform: [{ translateX: autoRepost ? 18 : 2 }] }]} />
+          </Pressable>
+        </View>
+
+        {autoRepost && (
+          <View style={[fi.box, { borderColor: colors.border, backgroundColor: colors.background }]}>
+            <Text style={[fi.label, { color: colors.mutedForeground }]}>Repost every (days)</Text>
+            <TextInput
+              style={[fi.input, { color: colors.foreground }]}
+              value={autoRepostDays}
+              onChangeText={setAutoRepostDays}
+              keyboardType="number-pad"
+              placeholder="7"
+              placeholderTextColor={colors.mutedForeground}
+            />
+          </View>
+        )}
+
       </ScrollView>
 
       {/* Fixed bottom button */}
@@ -708,6 +778,13 @@ const styles = StyleSheet.create({
 
   priceRow: { flexDirection: "row", alignItems: "center" },
   currency: { fontSize: 17, fontFamily: "Inter_400Regular", paddingLeft: 8 },
+
+  repostBox: { flexDirection: "row", alignItems: "center", gap: 12, borderWidth: 1, borderRadius: 12, padding: 14, marginBottom: 10 },
+  repostLeft: { flexDirection: "row", alignItems: "center", gap: 10, flex: 1 },
+  repostTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
+  repostSub: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 2 },
+  toggle: { width: 42, height: 24, borderRadius: 12, justifyContent: "center" },
+  toggleThumb: { width: 20, height: 20, borderRadius: 10, backgroundColor: "#fff", shadowColor: "#000", shadowOpacity: 0.15, shadowRadius: 2, shadowOffset: { width: 0, height: 1 } },
 
   bottomBar: {
     paddingHorizontal: 16,

@@ -8,6 +8,7 @@ import {
   FlatList,
   Image,
   Linking,
+  Modal,
   Pressable,
   ScrollView,
   Share,
@@ -21,9 +22,15 @@ import { useAuth } from "@/context/AuthContext";
 import { useChat } from "@/context/ChatContext";
 import { useColors } from "@/hooks/useColors";
 import { useLanguage } from "@/context/LanguageContext";
-import { useListings } from "@/context/ListingsContext";
+import { useListings, ListingStatus } from "@/context/ListingsContext";
 import { useSaved } from "@/context/SavedContext";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+
+const STATUS_CONFIG: Record<ListingStatus, { label: string; color: string; bg: string }> = {
+  active:   { label: "Active",   color: "#10B981", bg: "#10B98118" },
+  reserved: { label: "Reserved", color: "#F59E0B", bg: "#F59E0B18" },
+  sold:     { label: "Sold",     color: "#6366F1", bg: "#6366F118" },
+};
 
 const { width } = Dimensions.get("window");
 
@@ -110,7 +117,7 @@ export default function ListingDetailScreen() {
   const colors = useColors();
   const { t } = useLanguage();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { getListing, listings: allListings, deleteListing } = useListings();
+  const { getListing, listings: allListings, deleteListing, updateStatus, cloneListing } = useListings();
   const { user } = useAuth();
   const { getOrCreateConversation } = useChat();
   const { isSaved, toggleSave, getLikes, getViews, incrementViews } = useSaved();
@@ -118,6 +125,7 @@ export default function ListingDetailScreen() {
   const insets = useSafeAreaInsets();
   const [imgIndex, setImgIndex] = useState(0);
   const [descExpanded, setDescExpanded] = useState(true);
+  const [statusModal, setStatusModal] = useState(false);
 
   const listing = getListing(id);
 
@@ -205,6 +213,26 @@ export default function ListingDetailScreen() {
       title: listing.title,
       message: `${listing.title} — €${listing.price} on SELLO`,
     });
+  };
+
+  const handleStatusUpdate = async (status: ListingStatus) => {
+    setStatusModal(false);
+    await updateStatus(listing.id, status);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  };
+
+  const handleClone = async () => {
+    if (!user) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    try {
+      const cloned = await cloneListing(listing.id, user.id);
+      Alert.alert("Duplicated!", `"${cloned.title}" has been duplicated.`, [
+        { text: "View", onPress: () => router.replace(`/listing/${cloned.id}` as any) },
+        { text: "OK" },
+      ]);
+    } catch {
+      Alert.alert("Error", "Could not duplicate listing.");
+    }
   };
 
   const avatarUri = listing.sellerId === user?.id ? (user?.avatar ?? listing.sellerAvatar) : listing.sellerAvatar;
@@ -449,25 +477,74 @@ export default function ListingDetailScreen() {
         </View>
       </ScrollView>
 
+      {/* ── Status Modal (own listing) ── */}
+      <Modal visible={statusModal} transparent animationType="fade" onRequestClose={() => setStatusModal(false)}>
+        <Pressable style={s.modalOverlay} onPress={() => setStatusModal(false)}>
+          <View style={[s.modalSheet, { backgroundColor: colors.card }]}>
+            <Text style={[s.modalTitle, { color: colors.foreground }]}>Update Status</Text>
+            {(["active", "reserved", "sold"] as ListingStatus[]).map((st) => {
+              const sc = STATUS_CONFIG[st];
+              const current = (listing?.status ?? "active") === st;
+              return (
+                <Pressable
+                  key={st}
+                  style={[s.statusOption, { backgroundColor: sc.bg, borderColor: sc.color + "40", opacity: current ? 0.5 : 1 }]}
+                  onPress={() => handleStatusUpdate(st)}
+                  disabled={current}
+                >
+                  <View style={[s.statusDot, { backgroundColor: sc.color }]} />
+                  <Text style={[s.statusOptionText, { color: sc.color }]}>{sc.label}</Text>
+                  {current && <Ionicons name="checkmark" size={16} color={sc.color} style={{ marginLeft: "auto" }} />}
+                </Pressable>
+              );
+            })}
+          </View>
+        </Pressable>
+      </Modal>
+
       {/* ── Bottom CTA ── */}
       <View style={[s.cta, { backgroundColor: colors.card, borderTopColor: colors.border, paddingBottom: insets.bottom + 8 }]}>
         {isOwnListing ? (
-          <View style={s.ctaRow}>
-            <Pressable
-              style={[s.offerBtn, { borderColor: colors.border, flex: 1 }]}
-              onPress={() => router.push(`/listing/edit/${listing.id}` as any)}
-            >
-              <Ionicons name="pencil-outline" size={18} color={colors.foreground} />
-              <Text style={[s.offerBtnText, { color: colors.foreground }]}>Edit</Text>
-            </Pressable>
-            <Pressable
-              style={[s.buyBtn, { backgroundColor: colors.boost, flex: 1 }]}
-              onPress={() => router.push(`/boost/${listing.id}` as any)}
-            >
-              <Ionicons name="rocket-outline" size={18} color="#fff" />
-              <Text style={s.buyBtnText}>Boost — €2.99</Text>
-            </Pressable>
-          </View>
+          <>
+            {/* Status chip */}
+            {(() => {
+              const st = (listing.status ?? "active") as ListingStatus;
+              const sc = STATUS_CONFIG[st];
+              return (
+                <Pressable
+                  style={[s.statusChipRow, { backgroundColor: sc.bg, borderColor: sc.color + "40" }]}
+                  onPress={() => setStatusModal(true)}
+                >
+                  <View style={[s.statusDot, { backgroundColor: sc.color }]} />
+                  <Text style={[s.statusChipText, { color: sc.color }]}>{sc.label}</Text>
+                  <Ionicons name="chevron-down" size={14} color={sc.color} />
+                </Pressable>
+              );
+            })()}
+            <View style={s.ctaRow}>
+              <Pressable
+                style={[s.offerBtn, { borderColor: colors.border, flex: 1 }]}
+                onPress={() => router.push(`/listing/edit/${listing.id}` as any)}
+              >
+                <Ionicons name="pencil-outline" size={18} color={colors.foreground} />
+                <Text style={[s.offerBtnText, { color: colors.foreground }]}>Edit</Text>
+              </Pressable>
+              <Pressable
+                style={[s.offerBtn, { borderColor: colors.border, flex: 1 }]}
+                onPress={handleClone}
+              >
+                <Ionicons name="copy-outline" size={18} color={colors.foreground} />
+                <Text style={[s.offerBtnText, { color: colors.foreground }]}>Clone</Text>
+              </Pressable>
+              <Pressable
+                style={[s.buyBtn, { backgroundColor: colors.boost, flex: 1 }]}
+                onPress={() => router.push(`/boost/${listing.id}` as any)}
+              >
+                <Ionicons name="rocket-outline" size={18} color="#fff" />
+                <Text style={s.buyBtnText}>Boost</Text>
+              </Pressable>
+            </View>
+          </>
         ) : (
           <View style={s.ctaRow}>
             <Pressable
@@ -591,14 +668,26 @@ const s = StyleSheet.create({
   reportText: { fontSize: 14, fontFamily: "Inter_400Regular" },
 
   /* CTA */
-  cta: { position: "absolute", bottom: 0, left: 0, right: 0, paddingHorizontal: 16, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
-  ctaRow: { flexDirection: "row", gap: 12 },
+  cta: { position: "absolute", bottom: 0, left: 0, right: 0, paddingHorizontal: 16, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, gap: 8 },
+  ctaRow: { flexDirection: "row", gap: 10 },
   offerBtn: {
     borderWidth: 1.5, borderRadius: 30,
-    paddingVertical: 14, flexDirection: "row",
+    paddingVertical: 13, flexDirection: "row",
     alignItems: "center", justifyContent: "center", gap: 6,
   },
-  offerBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
-  buyBtn: { borderRadius: 30, paddingVertical: 14, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6 },
-  buyBtnText: { fontSize: 15, fontFamily: "Inter_700Bold", color: "#fff" },
+  offerBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
+  buyBtn: { borderRadius: 30, paddingVertical: 13, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6 },
+  buyBtnText: { fontSize: 14, fontFamily: "Inter_700Bold", color: "#fff" },
+
+  /* Status chip in CTA */
+  statusChipRow: { flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 10, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 8, alignSelf: "flex-start" },
+  statusDot: { width: 8, height: 8, borderRadius: 4 },
+  statusChipText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+
+  /* Status modal */
+  modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "center", alignItems: "center", padding: 24 },
+  modalSheet: { width: "100%", borderRadius: 20, padding: 20, gap: 10 },
+  modalTitle: { fontSize: 18, fontFamily: "Inter_700Bold", marginBottom: 4 },
+  statusOption: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 12, borderWidth: 1, padding: 14 },
+  statusOptionText: { fontSize: 15, fontFamily: "Inter_600SemiBold", flex: 1 },
 });

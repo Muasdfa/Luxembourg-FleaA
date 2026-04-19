@@ -39,6 +39,16 @@ export function ListingCardGrid({ listing, style }: Props) {
             <Ionicons name="image-outline" size={30} color={colors.mutedForeground} />
           </View>
         )}
+        {listing.status === "sold" && (
+          <View style={styles.soldOverlay}>
+            <Text style={styles.soldText}>SOLD</Text>
+          </View>
+        )}
+        {listing.status === "reserved" && (
+          <View style={[styles.reservedBadge]}>
+            <Text style={styles.reservedText}>Reserved</Text>
+          </View>
+        )}
       </View>
 
       <View style={styles.info}>
@@ -125,5 +135,31 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_600SemiBold",
     lineHeight: 16,
     color: "#00A693",
+  },
+  soldOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(0,0,0,0.52)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  soldText: {
+    fontSize: 16,
+    fontFamily: "Inter_700Bold",
+    color: "#fff",
+    letterSpacing: 2,
+  },
+  reservedBadge: {
+    position: "absolute",
+    bottom: 6,
+    left: 6,
+    backgroundColor: "#F59E0B",
+    borderRadius: 8,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+  },
+  reservedText: {
+    fontSize: 10,
+    fontFamily: "Inter_700Bold",
+    color: "#fff",
   },
 });

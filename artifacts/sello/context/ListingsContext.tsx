@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { apiGetListings, apiCreateListing, apiUpdateListing, apiDeleteListing } from "@/lib/api";
+import { apiGetListings, apiCreateListing, apiUpdateListing, apiDeleteListing, apiUpdateListingStatus, apiCloneListing, apiRepostListing } from "@/lib/api";
 
 export type Category =
   | "electronics"
@@ -20,6 +20,8 @@ export type Category =
 
 export type Condition = "new" | "like_new" | "good" | "fair" | "poor";
 
+export type ListingStatus = "active" | "reserved" | "sold";
+
 export type Listing = {
   id: string;
   sellerId: string;
@@ -36,9 +38,13 @@ export type Listing = {
   createdAt: string;
   updatedAt: string;
   active: boolean;
+  status?: ListingStatus;
   boosted?: boolean;
   likes?: number;
   views?: number;
+  chatsCount?: number;
+  autoRepost?: boolean;
+  autoRepostDays?: number;
   details?: Record<string, string>;
 };
 
@@ -48,6 +54,9 @@ type ListingsContextType = {
   addListing: (listing: Omit<Listing, "id" | "createdAt" | "updatedAt">) => Promise<Listing>;
   updateListing: (id: string, data: Partial<Listing>) => Promise<void>;
   deleteListing: (id: string) => Promise<void>;
+  updateStatus: (id: string, status: ListingStatus) => Promise<void>;
+  cloneListing: (id: string, sellerId: string) => Promise<Listing>;
+  repostListing: (id: string) => Promise<void>;
   getListing: (id: string) => Listing | undefined;
   searchListings: (query: string, category?: Category, city?: string) => Listing[];
   refreshListings: () => Promise<void>;
@@ -91,6 +100,26 @@ export function ListingsProvider({ children }: { children: React.ReactNode }) {
     setListings((prev) => prev.filter((l) => l.id !== id));
   };
 
+  const updateStatus = async (id: string, status: ListingStatus) => {
+    await apiUpdateListingStatus(id, status);
+    setListings((prev) =>
+      prev.map((l) => l.id === id ? { ...l, status, active: status === "active", updatedAt: new Date().toISOString() } : l)
+    );
+  };
+
+  const cloneListing = async (id: string, sellerId: string): Promise<Listing> => {
+    const { listing: cloned } = await apiCloneListing(id, sellerId);
+    setListings((prev) => [cloned as Listing, ...prev]);
+    return cloned as Listing;
+  };
+
+  const repostListing = async (id: string) => {
+    await apiRepostListing(id);
+    setListings((prev) =>
+      prev.map((l) => l.id === id ? { ...l, status: "active" as ListingStatus, active: true, updatedAt: new Date().toISOString() } : l)
+    );
+  };
+
   const getListing = (id: string) => listings.find((l) => l.id === id);
 
   const myListings = (userId: string) => listings.filter((l) => l.sellerId === userId);
@@ -112,7 +141,7 @@ export function ListingsProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <ListingsContext.Provider
-      value={{ listings, myListings, addListing, updateListing, deleteListing, getListing, searchListings, refreshListings }}
+      value={{ listings, myListings, addListing, updateListing, deleteListing, updateStatus, cloneListing, repostListing, getListing, searchListings, refreshListings }}
     >
       {children}
     </ListingsContext.Provider>
