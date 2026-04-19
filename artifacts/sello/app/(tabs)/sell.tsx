@@ -250,6 +250,20 @@ export default function SellScreen() {
   }, [images]);
 
 
+  const resetForm = () => {
+    setTitle("");
+    setDescription("");
+    setPrice("");
+    setFinanced("");
+    setCategory("vehicles");
+    setCondition("good");
+    setImages([]);
+    setBrand(""); setModel(""); setYear(""); setVersion("");
+    setSeats(""); setDoors(""); setHp(""); setCarType("");
+    setKm(""); setEngine(""); setGearbox(""); setEnvBadge(""); setColor("");
+    setExtraBrand(""); setExtraSize(""); setExtraColor("");
+  };
+
   const handlePublish = async () => {
     if (!user) { router.push("/auth"); return; }
     if (!title.trim()) { Alert.alert("Please add a title."); return; }
@@ -293,6 +307,7 @@ export default function SellScreen() {
         details: Object.keys(details).length > 0 ? details : undefined,
       });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      resetForm();
       router.push("/(tabs)" as any);
     } finally {
       setLoading(false);
