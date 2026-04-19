@@ -87,7 +87,7 @@ export default function ChatScreen() {
         )}
       </View>
 
-      {conversations.length === 0 && (
+      {conversations.length === 0 ? (
         <View style={styles.empty}>
           <Ionicons name="chatbubble-ellipses-outline" size={52} color={colors.mutedForeground} />
           <Text style={[styles.emptyText, { color: colors.foreground }]}>{t.noMessages}</Text>
@@ -95,8 +95,7 @@ export default function ChatScreen() {
             Browse listings and contact sellers to start chatting
           </Text>
         </View>
-      )}
-
+      ) : (
       <FlatList
         data={conversations}
         keyExtractor={(i) => i.id}
@@ -180,6 +179,7 @@ export default function ChatScreen() {
           );
         }}
       />
+      )}
     </View>
   );
 }
