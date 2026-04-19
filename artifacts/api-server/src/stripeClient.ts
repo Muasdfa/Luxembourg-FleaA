@@ -20,9 +20,9 @@ export async function getStripePublishableKey(): Promise<string> {
 }
 
 export const BOOST_PRICES = {
-  basic:    { amount: 299, days: 7,  label: "Basic Boost – 7 days"    },
-  standard: { amount: 499, days: 14, label: "Standard Boost – 14 days" },
-  premium:  { amount: 799, days: 30, label: "Premium Boost – 30 days"  },
+  basic:    { amount: 199, days: 1, label: "1 Day Push"  },
+  standard: { amount: 299, days: 3, label: "3 Day Push"  },
+  premium:  { amount: 399, days: 5, label: "5 Day Push"  },
 } as const;
 
 export type BoostKey = keyof typeof BOOST_PRICES;

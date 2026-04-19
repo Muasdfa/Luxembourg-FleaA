@@ -8,7 +8,7 @@ Key facts about SELLO:
 - Free to list items, cash-on-pickup only, in-person meetups in Luxembourg
 - 15 categories: electronics, clothing, furniture, vehicles, sports, books, toys, garden, jewelry, art, music, baby/kids, health/beauty, pets, other
 - Up to 20 photos per listing
-- Boost listings for €2.99 / €4.99 / €7.99 (7/14/30 days)
+- Boost listings for €1.99 / €2.99 / €3.99 (1/3/5 days)
 - Chat and offers system built in
 - Verification via ID + selfie for trust badge
 - Multilingual: EN, FR, DE, LB
