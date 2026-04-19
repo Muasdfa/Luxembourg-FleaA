@@ -216,7 +216,7 @@ export default function ListingDetailScreen() {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 110 }}>
 
         {/* ── Image carousel ── */}
-        <View style={s.imageArea}>
+        <View style={[s.imageArea, { marginTop: insets.top }]}>
           {listing.images.length > 0 ? (
             <FlatList
               data={listing.images}
@@ -238,7 +238,7 @@ export default function ListingDetailScreen() {
           )}
 
           {/* Top bar overlay */}
-          <View style={[s.imgTopBar, { paddingTop: insets.top + 8 }]}>
+          <View style={[s.imgTopBar, { paddingTop: 8 }]}>
             <Pressable style={s.imgIconBtn} onPress={() => router.back()} hitSlop={10}>
               <Ionicons name="arrow-back" size={22} color="#fff" />
             </Pressable>
