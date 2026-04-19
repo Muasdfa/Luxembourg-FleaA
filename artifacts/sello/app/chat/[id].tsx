@@ -375,7 +375,7 @@ const styles = StyleSheet.create({
   imageTime: { fontSize: 10, fontFamily: "Inter_400Regular", color: "#fff" },
 
   // Offer
-  offerCard: { maxWidth: "88%", borderWidth: 2, overflow: "hidden" },
+  offerCard: { width: "88%", borderWidth: 2, overflow: "hidden" },
   offerHeader: { flexDirection: "row", alignItems: "center", gap: 6, padding: 10 },
   offerLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
   offerAmount: { fontSize: 24, fontFamily: "Inter_700Bold", padding: 12, paddingTop: 4 },
