@@ -375,14 +375,14 @@ const styles = StyleSheet.create({
   imageTime: { fontSize: 10, fontFamily: "Inter_400Regular", color: "#fff" },
 
   // Offer
-  offerCard: { maxWidth: "80%", borderWidth: 2, overflow: "hidden" },
+  offerCard: { maxWidth: "88%", borderWidth: 2, overflow: "hidden" },
   offerHeader: { flexDirection: "row", alignItems: "center", gap: 6, padding: 10 },
   offerLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
   offerAmount: { fontSize: 24, fontFamily: "Inter_700Bold", padding: 12, paddingTop: 4 },
   offerStatus: { marginHorizontal: 12, marginBottom: 8, paddingVertical: 4, paddingHorizontal: 8, alignSelf: "flex-start" },
   offerStatusText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
   offerActions: { flexDirection: "row", gap: 8, padding: 12, paddingTop: 4 },
-  offerBtn: { flex: 1, paddingVertical: 8, alignItems: "center" },
+  offerBtn: { flex: 1, paddingVertical: 10, paddingHorizontal: 10, alignItems: "center", justifyContent: "center" },
 
   // Input bar
   inputBar: { flexDirection: "row", alignItems: "flex-end", paddingHorizontal: 12, paddingTop: 10, borderTopWidth: 1, gap: 8 },
