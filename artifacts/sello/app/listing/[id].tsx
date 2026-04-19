@@ -61,7 +61,7 @@ function getCityCoords(location: string): [number, number] {
 
 function staticMapUrl(lat: number, lon: number, w: number): string {
   const px = Math.min(Math.round(w), 640);
-  return `https://static-maps.yandex.ru/1.x/?ll=${lon},${lat}&z=14&size=${px},160&l=map&pt=${lon},${lat},pm2rdl`;
+  return `https://staticmap.openstreetmap.de/staticmap.php?center=${lat},${lon}&zoom=14&size=${px}x160&markers=${lat},${lon},red-pushpin`;
 }
 
 function timeAgo(iso: string): string {
