@@ -87,10 +87,20 @@ export default function ChatScreen() {
         )}
       </View>
 
+      {conversations.length === 0 && (
+        <View style={styles.empty}>
+          <Ionicons name="chatbubble-ellipses-outline" size={52} color={colors.mutedForeground} />
+          <Text style={[styles.emptyText, { color: colors.foreground }]}>{t.noMessages}</Text>
+          <Text style={[styles.emptySub, { color: colors.mutedForeground }]}>
+            Browse listings and contact sellers to start chatting
+          </Text>
+        </View>
+      )}
+
       <FlatList
         data={conversations}
         keyExtractor={(i) => i.id}
-        contentContainerStyle={{ flexGrow: 1, paddingBottom: 100 }}
+        contentContainerStyle={{ paddingBottom: 100 }}
         renderItem={({ item }) => {
           const lastMsg = item.messages[item.messages.length - 1];
           const isMe = lastMsg?.senderId === user.id;
@@ -169,15 +179,6 @@ export default function ChatScreen() {
             </Pressable>
           );
         }}
-        ListEmptyComponent={
-          <View style={styles.empty}>
-            <Ionicons name="chatbubble-ellipses-outline" size={52} color={colors.mutedForeground} />
-            <Text style={[styles.emptyText, { color: colors.foreground }]}>{t.noMessages}</Text>
-            <Text style={[styles.emptySub, { color: colors.mutedForeground }]}>
-              Browse listings and contact sellers to start chatting
-            </Text>
-          </View>
-        }
       />
     </View>
   );
