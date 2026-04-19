@@ -76,7 +76,7 @@ export default function ChatScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { backgroundColor: colors.background, borderBottomColor: colors.border, paddingTop: topInset + 8 }]}>
+      <View style={[styles.header, { backgroundColor: colors.background, borderBottomColor: colors.border, paddingTop: topInset + 12 }]}>
         <Text style={[styles.title, { color: colors.foreground }]}>{t.messages}</Text>
         {conversations.length > 0 && (
           <Pressable onPress={() => setEditMode((v) => !v)} hitSlop={12}>
@@ -90,7 +90,7 @@ export default function ChatScreen() {
       <FlatList
         data={conversations}
         keyExtractor={(i) => i.id}
-        contentContainerStyle={{ paddingBottom: 100 }}
+        contentContainerStyle={{ flexGrow: 1, paddingBottom: 100 }}
         renderItem={({ item }) => {
           const lastMsg = item.messages[item.messages.length - 1];
           const isMe = lastMsg?.senderId === user.id;
@@ -171,8 +171,8 @@ export default function ChatScreen() {
         }}
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Ionicons name="chatbubble-ellipses-outline" size={56} color={colors.mutedForeground} />
-            <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>{t.noMessages}</Text>
+            <Ionicons name="chatbubble-ellipses-outline" size={52} color={colors.mutedForeground} />
+            <Text style={[styles.emptyText, { color: colors.foreground }]}>{t.noMessages}</Text>
             <Text style={[styles.emptySub, { color: colors.mutedForeground }]}>
               Browse listings and contact sellers to start chatting
             </Text>
@@ -190,7 +190,7 @@ const styles = StyleSheet.create({
   authSub: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center" },
   authBtn: { paddingHorizontal: 32, paddingVertical: 14, marginTop: 8 },
   authBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingBottom: 12, borderBottomWidth: 1 },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingBottom: 14, borderBottomWidth: StyleSheet.hairlineWidth },
   title: { fontSize: 24, fontFamily: "Inter_700Bold" },
   editBtn: { fontSize: 16, fontFamily: "Inter_500Medium" },
   convRow: { flexDirection: "row", paddingVertical: 14, paddingRight: 16, paddingLeft: 12, borderBottomWidth: 1, gap: 12, alignItems: "center" },
@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
   convTitle: { fontSize: 12, fontFamily: "Inter_500Medium" },
   convLast: { fontSize: 13, fontFamily: "Inter_400Regular" },
   convLastUnread: { fontFamily: "Inter_600SemiBold" },
-  empty: { alignItems: "center", paddingTop: 80, gap: 12, paddingHorizontal: 32 },
-  emptyText: { fontSize: 18, fontFamily: "Inter_600SemiBold" },
+  empty: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, paddingHorizontal: 32 },
+  emptyText: { fontSize: 17, fontFamily: "Inter_600SemiBold" },
   emptySub: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center" },
 });
