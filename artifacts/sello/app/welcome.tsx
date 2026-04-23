@@ -163,7 +163,7 @@ export default function WelcomeScreen() {
       />
 
       {/* ── Logo ── */}
-      <View style={[styles.logoWrap, { top: topPad + 16 }]} pointerEvents="none">
+      <View style={[styles.logoWrap, { top: topPad + 56 }]} pointerEvents="none">
         <Image source={SELLO_LOGO} style={styles.logo} resizeMode="contain" />
       </View>
 
