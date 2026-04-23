@@ -18,7 +18,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
 import { useListings, Listing, ListingStatus } from "@/context/ListingsContext";
-import { getPriceSuggestions } from "@/lib/pricingSuggestions";
 
 type TabKey = "all" | "active" | "reserved" | "sold";
 
@@ -418,38 +417,6 @@ export default function SellerDashboard() {
           </View>
         )}
 
-        {/* ── Smart Pricing Panel ── */}
-        {userListings.length > 0 && !bulkMode && (() => {
-          const categories = [...new Set(userListings.map((l) => l.category))];
-          const suggestions = categories.flatMap((cat) => {
-            const s = getPriceSuggestions(cat, allListings);
-            if (!s) return [];
-            return [{ cat, suggestions: s }];
-          });
-          if (suggestions.length === 0) return null;
-          return (
-            <View style={[s.pricingPanel, { backgroundColor: colors.card, borderColor: colors.border }]}>
-              <View style={s.pricingHeader}>
-                <Ionicons name="analytics-outline" size={18} color={colors.primary} />
-                <Text style={[s.pricingTitle, { color: colors.foreground }]}>Market Pricing</Text>
-              </View>
-              {suggestions.slice(0, 2).map(({ cat, suggestions: sug }) => (
-                <View key={cat} style={s.pricingCat}>
-                  <Text style={[s.pricingCatLabel, { color: colors.mutedForeground }]}>{cat.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase())}</Text>
-                  <View style={s.pricingRow}>
-                    {sug.map((item) => (
-                      <View key={item.label} style={[s.pricingChip, { backgroundColor: item.color + "15", borderColor: item.color + "40" }]}>
-                        <Text style={s.pricingEmoji}>{item.emoji}</Text>
-                        <Text style={[s.pricingChipLabel, { color: item.color }]}>{item.label}</Text>
-                        <Text style={[s.pricingChipPrice, { color: colors.foreground }]}>{item.price.toLocaleString()} €</Text>
-                      </View>
-                    ))}
-                  </View>
-                </View>
-              ))}
-            </View>
-          );
-        })()}
       </ScrollView>
 
       {/* ── Status Modal ── */}
