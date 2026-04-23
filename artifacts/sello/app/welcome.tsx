@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   Animated,
   Dimensions,
+  Image,
   PanResponder,
   Platform,
   Pressable,
@@ -12,6 +13,8 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+const SELLO_LOGO = require("../assets/images/logo.png");
 
 const { width } = Dimensions.get("window");
 
@@ -159,6 +162,11 @@ export default function WelcomeScreen() {
         pointerEvents="none"
       />
 
+      {/* ── Logo ── */}
+      <View style={[styles.logoWrap, { top: topPad + 16 }]} pointerEvents="none">
+        <Image source={SELLO_LOGO} style={styles.logo} resizeMode="contain" />
+      </View>
+
       {/* ── Bottom stat section ── */}
       <Animated.View style={[styles.bottom, { opacity: fadeAnim, paddingBottom: botPad }]}>
         <Text style={styles.stat}>{SLIDES[idx].stat}</Text>
@@ -244,6 +252,19 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontFamily: "Inter_700Bold",
     lineHeight: 38,
+  },
+
+  // Logo
+  logoWrap: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    alignItems: "center",
+    zIndex: 5,
+  },
+  logo: {
+    width: 150,
+    height: 56,
   },
 
   // Bottom stat
