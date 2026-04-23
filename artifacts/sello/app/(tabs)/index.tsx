@@ -4,6 +4,7 @@ import React, { useRef, useState, useEffect, useCallback } from "react";
 import {
   Animated,
   FlatList,
+  Image,
   Platform,
   Pressable,
   RefreshControl,
@@ -18,6 +19,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ListingCardGrid } from "@/components/ListingCardGrid";
 import { useColors } from "@/hooks/useColors";
 import { useListings } from "@/context/ListingsContext";
+
+const SELLO_LOGO = require("../../assets/images/logo.png");
 
 const SIDE = 8;
 const GAP  = 4;
@@ -178,7 +181,12 @@ export default function HomeScreen() {
     <View style={[styles.root, { backgroundColor: colors.background }]}>
 
       {/* ── Header ── */}
-      <View style={[styles.header, { paddingTop: topInset + 12, backgroundColor: colors.background }]}>
+      <View style={[styles.header, { paddingTop: topInset + 10, backgroundColor: colors.background }]}>
+        {!isSearchActive && (
+          <View style={styles.logoBar}>
+            <Image source={SELLO_LOGO} style={styles.logoImg} resizeMode="contain" />
+          </View>
+        )}
         <View style={styles.searchRow}>
 
           {/* Search bar */}
@@ -392,7 +400,9 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
 
   // Header
-  header: { paddingHorizontal: SIDE, paddingBottom: 10, gap: 10 },
+  header: { paddingHorizontal: SIDE, paddingBottom: 10, gap: 8 },
+  logoBar: { alignItems: "flex-start", paddingLeft: 4, marginBottom: 2 },
+  logoImg: { width: 90, height: 32, tintColor: "#5BC984" },
   searchRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   searchBar: {
     flex: 1,
