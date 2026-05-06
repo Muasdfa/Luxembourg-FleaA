@@ -19,6 +19,7 @@ export const usersTable = pgTable("sello_users", {
   notifNewListings: boolean("notif_new_listings").notNull().default(false),
   xp: integer("xp").notNull().default(0),
   totalSales: integer("total_sales").notNull().default(0),
+  banned: boolean("banned").notNull().default(false),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

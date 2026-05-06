@@ -4,6 +4,35 @@ import { eq, desc, and } from "drizzle-orm";
 
 const router = Router();
 
+// ── Scam detection ───────────────────────────────────────────────────────────
+const SCAM_PATTERNS: { pattern: RegExp; reason: string }[] = [
+  { pattern: /\bonly\s+(per|via|by|through)\s+dhl\b/i, reason: "DHL-only shipping scam" },
+  { pattern: /\bonly\s+dhl\b/i, reason: "DHL-only shipping scam" },
+  { pattern: /\bsend\s+(via|by|per)\s+dhl\b/i, reason: "DHL-only shipping scam" },
+  { pattern: /\bdhl\s+protected\b/i, reason: "Fake DHL protection claim" },
+  { pattern: /\bonly\s+(via|per|by|through)\s+paypal\b/i, reason: "PayPal-only payment scam" },
+  { pattern: /\bpaypal\s+friends\s+and\s+family\b/i, reason: "PayPal F&F scam" },
+  { pattern: /\bpaypal\s+f\s*[&+]\s*f\b/i, reason: "PayPal F&F scam" },
+  { pattern: /\bwestern\s+union\b/i, reason: "Western Union payment request" },
+  { pattern: /\bwire\s+transfer\s+only\b/i, reason: "Wire-transfer-only scam" },
+  { pattern: /\bno\s+local\s+(pickup|collection)\b/i, reason: "No local pickup — shipping-only scam" },
+  { pattern: /\bshipping\s+only\b/i, reason: "Shipping-only listing" },
+  { pattern: /\bcontact\s+me\s+(on|via|at)\s+whatsapp\b/i, reason: "Off-platform WhatsApp redirect" },
+  { pattern: /\btext\s+me\s+on\s+whatsapp\b/i, reason: "Off-platform WhatsApp redirect" },
+  { pattern: /\bebay\s+buyer\s+protection\b/i, reason: "Fake eBay buyer protection claim" },
+  { pattern: /\bescrow\s+service\b/i, reason: "Escrow scam" },
+  { pattern: /\bi\s+will\s+ship\s+(it\s+)?anywhere\b/i, reason: "Suspicious shipping offer" },
+  { pattern: /\bcrypto(currency)?\s+only\b/i, reason: "Crypto-only payment" },
+  { pattern: /\bbitcoin\s+only\b/i, reason: "Crypto-only payment" },
+];
+
+function detectScam(text: string): { flagged: boolean; reason: string | null } {
+  for (const { pattern, reason } of SCAM_PATTERNS) {
+    if (pattern.test(text)) return { flagged: true, reason };
+  }
+  return { flagged: false, reason: null };
+}
+
 // GET /api/listings — all active listings
 router.get("/listings", async (req, res) => {
   try {
@@ -33,6 +62,7 @@ router.get("/listings/user/:userId", async (req, res) => {
 router.post("/listings", async (req, res) => {
   try {
     const body = req.body;
+    const scam = detectScam(`${body.title ?? ""} ${body.description ?? ""}`);
     const [row] = await db.insert(listingsTable).values({
       id: body.id,
       sellerId: body.sellerId,
@@ -51,6 +81,8 @@ router.post("/listings", async (req, res) => {
       autoRepost: body.autoRepost ?? false,
       autoRepostDays: body.autoRepostDays ?? 7,
       details: body.details ?? {},
+      scamFlag: scam.flagged,
+      scamReason: scam.reason,
     }).returning();
     return res.status(201).json({ listing: dbToListing(row) });
   } catch (err) {
@@ -63,6 +95,17 @@ router.post("/listings", async (req, res) => {
 router.patch("/listings/:id", async (req, res) => {
   try {
     const { id, createdAt, sellerId, ...updates } = req.body;
+    if (updates.title !== undefined || updates.description !== undefined) {
+      const existing = await db.select({ title: listingsTable.title, description: listingsTable.description })
+        .from(listingsTable).where(eq(listingsTable.id, req.params.id));
+      const title = updates.title ?? existing[0]?.title ?? "";
+      const description = updates.description ?? existing[0]?.description ?? "";
+      const scam = detectScam(`${title} ${description}`);
+      if (scam.flagged) {
+        updates.scamFlag = true;
+        updates.scamReason = scam.reason;
+      }
+    }
     const [row] = await db.update(listingsTable)
       .set({ ...updates, updatedAt: new Date() })
       .where(eq(listingsTable.id, req.params.id))
@@ -199,6 +242,8 @@ function dbToListing(row: any) {
     createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : row.createdAt,
     updatedAt: row.updatedAt instanceof Date ? row.updatedAt.toISOString() : row.updatedAt,
     details: row.details && typeof row.details === "object" && !Array.isArray(row.details) ? row.details : undefined,
+    scamFlag: row.scamFlag ?? false,
+    scamReason: row.scamReason ?? null,
   };
 }
 

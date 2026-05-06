@@ -275,6 +275,24 @@ export async function apiCreateBoostCheckout(listingId: string, priceKey: "basic
   });
 }
 
+// ── Admin scam flags ─────────────────────────────────────────────────────────
+
+export async function apiGetScamFlags() {
+  return request<{ flags: any[] }>("/admin/scam-flags");
+}
+
+export async function apiDismissScamFlag(listingId: string) {
+  return request<{ ok: boolean }>(`/admin/scam-flags/${listingId}/dismiss`, { method: "PATCH" });
+}
+
+export async function apiBanUser(userId: string) {
+  return request<{ ok: boolean }>(`/admin/ban-user/${userId}`, { method: "POST" });
+}
+
+export async function apiUnbanUser(userId: string) {
+  return request<{ ok: boolean }>(`/admin/unban-user/${userId}`, { method: "POST" });
+}
+
 // ── AI Pricing ───────────────────────────────────────────────────────────────
 
 export async function apiSuggestPrice(title: string, condition: string, category: string) {

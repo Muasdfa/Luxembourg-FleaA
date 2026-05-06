@@ -25,6 +25,8 @@ export const listingsTable = pgTable("sello_listings", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
   details: jsonb("details").default({}),
+  scamFlag: boolean("scam_flag").notNull().default(false),
+  scamReason: text("scam_reason"),
 });
 
 export type DbListing = typeof listingsTable.$inferSelect;
