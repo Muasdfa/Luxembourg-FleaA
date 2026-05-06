@@ -162,6 +162,11 @@ export default function WelcomeScreen() {
         pointerEvents="none"
       />
 
+      {/* ── Logo ── */}
+      <View style={[styles.logoWrap, { top: topPad + 56 }]} pointerEvents="none">
+        <Image source={SELLO_LOGO} style={styles.logo} resizeMode="contain" />
+      </View>
+
       {/* ── Bottom stat section ── */}
       <Animated.View style={[styles.bottom, { opacity: fadeAnim, paddingBottom: botPad }]}>
         <Text style={styles.stat}>{SLIDES[idx].stat}</Text>
